@@ -3,10 +3,12 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { estudio, camaraSuave } from '../kit3d/escena.js';
-import { HERRAMIENTAS, herramienta, PUNTAS, REFERENCIAS } from './catalogo.js';
+import { HERRAMIENTAS, herramienta, PUNTAS, REFERENCIAS, BROCAS } from './catalogo.js';
+import { ic } from '../ui/iconos.js';
 import { herramienta3D, punta3D, mecanismo3D, cajaEmpalme3D, modulo3D, caja, cil, mat, MAT, rotulo } from './modelos3d.js';
 import { posicionesCaja } from './modelo.js';
 import { entorno } from '../kit3d/base.js';
+import { broca as broca3D, BROCAS3D } from '../kit3d/herramientas.js';
 
 const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const PIEZA = 'viv:v1:tallerTest';
@@ -21,6 +23,21 @@ export const PREGUNTAS = [
   { q: '¿Puedes apretar los bornes de los mecanismos con el taladro-atornillador?', o: ['Sí, es más rápido', 'No: se pasa el par y se daña el cable o el borne', 'Solo si es de batería', 'Solo los de tierra'], ok: 1, x: 'Los bornes se aprietan a mano con la punta correcta (0,8 N·m en mecanismos y 2 N·m en magnetotérmicos).' },
   { q: '¿Qué herramienta usas para pelar un cable unipolar sin dañar el cobre?', o: ['Cutter', 'Dientes', 'Pelacables con tope', 'Alicate de corte'], ok: 2, x: 'El pelacables automático ajusta la mordaza a la sección y tiene tope de longitud.' },
   { q: '¿Qué punta encaja en un tornillo de cruz con rayitas entre los brazos?', o: ['Phillips (PH)', 'Pozidriv (PZ)', 'Torx', 'Plana'], ok: 1, x: 'Las rayitas a 45° identifican la cabeza Pozidriv. Con una Phillips baila y se estropea.' },
+  // puntas de destornillador
+  { q: '¿Cómo reconoces una punta Torx?', o: ['Es una cruz', 'Es una estrella de seis puntas redondeadas', 'Es una ranura recta', 'Es un hexágono hueco'], ok: 1, x: 'La Torx (T10, T20…) es una estrella de seis lóbulos. En la instalación se usa en tapas y envolventes, no en los bornes.' },
+  { q: 'Un tornillo de cruz SIN rayitas entre los brazos es…', o: ['Pozidriv', 'Phillips', 'Torx', 'Allen'], ok: 1, x: 'La Phillips (PH) no tiene las marcas a 45°. Sirve para tapas y portalámparas; los bornes de los mecanismos suelen ser mixtos plano/PZ.' },
+  { q: 'Para los bornes de un portalámparas o una regleta, ¿qué punta coges?', o: ['Plana 3,5 mm', 'Plana 8 mm', 'Torx T20', 'PZ3'], ok: 0, x: 'Tornillos pequeños: plana fina de 3,5 mm (o PH1). Una punta grande no entra y una que baila estropea la cabeza.' },
+  { q: '¿Qué pasa si aprietas un tornillo PZ con una punta PH?', o: ['Nada, son iguales', 'La punta baila, se sale y se «come» la cabeza', 'Aprieta más', 'Se rompe el cable'], ok: 1, x: 'Parecen iguales pero el ángulo es distinto: la PH sale hacia fuera (cam-out) y redondea la cruz PZ.' },
+  { q: 'Los tornillos de los bornes del cuadro (IGA, diferencial, PIA) admiten…', o: ['Solo Torx', 'PZ2 o plana de 5,5 mm', 'PH1', 'Allen de 4'], ok: 1, x: 'Son tornillos mixtos: PZ2 o plana de 5,5 mm, a unos 2 N·m.' },
+  // brocas
+  { q: '¿Qué broca usas para un agujero en una pared de ladrillo?', o: ['Broca de madera', 'Broca de pared (widia) con percusión', 'Broca de metal HSS', 'Corona'], ok: 1, x: 'La de pared lleva una plaquita de metal duro en la punta. Con percusión en ladrillo y hormigón; sin percusión en el azulejo.' },
+  { q: 'Una broca con una punta central afilada y dos espuelas en el filo es para…', o: ['Madera', 'Hormigón', 'Metal', 'Azulejo'], ok: 0, x: 'La punta centra el agujero y las espuelas cortan las fibras de la madera sin astillar.' },
+  { q: '¿Con qué agrandas el agujero de la chapa del cuadro para un prensaestopas?', o: ['Con la broca de pared', 'Con la broca escalonada', 'Con el destornillador', 'Con la broca de madera'], ok: 1, x: 'La escalonada hace varios diámetros en chapa fina y deja el borde limpio. En metal, sin percusión.' },
+  { q: '¿Qué usas para el hueco de una caja de mecanismo empotrada en pladur?', o: ['Una corona de 68 mm', 'Una broca de 6 mm', 'El cutter', 'La broca escalonada'], ok: 0, x: 'La corona (sierra de vaso) de 68 mm hace el hueco redondo justo para la caja universal.' },
+  { q: 'Antes de taladrar una pared, ¿qué compruebas?', o: ['Que la broca sea nueva', 'Que no pasen tubos ni cables por ahí (detector) y llevar gafas', 'Nada', 'Que el taladro tenga batería al 100 %'], ok: 1, x: 'Los tubos empotrados van en vertical y horizontal desde los mecanismos: usa un detector y protégete los ojos.' },
+  // uso
+  { q: '¿Para qué sirve la crimpadora?', o: ['Para pelar cable', 'Para poner punteras en los cables flexibles', 'Para cortar tubo', 'Para medir tensión'], ok: 1, x: 'La puntera evita que los hilos del cable flexible se abran dentro del borne.' },
+  { q: '¿Con qué pasas los cables por dentro del tubo ya colocado?', o: ['Con la guía pasacables', 'Empujando con los dedos', 'Con el alicate de punta', 'Con el flexómetro'], ok: 0, x: 'Se engancha la punta de los cables a la guía y se tira desde la otra caja.' },
 ];
 
 export class Taller {
@@ -70,7 +87,11 @@ export class Taller {
     // muestrario de puntas
     const mu = new THREE.Group(); mu.position.set(55, 90, 52); B.add(mu); caja(26, 1.2, 8, MAT.madera(), 0, 0.6, -4, mu).rotation.x = 0;
     puntasDest.forEach((p, i) => { const g = punta3D(p); g.scale.setScalar(3.2); g.rotation.x = -Math.PI / 2; g.position.set(-10 + i * 4, 2.2, 0); mu.add(g); g.traverse((m) => { m.userData.punta = p; }); this.labels.push({ txt: PUNTAS[p].n.replace('Phillips ', '').replace('Pozidriv ', '').replace('Plana ', 'Plana ').replace(' mm', ''), v: new THREE.Vector3(55 - 10 + i * 4, 97, 55), cls: 'mini' }); });
-    this.labels.push({ txt: 'Puntas', v: new THREE.Vector3(55, 100, 48), cls: 'tl' }, { txt: 'Banco de prácticas', v: new THREE.Vector3(0, 134, 8), cls: 'tl' });
+    // muestrario de brocas (madera, pared, metal, corona y escalonada), como el de puntas
+    const mb = new THREE.Group(); mb.position.set(88, 90, 66); B.add(mb); caja(30, 1.2, 9, MAT.madera(), 0, 0.6, -4.5, mb);
+    BROCAS3D.forEach((t, i) => { const g = broca3D(t); const x = -12 + i * 6; g.rotation.x = -Math.PI / 2; g.position.set(x, 1.4 + (t === 'corona' ? 0 : 0), t === 'corona' ? -1 : 0); g.rotation.y = 0; if (t !== 'corona') { g.rotation.set(0, 0, 0); g.scale.setScalar(0.62); g.position.set(x, 1.6, -3.6); } else { g.scale.setScalar(0.62); g.position.set(x, 1.2, 0); } mb.add(g);
+      this.labels.push({ txt: BROCAS[t].n.replace('Broca ', '').replace('para ', '').replace(' (sierra de vaso)', ''), v: new THREE.Vector3(88 + x, 97, 69), cls: 'mini' }); });
+    this.labels.push({ txt: 'Brocas', v: new THREE.Vector3(88, 100, 62), cls: 'tl' }, { txt: 'Puntas', v: new THREE.Vector3(55, 100, 48), cls: 'tl' }, { txt: 'Banco de prácticas', v: new THREE.Vector3(0, 134, 8), cls: 'tl' });
     this.actor = new THREE.Group(); s.add(this.actor);
     this.ray = new THREE.Raycaster(); this.ndc = new THREE.Vector2();
     this.vista();
@@ -157,14 +178,14 @@ export class Taller {
   // ------------------------------------------------------------ paneles
   paletaHTML() {
     const fams = [...new Set(HERRAMIENTAS.map((h) => h.fam))];
-    return `<p class="vv-small">Pulsa una herramienta en el panel o en la lista. Gira con el botón derecho y acerca con la rueda.</p>${fams.map((f) => `<h4>${esc(f)}</h4><div class="vv-items">${HERRAMIENTAS.filter((h) => h.fam === f).map((h) => `<button data-herr="${h.id}" class="${this.sel === h.id ? 'on' : ''}"><span>${h.icon}</span>${esc(h.n.split(' (')[0])}</button>`).join('')}</div>`).join('')}
+    return `<p class="vv-small">Pulsa una herramienta en el panel o en la lista. Gira con el botón derecho y acerca con la rueda.</p>${fams.map((f) => `<h4>${esc(f)}</h4><div class="vv-items">${HERRAMIENTAS.filter((h) => h.fam === f).map((h) => `<button data-herr="${h.id}" class="${this.sel === h.id ? 'on' : ''}"><span>${ic(h.icon)}</span>${esc(h.n.split(' (')[0])}</button>`).join('')}</div>`).join('')}
       <div class="vv-fila"><button class="vv-btn small" data-v="tallerVista">⌂ Vista general</button></div>`;
   }
   ladoHTML() {
     const h = this.sel && herramienta(this.sel);
     let s = '';
     if (h) {
-      s += `<section class="vv-insp vv-ficha"><h4>${h.icon} ${esc(h.n)}</h4><p><b>Para qué sirve.</b> ${esc(h.para)}</p><p><b>Seguridad.</b> ${esc(h.seguridad)}</p>${h.puntas ? `<p><b>Puntas.</b> ${esc(h.puntas)}</p>` : ''}<p class="vv-small">Marcas profesionales de referencia: ${esc(h.marcas)}.</p>`;
+      s += `<section class="vv-insp vv-ficha"><h4>${ic(h.icon)} ${esc(h.n)}</h4><p><b>Para qué sirve.</b> ${esc(h.para)}</p>${h.id === 'taladro' ? `<div class="vv-brocas"><b>Brocas.</b><ul>${Object.values(BROCAS).map((b) => `<li><b>${esc(b.n)}</b>: ${esc(b.ver)} ${esc(b.usos)}</li>`).join('')}</ul></div>` : ''}<p><b>Seguridad.</b> ${esc(h.seguridad)}</p>${h.puntas ? `<p><b>Puntas.</b> ${esc(h.puntas)}</p>` : ''}<p class="vv-small">Marcas profesionales de referencia: ${esc(h.marcas)}.</p>`;
       if (h.id === 'destornillador') s += `<div class="vv-puntas">${Object.entries(PUNTAS).map(([k, p]) => `<button data-punta="${k}" class="${this.punta === k ? 'on' : ''}" title="${esc(p.usos)}">${esc(p.n)}</button>`).join('')}</div><p class="vv-small">${esc(PUNTAS[this.punta].n)}: ${esc(PUNTAS[this.punta].usos)}</p>`;
       s += `<div class="vv-fila"><button class="vv-btn primary" data-v="usarHerr">▶ Ver cómo se usa</button></div>${this.texto && this.sel === this.anim?.id ? '' : ''}${this.texto ? `<p class="vv-uso">${esc(this.texto)}</p>` : ''}</section>`;
     } else s += '<section class="vv-insp"><h4>🧰 Taller de herramientas</h4><p class="vv-small">Estas son las herramientas del maletín para montar el tablero (Trabajo 1 de la SA1). Elige una para ver su ficha, sus puntas y cómo se usa en el banco de prácticas.</p></section>';

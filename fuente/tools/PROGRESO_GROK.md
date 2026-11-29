@@ -1402,3 +1402,21 @@ misma clase puede estar en EEE pero no en Proyecto).
   tras recargar.
 - Aviso de pruebas: un `http.server` huérfano en 8765 servía /workspace/portal-clase; usar `E2E_HTTP_PORT=8777` (los run_*.sh lo
   respetan ya).
+
+## 29/11/2026 · PIP-1 (t201u) · Cuadro eléctrico «desde cero» y taller — caché v5-20261129a
+- Prácticas nuevas «Empieza aquí» ANTES de las de siempre (ids nuevos; vp1–vp7 intactas, mismo n.º 1–7):
+  vb1 Desmonta un interruptor y conéctalo (proy. banco b-interruptor) · vb2 Empalma cables en una caja (b-empalme, la caja
+  empieza sin fichas) · vb3 Abre un enchufe schuko y conéctalo (proy. enchufe) · vb4 Cuadro básico IGA + ID + C1/C2
+  (proy. cuadro, sin PIAs de reserva). Cada una con guiada y autónoma (como Circuitos). Los pasos «Desmonta…» se cumplen
+  con el «Despiece» del visor 3D (acciones abrir_interruptor / abrir_enchufe).
+- Proyectos «banco» en proyectos.js (BANCOS): no salen en la lista de proyectos; proyecto() los encuentra.
+- Progreso a salvo: VIV_PR (concurso, N_VIV=7) no cambia; VIV_PB + VIV_TODAS para el panel (candados y tabla de progreso).
+  Con token «vivienda:…» guardado, las vb salen cerradas hasta que el profesor las abra. Registro v6: registroPr() parte de
+  lo que ya hay en el servidor (no se pierde ningún vp ni su montaje aunque el navegador no lo tenga) y añade lo nuevo;
+  comprobacion.ok sigue significando «las 7 de siempre».
+- Visor 3D: iconos Lucide; despiece en abanico (por detrás la caja ya no tapa los bornes); cuadro de cerca con los cables
+  reales (color y sección) entre bornero, IGA, ID, PIAs y barra de tierra, y etiquetas escalonadas.
+- Taller: 12 preguntas nuevas (puntas PH/PZ/Torx/plana, brocas madera/pared/metal/corona/escalonada, crimpadora, guía);
+  ficha del taladro con las 5 brocas; muestrario 3D de brocas (kit3d/herramientas.js broca()); iconos Lucide en lugar de emoji.
+- Pruebas: viv_practicas_test (19), viv_eval_test, concurso_test, guiadas_test, viv_modelo_test, viv_test (94/94),
+  viv_emoji_e2e, viv_practicas_e2e (+ vb1 con registro v6 previo), viv_desdecero_e2e (nuevo). Capturas /workspace/capturas-cuadro/.

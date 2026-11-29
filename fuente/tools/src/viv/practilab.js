@@ -14,6 +14,17 @@ const portal = () => (typeof window !== 'undefined' ? window.PORTAL : null);
 const lee = leeViv;
 const guarda = guardaViv;
 export const ENTREGA_PR = 'v6';
+// Registro v6 que se envía: parte SIEMPRE de lo que ya hay en el servidor (no se pierde ninguna práctica ni su montaje,
+// aunque este navegador no lo tenga) y añade lo hecho aquí. Lo completado no se desmarca nunca.
+export function registroPr(previo, ids, f) {
+  const out = {}; const P = previo && typeof previo === 'object' ? previo : {};
+  for (const [k, v] of Object.entries(P)) if (v && typeof v === 'object') out[k] = { ...v };
+  for (const id of ids) {
+    const g = !!f.guiada(id) || !!P[id]?.guiada, a = !!f.autonoma(id) || !!P[id]?.autonoma; if (!g && !a) continue;
+    out[id] = { ...(P[id] || {}), guiada: g, autonoma: a, model: f.model(id) || P[id]?.model || null };
+  }
+  return out;
+}
 const alumno = () => portal()?.rol === 'alumno';
 // candado del profesor (sin token, todas abiertas) · progreso local o recuperado de la entrega
 export const abiertaPr = (id) => !alumno() || vivAbierta(window.PORTAL_SESION?.apartados, id);
@@ -233,12 +244,12 @@ const M = {
   entregaPrHTML() { return this.registroPrHTML(); },
   entregarPr(auto) {
     const Pt = portal(); if (!Pt?.entregar || this._entregandoPr) return; const e0 = Pt.estadoEntrega?.(ENTREGA_PR); if ((e0 && e0.nota != null) || (auto && !pendientePr())) return;
-    const practicas = {};
-    for (const Pr of PRACTICAS) { const g = guiadaHechaPr(Pr.id), a = autoHechaPr(Pr.id); if (!g && !a) continue; practicas[Pr.id] = { guiada: g, autonoma: a, model: lee('pr:ok:' + Pr.id + '-auto') || lee('pr:ok:' + Pr.id) || null }; }
+    const practicas = registroPr(deEntrega(), PRACTICAS.map((Pr) => Pr.id), { guiada: guiadaHechaPr, autonoma: autoHechaPr, model: (id) => lee('pr:ok:' + id + '-auto') || lee('pr:ok:' + id) || null });
     let json = JSON.stringify({ app: 'laboratorio-vivienda', version: 4, practica: ENTREGA_PR, practicas });
     if (json.length > 199000) { for (const k of Object.keys(practicas)) practicas[k].model = null; json = JSON.stringify({ app: 'laboratorio-vivienda', version: 4, practica: ENTREGA_PR, practicas }); }
     const items = PRACTICAS.map((Pr) => ({ t: `Práctica ${Pr.n} · ${Pr.title}: guiada ${practicas[Pr.id]?.guiada ? 'completada' : 'pendiente'}, autónoma ${practicas[Pr.id]?.autonoma ? 'completada' : 'pendiente'}`, ok: !!practicas[Pr.id]?.guiada }));
-    const datos = { montaje: json, comprobacion: { ok: items.every((i) => i.ok), items }, aciertos: `${items.filter((i) => i.ok).length}/${items.length}` };
+    const datos = { montaje: json, comprobacion: { ok: items.filter((i, k) => /^vp/.test(PRACTICAS[k].id)).every((i) => i.ok), items }, // «ok» = las 7 de siempre, como antes
+      aciertos: `${items.filter((i) => i.ok).length}/${items.length}` };
     this._entregandoPr = true; this.refrescarPr();
     Pt.entregar({ practica: ENTREGA_PR, tipo: 'vivienda', titulo: 'Vivienda · Registro de las prácticas del tablero', datos })
       .then(() => this.toast(auto ? 'Guardado en tu registro: tu profesor ya lo ve.' : 'Registro enviado al profesor.', 3000), (er) => this.toast('No se ha podido guardar en tu registro: ' + esc(er?.mensaje || 'revisa la conexión.'), 5000))

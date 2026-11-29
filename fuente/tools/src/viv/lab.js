@@ -14,7 +14,7 @@ import { CIRCUITOS, CALIBRES, CALIBRES_IGA, CALIBRES_ID, CURVAS, CAJAS, FICHAS, 
 import { mecanismo3D, bombilla3D, cajaEmpalme3D, modulo3D, cuadro3D, herramienta3D, rotulo } from './modelos3d.js';
 import { Visor } from './visor.js';
 import { entorno, calidad } from '../kit3d/base.js';
-import { aislTex } from '../kit3d/cables.js';
+import { aislTex, conductor } from '../kit3d/cables.js';
 import { ic } from '../ui/iconos.js';
 const Q_ = calidad();
 import { Taller } from './taller.js';
@@ -828,13 +828,25 @@ export class ViviendaLab {
       const c = posParte(m, p); const md = modulo3D(esMT(p) ? 'mt' : p.type, { In: amperios(p), curva: curvaDe(p), circ: circuitoDe(p) || '', on: p.on !== false }); md.position.set(c.x - c0.x, c.y - c0.y, ZMOD - 4.4); o.add(md);
       for (const b of bornes(p)) { const cs = m.cables.filter((w) => (w.a.p === p.id && w.a.t === b.t) || (w.b.p === p.id && w.b.t === b.t));
         if (!q.cab && !cs.length && !/^[LN]$/.test(b.t)) continue;
-        etiquetas.push({ txt: `${p.nombre.split(' ')[0]} ${b.t === 'Le' ? '1' : b.t === 'L' ? (q.cab ? '2' : 'L') : 'N'}${cs.length ? ' · ' + cs.map((w) => COLORES[w.color].n.toLowerCase()).join(', ') : ''}`, pos: new THREE.Vector3(c.x - c0.x + b.dx, c.y - c0.y + b.dy, ZMOD + 0.4), cls: /N/.test(b.t) ? 'n' : 'f' }); }
+        etiquetas.push({ txt: `${p.nombre.split(' ')[0]} ${b.t === 'Le' ? '1' : b.t === 'L' ? (q.cab ? '2' : 'L') : 'N'}${cs.length ? ' · ' + cs.map((w) => COLORES[w.color].n.toLowerCase()).join(', ') : ''}`, pos: new THREE.Vector3(c.x - c0.x + b.dx, c.y - c0.y + b.dy + (b.dy >= 0 ? 1 : -1) * (/N/.test(b.t) ? 2.6 : 1.3), ZMOD + 0.6), cls: /N/.test(b.t) ? 'n' : 'f' }); } // etiquetas escalonadas: no se pisan
     }
     etiquetas.push({ txt: '⏚ barra de tierra', pos: new THREE.Vector3(12, 8.6, 2.4), cls: 't' });
+    // cables del cuadro de cerca, como en un cuadro real: salen del borne hacia delante, bajan o suben por el canal y
+    // entran en el borne del otro aparato (con su color y su sección, cobre a la vista en la punta)
+    const enQ = (r) => r.p === q.id || partePorId(m, r.p)?.cuadro === q.id;
+    const local = (r) => { const P = partePorId(m, r.p); if (!P) return null; const c = posParte(m, P); const b = bornes(P).find((x) => x.t === r.t); if (!c || !b) return null;
+      const z = P.type === 'cuadro' ? 2.4 : P.type === 'manguera' ? 1.8 : ZMOD; return new THREE.Vector3(c.x - c0.x + b.dx, c.y - c0.y + b.dy, z); };
+    const cabQ = new THREE.Group(); cabQ.name = 'cablesCuadro'; let nq = 0;
+    for (const w of m.cables) { if (!enQ(w.a) || !enQ(w.b)) continue; const A = local(w.a), Bq = local(w.b); if (!A || !Bq) continue;
+      const sa = A.y >= 0 ? 1 : -1, sb = Bq.y >= 0 ? 1 : -1; const zf = Math.max(A.z, Bq.z) + 1.2 + (nq % 4) * 0.35; nq++;
+      const pa = A.clone().add(new THREE.Vector3(0, sa * 1.1, 0.9)), pb = Bq.clone().add(new THREE.Vector3(0, sb * 1.1, 0.9));
+      const rec = [A.clone().add(new THREE.Vector3(0, 0, -0.6)), pa, new THREE.Vector3(pa.x, pa.y + sa * 0.8, zf), new THREE.Vector3(pb.x, pb.y + sb * 0.8, zf), pb, Bq.clone().add(new THREE.Vector3(0, 0, -0.6))];
+      try { cabQ.add(conductor({ sec: w.sec || 2.5, color: w.color, tipo: 'K', pelado: [6, 6], recorrido: rec })); } catch (e) { /* sin cable de cerca */ } }
+    o.add(cabQ);
     const mg = m.parts.find((x) => x.type === 'manguera' && x.cuadro === q.id);
     if (mg && q.cab) { const c = posParte(m, mg); for (const b of bornes(mg)) { const x = c.x - c0.x + b.dx, y = c.y - c0.y + b.dy; const bl = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.3, 1.2), new THREE.MeshStandardMaterial({ color: b.t === 'PE' ? 0x3fae2a : 0xeeeeea, roughness: 0.5 })); bl.position.set(x, y, 1.8); o.add(bl); etiquetas.push({ txt: `Bornero ${b.t === 'PE' ? '⏚' : b.t}`, pos: new THREE.Vector3(x - 1.6, y, 2.4), cls: b.t === 'PE' ? 't' : b.t === 'N' ? 'n' : 'f' }); } }
     const info = `<b>Cuadro de mando y protección</b> · carril DIN de 35 mm. En toda la aparamenta la <b>entrada</b> va <b>arriba</b> (bornes 1 y N) y la <b>salida abajo</b> (2 y N); el neutro, siempre por los bornes marcados N. Orden: manguera → IGA → diferencial (ID 30 mA) → magnetotérmicos de cada circuito. Bornes de caja: pela ${BORNES.aparamenta.pel.join('–')} mm y aprieta con PZ2 a ${BORNES.aparamenta.par}.`;
-    return this.visor.abrir({ titulo: q.nombre || 'Cuadro', objeto: o, etiquetas, cables: [], info, detras: false });
+    return this.visor.abrir({ titulo: q.nombre || 'Cuadro', objeto: o, etiquetas, cables: [], info, detras: false, encuadre: 0.75 });
   }
 
   // ------------------------------------------------------------------ entregas

@@ -93,6 +93,23 @@ if (rol === 'alumno') {
   await go('#eee/vivienda'); const reg = pg.locator('#vvHome [data-pr="entregar"]');
   if (await reg.count()) { await reg.click(); await pg.waitForTimeout(500); }
   ok(await pg.evaluate(() => window.__ent.some((o) => o.practica === 'v6' && /Registro/.test(o.titulo))), 'registro: el progreso de las prácticas se guarda como entrega v6 para el profesor');
+  // vb1 como alumno, con un registro v6 ya entregado de vp1…vp7: la autónoma no se abre antes de la guiada, y al completar
+  // la guiada se envía un v6 que conserva TODO lo anterior y añade vb1
+  await pg.evaluate(() => { const prev = Object.fromEntries(['vp1', 'vp2', 'vp3', 'vp4', 'vp5', 'vp6', 'vp7'].map((id) => [id, { guiada: true, autonoma: true, model: { de: id } }]));
+    window.__ent = []; window.PORTAL.entregar = async (o) => { window.__ent.push(o); }; const est0 = window.PORTAL.estadoEntrega;
+    window.PORTAL.estadoEntrega = (k) => (k === 'v6' ? { datos: { montaje: JSON.stringify({ practicas: prev }) } } : est0?.(k));
+    window.PORTAL_SESION.apartados = []; window.dispatchEvent(new Event('portal-apartados')); });
+  await go('#eee/vivienda'); ok(await pg.locator('#vvPracticas a.cx-card[href="#eee/vivienda/vp7"]').evaluate((a) => a.closest('.vv-prc')?.classList.contains('done') ?? true), 'con el registro v6 del servidor, vp7 sale como completada');
+  ok(await pg.locator('#vvPracticas .vv-prc.done').count() >= 7, 'las 7 de siempre siguen completadas tras añadir vb1…vb4 (' + await pg.locator('#vvPracticas .vv-prc.done').count() + ')');
+  await go('#eee/vivienda/vb1-auto', 3000); ok(!/vb1-auto/.test(await pg.evaluate(() => location.hash)), 'vb1: la autónoma no se abre antes de la guiada');
+  await go('#eee/vivienda/vb1', 3000);
+  await pg.evaluate(() => { const V = window.__viv; V.solucionPr(); V.prAcc = { abrir_interruptor: true, red: true }; V.lado(); }); await pg.waitForTimeout(500);
+  await pg.evaluate(() => window.__viv.comprobarPr()); await pg.waitForTimeout(1500);
+  ok(await pg.evaluate(() => JSON.parse(localStorage.getItem('viv:v1:pr:done:vb1'))) === true, 'vb1: Comprobar marca la guiada como hecha');
+  const r6 = await pg.evaluate(() => { const e = [...window.__ent].reverse().find((o) => o.practica === 'v6'); return e ? JSON.parse(e.datos.montaje).practicas : null; });
+  ok(r6 && r6.vb1?.guiada === true && ['vp1', 'vp2', 'vp3', 'vp4', 'vp5', 'vp6', 'vp7'].every((id) => r6[id]?.guiada && r6[id]?.autonoma && r6[id]?.model) && r6.vp7.model.de === 'vp7', 'v6 enviado: vb1 añadida y vp1…vp7 intactas (con su montaje; vp7 conserva el del servidor) ' + JSON.stringify(r6 && Object.keys(r6)));
+  await go('#eee/vivienda/vb1-auto', 3000); ok(/vb1-auto/.test(await pg.evaluate(() => location.hash)), 'vb1: tras la guiada, la autónoma se abre');
+  ok(await pg.evaluate(() => window.__viv.m.cables.length === 0), 'vb1 autónoma: empieza sin cables');
 } else console.log('(rol ' + rol + ': prueba de candados de alumno omitida)');
 ok(!errs.length, 'sin errores de página ' + errs.join(' | '));
 await b.close(); console.log(fallos ? `FALLOS ${fallos}` : 'TODO OK'); process.exit(fallos ? 1 : 0);
