@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { estudio, camaraSuave } from '../kit3d/escena.js';
 import { entorno } from '../kit3d/base.js';
 import { conductor } from '../kit3d/cables.js';
+import { ic } from '../ui/iconos.js';
 
 const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const DESPIECE = { caja: 0, mecanismo: 4, marco: 8, tecla: 10.5, portalamparas: 0, bombilla: 5 };
@@ -12,8 +13,8 @@ export class Visor {
   constructor(host) {
     this.host = host; this.el = document.createElement('div'); this.el.className = 'vv-visor'; this.el.hidden = true;
     this.el.innerHTML = `<div class="vv-vis-top"><b id="vvVisT"></b><div class="vv-vis-bt">
-      <button data-vis="girar" title="Girar 180° para ver los bornes por detrás">↻ Ver por detrás</button><button data-vis="despiece" title="Separar caja, mecanismo, marco y tecla">💥 Despiece</button>
-      <button data-vis="cables" title="Mostrar u ocultar los cables">〰 Cables</button><button data-vis="cerrar" title="Cerrar (Esc)">✕</button></div></div>
+      <button data-vis="girar" title="Girar 180° para ver los bornes por detrás">${ic('rotate-cw')} Ver por detrás</button><button data-vis="despiece" title="Separar caja, mecanismo, marco y tecla">${ic('layers')} Despiece</button>
+      <button data-vis="cables" title="Mostrar u ocultar los cables">${ic('cable')} Cables</button><button data-vis="cerrar" title="Cerrar (Esc)" aria-label="Cerrar">${ic('x')}</button></div></div>
       <div class="vv-vis-gl"></div><div class="vv-vis-lb"></div><div class="vv-vis-info" id="vvVisI"></div>`;
     host.appendChild(this.el);
     this.el.addEventListener('click', (e) => { const b = e.target.closest('[data-vis]'); if (!b) return; const v = b.dataset.vis; if (v === 'cerrar') this.cerrar(); if (v === 'girar') this.girar(); if (v === 'despiece') this.despiece(); if (v === 'cables') { this.verCables = !this.verCables; this.ponerCables(); b.classList.toggle('on', this.verCables); } });
@@ -47,8 +48,8 @@ export class Visor {
   cerrar() { this.el.hidden = true; this.r?.setAnimationLoop(null); this.raiz?.clear(); this.cab?.clear(); this.o = null; }
   resize() { const g = this.el.querySelector('.vv-vis-gl'); const w = g.clientWidth || 600, h = g.clientHeight || 400; this.r.setSize(w, h, false); this.r.domElement.style.width = w + 'px'; this.r.domElement.style.height = h + 'px'; this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
   girar() { this.giro = this.giro ? 0 : Math.PI; this.textoGirar(); }
-  textoGirar() { const b = this.el.querySelector('[data-vis=girar]'); if (b) { b.textContent = this.giro ? '↻ Ver de frente' : '↻ Ver por detrás'; b.title = this.giro ? 'Girar 180° para ver la cara frontal' : 'Girar 180° para ver los bornes por detrás'; } }
-  despiece() { this.expObj = this.expObj ? 0 : 1; this.cam.position.sub(this.ctl.target).multiplyScalar(this.expObj ? 1.7 : 1 / 1.7).add(this.ctl.target); }
+  textoGirar() { const b = this.el.querySelector('[data-vis=girar]'); if (b) { b.innerHTML = ic('rotate-cw') + (this.giro ? ' Ver de frente' : ' Ver por detrás'); b.title = this.giro ? 'Girar 180° para ver la cara frontal' : 'Girar 180° para ver los bornes por detrás'; } }
+  despiece() { this.expObj = this.expObj ? 0 : 1; if (this.expObj) this.o?.objeto?.userData?.alDespiece?.(); this.cam.position.sub(this.ctl.target).multiplyScalar(this.expObj ? 1.7 : 1 / 1.7).add(this.ctl.target); }
   frame() {
     if (!this.o) return; const dt = Math.min(0.1, this.reloj.getDelta()); const k = 1 - Math.exp(-dt * 7); // independiente de los fps (Chromebook)
     const ry = this.raiz.rotation.y; if (Math.abs(ry - this.giro) > 0.001) this.raiz.rotation.y = Math.abs(this.giro - ry) < 0.01 ? this.giro : ry + (this.giro - ry) * k;
