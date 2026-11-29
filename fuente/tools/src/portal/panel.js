@@ -11,7 +11,7 @@ import { planMigracion, sinDuplicadas } from '../lms/entrega.js';
 import { confirmar } from './dialogo.js';
 import { PRACTICES } from '../circ/practices.js';
 import { leerGuiadas, escribirGuiadas, sinTokens, leerEvaluaciones, escribirEvaluaciones, leerViv, escribirViv, leerVivEv, escribirVivEv } from '../circ/guiadas.js';
-import { VIV_PR, VIV_EV, VIV_REGISTRO, progresoRegistro } from '../viv/indice.js';
+import { VIV_TODAS as VIV_PR, VIV_EV, VIV_REGISTRO, progresoRegistro } from '../viv/indice.js';
 import { EVALS, idAutonoma } from '../circ/evaluaciones.js';
 import { crearClase } from './clase-ui.js';
 import { leerUnion, conUnion, esTokenUnion } from '../lms/union.js';

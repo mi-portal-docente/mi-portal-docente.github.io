@@ -22,10 +22,11 @@ test('candados de la evaluación: cerrados sin token, se abren uno a uno y no se
   assert.deepEqual([...leerVivEv(a)], ['ve1']); assert.deepEqual(sinTokens(a), ['circuitos']);
   assert.deepEqual(escribirVivEv(a, []), ['circuitos']);
 });
-import { VIV_PR, VIV_EV, progresoRegistro } from './src/viv/indice.js';
+import { VIV_PR, VIV_PB, VIV_TODAS, VIV_EV, progresoRegistro } from './src/viv/indice.js';
 import { PRACTICAS as PRS } from './src/viv/practicas.js';
 test('el índice ligero del panel coincide con las prácticas y los niveles', () => {
-  assert.deepEqual(VIV_PR.map((p) => [p.id, p.n, p.title]), PRS.map((p) => [p.id, p.n, p.title]));
+  assert.deepEqual(VIV_TODAS.map((p) => [p.id, p.n, p.title]), PRS.map((p) => [p.id, p.n, p.title]));
+  assert.deepEqual(VIV_PR.map((p) => p.id), ['vp1', 'vp2', 'vp3', 'vp4', 'vp5', 'vp6', 'vp7']); assert.deepEqual(VIV_PB.map((p) => p.id), ['vb1', 'vb2', 'vb3', 'vb4']);
   assert.deepEqual(VIV_EV.map((e) => [e.id, e.entrega, e.nivel, e.title]), EVALS_VIV.map((e) => [e.id, e.entrega, e.nivel, e.title]));
   assert.deepEqual(progresoRegistro({ datos: { montaje: JSON.stringify({ practicas: { vp2: { guiada: true, autonoma: false } } }) } }), { vp2: { guiada: true, autonoma: false } });
   assert.deepEqual(progresoRegistro({ datos: { montaje: 'no-json' } }), {});

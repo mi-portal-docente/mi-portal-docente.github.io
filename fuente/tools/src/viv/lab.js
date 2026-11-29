@@ -811,7 +811,7 @@ export class ViviendaLab {
       o = bombilla3D(0); const B = o.userData.bornes; etiquetas = Object.entries(B).map(([t, b]) => ({ txt: t === 'L' ? 'L · fase (retorno del interruptor)' : 'N · neutro', grupo: b.grupo, pos: b.pos, cls: t === 'N' ? 'n' : 'f' }));
       cables = cab3(B); info = '<b>Portalámparas E27</b>: el contacto central lleva la fase (el retorno del interruptor) y la rosca, el neutro. Pela 8–12 mm y aprieta con PH1 o plana de 3,5 mm.';
     } else {
-      o = mecanismo3D(p.type, { on: p.on, pos: p.pos }); const B = o.userData.bornes; detras = true;
+      o = mecanismo3D(p.type, { on: p.on, pos: p.pos }); const B = o.userData.bornes; detras = true; o.userData.alDespiece = () => this.notarVisor?.('abrir_' + (p.type === 'enchufe2' ? 'enchufe' : p.type));
       etiquetas = Object.entries(B).map(([t, b]) => { const cs = cabl(t); const mk = MARCA(p.type, t); const av = avisoPunta(t); return { txt: `${mk}${cs.length ? ' · ' + cs.map(desc).join(', ') : ' · libre'}${av ? ' · ⚠ ' + TXT_PUNTA[av] : ''}`, grupo: b.grupo, pos: marcasReales() && p.type === 'cruzamiento' ? b.pos.clone().setY(b.pos.y + (b.pos.y >= 0 ? 0.8 : -0.8)) : b.pos, cls: (t === 'PE' ? 't' : t === 'N' ? 'n' : 'f') + (av ? ' aviso' : ''), cara: 'detras' }; }); // en el cruzamiento, las etiquetas por fuera para no tapar el esquema
       if (o.userData.agujeros) for (const [t, v] of Object.entries(o.userData.agujeros)) etiquetas.push({ txt: t === 'L' ? 'Fase (L)' : t === 'N' ? 'Neutro (N)' : 'Tierra ⏚', grupo: 'tecla', pos: v, cls: t === 'PE' ? 't' : t === 'N' ? 'n' : 'f' });
       cables = cab3(B);

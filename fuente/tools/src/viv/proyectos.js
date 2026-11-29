@@ -312,7 +312,19 @@ export const PROYECTOS = [
     ],
   },
 ];
-export const proyecto = (x) => PROYECTOS.find((p) => p.id === x || String(p.n) === String(x) || 'p' + p.n === x) || null;
+// Bancos de prácticas «desde cero» (vb1…): montajes pequeños, sin pasos de proyecto, que solo usan las prácticas
+// del tablero (practicas.js). No salen en la lista de proyectos ni cambian los de siempre.
+const banco = (id, title, circuito, modelo, mandos = []) => ({ n: null, id, banco: true, icon: 'wrench', title, level: 'Iniciación', duration: '1 h', short: title, intro: '', objectives: [], caution: '', circuito,
+  material: [], herramientas: [], modelo, mandos, pasos: () => [], pruebas: [], quiz: [] });
+export const BANCOS = [
+  banco('b-interruptor', 'Interruptor: fase y retorno', 'C1 · PIA 10 A · 1,5 mm²', () => crea({ mods: [['ID', 'id', 0], ['C1', 'mt10', 2]],
+    piezas: { I1: { type: 'interruptor', x: 56, y: 30, nombre: 'Interruptor 1' }, B1: { type: 'bombilla', x: 78, y: 30, nombre: 'Lámpara 1' } }, tubos: [['Q', 'I1'], ['I1', 'B1'], ['Q', 'B1']],
+    cables: [['f', 'C1:L', 'I1:1', 'marron'], ['r', 'I1:2', 'B1:L', 'negro'], ['n', 'C1:N', 'B1:N', 'azul']] }), ['I1']),
+  banco('b-empalme', 'Empalme en caja con fichas', 'C1 · PIA 10 A · 1,5 mm²', () => crea({ mods: [['ID', 'id', 0], ['C1', 'mt10', 2]],
+    piezas: { CE1: { type: 'caja', x: 56, y: 30, nombre: 'CE1' }, B1: { type: 'bombilla', x: 80, y: 30, nombre: 'Lámpara 1' } }, tubos: [['Q', 'CE1'], ['CE1', 'B1']], fichas: { CE1: { B1: 'w412', B2: 'w412' } },
+    cables: [['f', 'C1:L', 'CE1:B1', 'marron'], ['n', 'C1:N', 'CE1:B2', 'azul'], ['f2', 'CE1:B1', 'B1:L', 'marron'], ['n2', 'CE1:B2', 'B1:N', 'azul']] })),
+];
+export const proyecto = (x) => PROYECTOS.find((p) => p.id === x || String(p.n) === String(x) || 'p' + p.n === x) || BANCOS.find((p) => p.id === x) || null;
 
 // ---------------------------------------------------------------- material (render propio + foto real con licencia libre, ver créditos)
 const F = (f) => `img/viv/fotos/${f}.jpg`;

@@ -24,7 +24,7 @@ export const autoHechaPr = (id) => !!lee('pr:auto:' + id) || !!deEntrega()[id]?.
 const pendientePr = () => PRACTICAS.some((p) => (guiadaHechaPr(p.id) && !deEntrega()[p.id]?.guiada) || (autoHechaPr(p.id) && !deEntrega()[p.id]?.autonoma));
 const profGrupos = () => (portal()?.rol === 'profesor' && portal()?.circ?.grupos?.()) || [];
 // Temas de la portada (como los de Circuitos): las 7 prácticas en orden
-const TEMAS_PR = [{ tema: 1, title: 'El cuadro de la vivienda', ids: ['vp1'] }, { tema: 2, title: 'Puntos de luz', ids: ['vp2', 'vp3', 'vp7'] }, { tema: 3, title: 'Tomas de corriente y cajas de registro', ids: ['vp4', 'vp5'] }, { tema: 4, title: 'La instalación completa', ids: ['vp6'] }];
+const TEMAS_PR = [{ tema: 0, title: 'Desde cero: mecanismos, empalmes y cuadro básico', ids: ['vb1', 'vb2', 'vb3', 'vb4'] }, { tema: 1, title: 'El cuadro de la vivienda', ids: ['vp1'] }, { tema: 2, title: 'Puntos de luz', ids: ['vp2', 'vp3', 'vp7'] }, { tema: 3, title: 'Tomas de corriente y cajas de registro', ids: ['vp4', 'vp5'] }, { tema: 4, title: 'La instalación completa', ids: ['vp6'] }];
 const ICONO_ACC = { red: 'zap', test: 'shield-check', sobrecarga: 'thermometer', corto: 'flame', fuga: 'shield-check' };
 
 // Pruebas de disparo del cuadro (qué hace saltar a cada aparato)
@@ -75,7 +75,7 @@ const M = {
     return `<section class="vv-prs" id="vvPracticas"><h2>Prácticas guiadas <small>de dificultad creciente</small></h2>
       <p class="cx-ev-intro">Cada práctica se monta en el tablero 3D. Primero la <b>guiada</b>: la teoría del REBT, el esquema, el material y los pasos, que el simulador comprueba uno a uno. Cuando la completas se abre la <b>autónoma</b>: el mismo montaje tú solo, sin pasos ni pistas.${alumno() ? ' Tu progreso queda registrado para tu profesor.' : ''}</p>
       ${bloq ? `<p class="cx-bloq-aviso">${ic('lock')} Tu profesor va desbloqueando las prácticas una a una. Las que tienen candado se abrirán más adelante.</p>` : ''}
-      ${TEMAS_PR.map((T) => `<h3 class="cx-tema"><span>Tema ${T.tema}</span> ${esc(T.title)}</h3><div class="cx-cards vv-prcards">${PRACTICAS.filter((p) => T.ids.includes(p.id)).map(card).join('')}</div>`).join('')}
+      ${TEMAS_PR.map((T) => `<h3 class="cx-tema"><span>${T.tema ? `Tema ${T.tema}` : 'Empieza aquí'}</span> ${esc(T.title)}</h3><div class="cx-cards vv-prcards">${PRACTICAS.filter((p) => T.ids.includes(p.id)).map(card).join('')}</div>`).join('')}
       ${alumno() ? this.registroPrHTML() : ''}</section>`;
   },
   async alternarCandadoPr(id, btn) {
@@ -87,7 +87,7 @@ const M = {
     finally { this._candando = false; if (this.kind === 'home') this.$('#vvHome').innerHTML = this.homeHTML(); }
   },
   // ------------------------------------------------------------ abrir una práctica
-  rutaPractica(v) { const m = /^(vp\d{1,2})(-auto)?$/.exec(v || ''); if (!m) return null; const Pr = practica(m[1]); return Pr ? { Pr, auto: !!m[2] } : null; },
+  rutaPractica(v) { const m = /^(v[pb]\d{1,2})(-auto)?$/.exec(v || ''); if (!m) return null; const Pr = practica(m[1]); return Pr ? { Pr, auto: !!m[2] } : null; },
   abrirPractica(Pr, auto) {
     if (!abiertaPr(Pr.id)) { setTimeout(() => this.toast('Esta práctica todavía está cerrada: la abrirá tu profesor.', 4000), 200); location.hash = '#eee/vivienda'; return; }
     if (auto && alumno() && !guiadaHechaPr(Pr.id)) { setTimeout(() => this.toast('Primero termina la guiada (todos los pasos en verde y «Comprobar» bien). Después podrás hacerla tú solo.', 4500), 200); location.hash = '#eee/vivienda/' + Pr.id; return; }
@@ -114,6 +114,11 @@ const M = {
     if (D.some((d) => d.por === 'corto')) A.corto = true;
     if (D.some((d) => d.por === 'fuga') && !this.test) A.fuga = true;
     if (JSON.stringify(A) !== antes) guarda('pr:acc:' + this.modo, A);
+  },
+  // abrir o desmontar una pieza en el visor 3D (pasos «Desmonta el interruptor», «Desmonta la base»)
+  notarVisor(clave) {
+    if (this.kind !== 'practica' || !clave) return; const A = this.prAcc || (this.prAcc = {}); if (A[clave]) return;
+    A[clave] = true; guarda('pr:acc:' + this.modo, A); try { this.stepbar(); this.lado(); } catch (e) { /* sin panel */ }
   },
   // ------------------------------------------------------------ panel lateral
   practicaLado() {

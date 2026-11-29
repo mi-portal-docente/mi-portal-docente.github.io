@@ -9,6 +9,15 @@ export const VIV_PR = [
   { id: 'vp6', n: 6, title: 'Circuito completo desde el cuadro' },
   { id: 'vp7', n: 7, title: 'Cruzamiento: una luz desde tres sitios' },
 ];
+// Prácticas «desde cero» (vb1…vb4), antes que las de siempre. Van aparte para que el concurso (N_VIV = VIV_PR.length)
+// y los porcentajes ya calculados no cambien; el panel enseña VIV_TODAS.
+export const VIV_PB = [
+  { id: 'vb1', n: 'B1', title: 'Desmonta un interruptor y conéctalo' },
+  { id: 'vb2', n: 'B2', title: 'Empalma cables en una caja' },
+  { id: 'vb3', n: 'B3', title: 'Abre un enchufe schuko y conéctalo' },
+  { id: 'vb4', n: 'B4', title: 'Cuadro básico: IGA, diferencial y PIAs' },
+];
+export const VIV_TODAS = [...VIV_PB, ...VIV_PR];
 export const VIV_EV = [
   { id: 've1', entrega: 'v7', nivel: 1, title: 'Puntos de luz' },
   { id: 've2', entrega: 'v8', nivel: 2, title: 'Schuko y caja de registro' },

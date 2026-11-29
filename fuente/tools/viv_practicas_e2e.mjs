@@ -13,12 +13,12 @@ const pg = await ctx.newPage(); pg.on('dialog', d => d.accept()); const errs = [
 const go = async (h, ms = 2500) => { await pg.evaluate((h) => { location.hash = h; }, h); await pg.waitForTimeout(ms); };
 await pg.goto(base + '#inicio'); await pg.waitForTimeout(1500);
 await go('#eee/vivienda');
-ok(await pg.locator('#vvPracticas .vv-prc').count() === 7, 'la portada lista las 7 prácticas');
+ok(await pg.locator('#vvPracticas .vv-prc').count() === 11, 'la portada lista las 11 prácticas (vb1…vb4 y vp1…vp7)');
 ok(await pg.locator('.vv-pcards .card').count() >= 1, 'los proyectos guiados siguen en la portada');
 ok(await pg.locator('text=Ejercicio guiado').count() >= 1, 'el ejercicio guiado del tablero de la SA1 sigue');
 ok(await pg.locator('#vvPracticas .vv-prc.done').count() === 0, 'progreso: ninguna guiada hecha al empezar');
 ok(await pg.locator('.cx-htabs a').count() === 2 && await pg.locator('.cx-htabs a[href="#eee/vivienda/evaluacion"]').count() === 1, 'portada con las pestañas de Circuitos: Prácticas guiadas | Evaluación de vivienda');
-ok(await pg.locator('#vvPracticas .cx-tema').count() >= 3 && await pg.locator('#vvPracticas a.cx-card').count() === 7, 'tarjetas cx-card por temas, como en Circuitos');
+ok(await pg.locator('#vvPracticas .cx-tema').count() >= 3 && await pg.locator('#vvPracticas a.cx-card').count() === 11, 'tarjetas cx-card por temas, como en Circuitos');
 await go('#eee/vivienda/vp2', 3500);
 const n0 = await pg.locator('.vv-pasos > li').count(); ok(n0 >= 3, `vp2 tiene ${n0} pasos`);
 ok(await pg.locator('.vv-pasos > li.ok').count() === 0, 'al empezar ningún paso está en verde');
@@ -80,7 +80,7 @@ const rol = await pg.evaluate(() => { if (!window.PORTAL) window.PORTAL = {}; if
 if (rol === 'alumno') {
   await pg.evaluate(() => { window.PORTAL_SESION = Object.assign(window.PORTAL_SESION || {}, { apartados: ['vivienda:vp1'] }); window.dispatchEvent(new Event('portal-apartados')); });
   await go('#eee/vivienda');
-  const nl = await pg.locator('#vvPracticas .vv-prc.locked').count(); ok(nl === 6, 'con el candado solo queda abierta la práctica 1 (' + nl + ' cerradas)');
+  const nl = await pg.locator('#vvPracticas .vv-prc.locked').count(); ok(nl === 10, 'con el candado solo queda abierta la práctica 1 (' + nl + ' cerradas; las nuevas vb también, hasta que el profesor las abra)');
   await go('#eee/vivienda/vp3', 2500); ok(!/vp3/.test(await pg.evaluate(() => location.hash)), 'una práctica cerrada no se abre por enlace');
   await go('#eee/vivienda/evaluacion'); ok(await pg.locator('#vvEvaluacion .cx-evcard.locked').count() === 3, 'alumno: los niveles de evaluación empiezan cerrados');
   await go('#eee/vivienda/ve2', 2500); ok(!/ve2/.test(await pg.evaluate(() => location.hash)), 'un nivel cerrado no se abre por enlace');

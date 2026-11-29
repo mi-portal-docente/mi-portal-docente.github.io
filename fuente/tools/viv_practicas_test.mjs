@@ -6,8 +6,9 @@ import { leerViv, escribirViv, vivAbierta, alternarViv, sinTokens, leerGuiadas }
 
 const todas = (Pr) => Object.fromEntries(Pr.pasos.filter((s) => s.accion).map((s) => [s.accion, true]));
 
-test('hay 7 prácticas vp1…vp7 en orden y con pasos', () => {
-  assert.deepEqual(PRACTICAS.map((p) => p.id), ['vp1', 'vp2', 'vp3', 'vp4', 'vp5', 'vp6', 'vp7']);
+test('las 4 prácticas «desde cero» (vb1…vb4) van antes y las 7 de siempre (vp1…vp7) no cambian de id', () => {
+  assert.deepEqual(PRACTICAS.map((p) => p.id), ['vb1', 'vb2', 'vb3', 'vb4', 'vp1', 'vp2', 'vp3', 'vp4', 'vp5', 'vp6', 'vp7']);
+  assert.deepEqual(PRACTICAS.filter((p) => p.id.startsWith('vp')).map((p) => p.n), [1, 2, 3, 4, 5, 6, 7]);
   for (const Pr of PRACTICAS) { assert.ok(Pr.pasos.length >= 3, Pr.id); assert.ok(Pr.title, Pr.id); for (const s of Pr.pasos) if (s.accion) assert.ok(ACCIONES[s.accion], s.accion); }
   assert.equal(practica('vp9'), null);
 });
@@ -63,4 +64,19 @@ test('práctica 1: el cuadro lleva también los PIAs C3 25 A, C4 20 A y C5 16 A 
     assert.equal(new Set(m.parts.filter((p) => p.cuadro && p.slot != null).map((p) => p.slot)).size, m.parts.filter((p) => p.cuadro && p.slot != null).length);
   }
   assert.equal(comprobarPractica(Pr, modeloSolucion(Pr), { realista: true }).ok, true);
+});
+
+test('progreso de siempre a salvo: un alumno con vp1…vp7 hechas sigue con ellas hechas tras añadir vb1…vb4', async () => {
+  const { progresoRegistro, VIV_PR } = await import('./src/viv/indice.js');
+  const { resumenAlumno } = await import('./src/lms/concurso.js');
+  const antes = Object.fromEntries(['vp1', 'vp2', 'vp3', 'vp4', 'vp5', 'vp6', 'vp7'].map((id) => [id, { guiada: true, autonoma: true }]));
+  const e = { practica: 'v6', datos: { montaje: JSON.stringify({ practicas: antes }) } };
+  const reg = progresoRegistro(e);
+  for (const id of Object.keys(antes)) { assert.ok(practica(id), id); assert.equal(reg[id].guiada, true); assert.equal(reg[id].autonoma, true); }
+  assert.deepEqual(resumenAlumno([e]), { cg: 0, ca: 0, vg: 7, va: 7 }); assert.equal(VIV_PR.length, 7); // el concurso cuenta igual que antes
+  // candados ya guardados: un grupo con «vivienda:vp1,vp2» sigue con vp1 y vp2 abiertas; al abrir vb1 no se pierde nada
+  const ap = ['vivienda:vp1,vp2']; assert.equal(vivAbierta(ap, 'vp1'), true); assert.equal(vivAbierta(ap, 'vp3'), false);
+  const ap2 = alternarViv(ap, 'vb1', true, PRACTICAS.map((p) => p.id)); assert.deepEqual([...leerViv(ap2)].sort(), ['vb1', 'vp1', 'vp2']);
+  // sin token (lo normal) todo abierto, también las nuevas
+  assert.equal(vivAbierta([], 'vb1'), true);
 });

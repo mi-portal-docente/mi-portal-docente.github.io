@@ -24,7 +24,48 @@ export const APARATOS = [
 
 // Cada paso: { t: título, txt: explicación corta, cables: [ids de la solución] | fichas: 'CE1' | accion: 'red'|'test'|'sobrecarga'|'corto' }
 const P = (t, txt, o = {}) => ({ t, txt, ...o });
-export const PRACTICAS = [
+// Prácticas «desde cero» (vb1…vb4): van antes que las de siempre. Los ids vp1…vp7 no cambian (ni su progreso ni
+// sus candados ni sus entregas): las nuevas tienen ids propios y número «B1…B4».
+export const PRACTICAS_INICIO = [
+  { id: 'vb1', n: 'B1', proy: 'b-interruptor', icon: 'power', title: 'Desmonta un interruptor y conéctalo', sub: 'Ábrelo, mira sus bornes por detrás y lleva la fase y el retorno.',
+    level: 'Desde cero', duration: '30 min', norma: 'ITC-BT-19 y ITC-BT-25 (C1)', circuito: 'C1 · PIA 10 A · 1,5 mm²',
+    intro: 'El interruptor corta la fase. Por detrás tiene dos bornes: L (entra la fase) y 1 (sale el retorno a la lámpara).',
+    pasos: [
+      P('Desmonta el interruptor', 'Selecciónalo, pulsa «Ver en 3D» y luego «Despiece»: tecla, marco, mecanismo y caja.', { accion: 'abrir_interruptor' }),
+      P('Fase al borne L', 'Marrón 1,5 mm² de la salida del C1 al borne L del interruptor.', { cables: ['f'] }),
+      P('Retorno y neutro a la lámpara', 'Negro del borne 1 al centro del portalámparas; azul del N del C1 a la rosca.', { cables: ['r', 'n'] }),
+      P('Pruébalo', 'Da tensión y acciona el interruptor.', { accion: 'red' }),
+    ] },
+  { id: 'vb2', n: 'B2', proy: 'b-empalme', vaciar: 'CE1', fichasPos: ['B1', 'B2'], icon: 'link', title: 'Empalma cables en una caja', sub: 'Pon las fichas y une la línea que llega con la que sale.',
+    level: 'Desde cero', duration: '30 min', norma: 'ITC-BT-21 (cajas)', circuito: 'C1 · PIA 10 A · 1,5 mm²',
+    intro: 'Los empalmes van siempre dentro de una caja, con una ficha por conductor: la fase con la fase y el neutro con el neutro.',
+    pasos: [
+      P('Pon dos fichas en la caja', 'Selecciona CE1 y coloca un conector de palanca en las posiciones 1 y 2.', { fichas: 'CE1' }),
+      P('La línea que llega', 'Marrón y azul del C1 a las fichas 1 y 2.', { cables: ['f', 'n'] }),
+      P('La línea que sale', 'De la ficha 1 (marrón) y la 2 (azul) al portalámparas.', { cables: ['f2', 'n2'] }),
+      P('Pruébalo', 'Da tensión: la lámpara se enciende.', { accion: 'red' }),
+    ] },
+  { id: 'vb3', n: 'B3', proy: 'enchufe', icon: 'plug', title: 'Abre un enchufe schuko y conéctalo', sub: 'Fase, neutro y tierra en su borne.',
+    level: 'Desde cero', duration: '30 min', norma: 'ITC-BT-25 (C2) e ITC-BT-18', circuito: 'C2 · PIA 16 A · 2,5 mm²',
+    intro: 'La base schuko tiene tres bornes por detrás: L, N y la tierra, que va a las patillas laterales.',
+    pasos: [
+      P('Desmonta la base', 'Selecciónala, «Ver en 3D» y «Despiece».', { accion: 'abrir_enchufe' }),
+      P('Fase y neutro', 'Marrón al borne L y azul al N, desde el C2. 2,5 mm².', { cables: ['f', 'n'] }),
+      P('La tierra', 'Amarillo-verde de la barra de tierra al borne de tierra.', { cables: ['pe'] }),
+      P('Pruébala', 'Da tensión y enchufa la lavadora con fuga: salta el diferencial.', { accion: 'fuga' }),
+    ] },
+  { id: 'vb4', n: 'B4', proy: 'cuadro', base: 'cuadro', icon: 'shield-check', title: 'Cuadro básico: IGA, diferencial y PIAs', sub: 'Solo las protecciones básicas, en orden.',
+    level: 'Desde cero', duration: '1 h', norma: 'ITC-BT-17', circuito: 'IGA 25 A · ID 40 A/30 mA · C1 10 A · C2 16 A',
+    intro: 'Manguera → IGA → diferencial → PIAs. Entrada arriba, salida abajo; el neutro por los bornes N.',
+    pasos: [
+      P('La tierra a la barra', 'Amarillo-verde del PE del bornero a la barra de tierra.', { cables: ['mPE'] }),
+      P('Bornero → IGA', 'Fase y neutro a la entrada del IGA (arriba).', { cables: ['mL', 'mN'] }),
+      P('IGA → diferencial', 'De la salida del IGA a la entrada del diferencial.', { cables: ['gL', 'gN'] }),
+      P('Diferencial → PIAs', 'Del diferencial al C1 y puente del C1 al C2.', { cables: ['dL', 'dN', 'pL', 'pN'] }),
+      P('Prueba el diferencial', 'Da tensión y pulsa el botón T: tiene que saltar.', { accion: 'test' }),
+    ] },
+];
+export const PRACTICAS_VP = [
   { id: 'vp1', n: 1, proy: 'cuadro', base: 'cuadro', reserva: true, icon: 'shield-check', title: 'El cuadro general: IGA, diferencial y PIAs', sub: 'Cablea el cuadro en orden y prueba que cada protección salta cuando debe.',
     level: 'Iniciación', duration: '2 h', norma: 'ITC-BT-17 y ITC-BT-25', circuito: 'IGA 25 A · ID 40 A/30 mA · C1 10 A · C2 16 A',
     intro: 'El cuadro general de mando y protección (CGMP) reparte la instalación. Orden: manguera → IGA → diferencial → un PIA por circuito. En la aparamenta, la entrada va arriba y la salida abajo.',
@@ -94,9 +135,10 @@ export const PRACTICAS = [
       P('Prueba desde los tres sitios', 'Da tensión y acciona cada mecanismo.', { accion: 'red' }),
     ] },
 ];
+export const PRACTICAS = [...PRACTICAS_INICIO, ...PRACTICAS_VP];
 export const practica = (id) => PRACTICAS.find((p) => p.id === id) || null;
 export const proyDe = (Pr) => proyecto(Pr.proy);
-export const ACCIONES = { red: 'Con tensión y sin disparos', test: 'Salta el diferencial con T', sobrecarga: 'Salta el PIA por sobrecarga', corto: 'Salta el PIA por cortocircuito', fuga: 'Salta el diferencial por la fuga' };
+export const ACCIONES = { abrir_interruptor: 'Interruptor desmontado en el visor', abrir_enchufe: 'Base desmontada en el visor', red: 'Con tensión y sin disparos', test: 'Salta el diferencial con T', sobrecarga: 'Salta el PIA por sobrecarga', corto: 'Salta el PIA por cortocircuito', fuga: 'Salta el diferencial por la fuga' };
 
 // Cables que el alumno no tiene que tirar (los da hechos el montaje de partida)
 function hechos(Pr) { if (Pr.base === 'cuadro') { const ids = new Set(Pr.pasos.flatMap((s) => s.cables || [])); return (c) => !ids.has(c.id); } return () => false; }
@@ -130,7 +172,7 @@ export function estadoPasos(Pr, m, hechosAcc = {}) {
   return Pr.pasos.map((s, i) => {
     let ok = false, faltan = [];
     if (s.cables) { const cs = s.cables.map((id) => porId.get(id)).filter(Boolean); faltan = cs.filter((c) => !cableHecho(m, c)).map((c) => textoCable(sol, c)); ok = !faltan.length; }
-    else if (s.fichas) { const p = partePorId(m, s.fichas); ok = !!p && ['B1', 'B2', 'B3'].every((b) => p.fichas?.[b]); }
+    else if (s.fichas) { const p = partePorId(m, s.fichas); ok = !!p && (Pr.fichasPos || ['B1', 'B2', 'B3']).every((b) => p.fichas?.[b]); }
     else if (s.accion) ok = !!hechosAcc[s.accion];
     const r = { i, ok: ok && antes, okSolo: ok, faltan }; if (!ok) antes = false; return r;
   });
