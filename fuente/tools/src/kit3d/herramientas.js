@@ -51,6 +51,8 @@ export function destornillador({ punta: tp = 'PZ1', largo = 10 } = {}) {
   const P = PUNTAS3D[tp] || PUNTAS3D.PZ1; const rv = P.tipo === 'plano' ? Math.max(0.2, P.a * 0.6) : Math.max(0.2, (P.r || 0.25) * 0.9);
   G.add(punta(tp));
   cilZ(rv, 1.2, MATS.acero(), G, 0, 0, 1.4); // vástago visible
+  cilZ(rv * 1.02, 0.5, pbr(0x26292d, { metalness: 0.8, roughness: 0.45 }), G, 0, 0, 0.95); // punta pavonada (negra) como en las VDE
+  for (let k = 0; k < 3; k++) cilZ(rv + 0.17, 0.04, pbr(0xf5c400, { roughness: 0.6 }), G, 0, 0, 4 + k * 0.12); // anillo amarillo de la vaina aislante
   const aisl = torno([[rv + 0.08, 2.0], [rv + 0.16, 2.6], [rv + 0.16, largo + 1.2], [rv + 0.28, largo + 1.6]], { seg: 16 }); malla(aisl, ROJO(), G);
   const L0 = largo + 1.4; // mango
   const perfil = [[0.55, L0], [1.15, L0 + 0.7], [1.22, L0 + 1.4], [1.18, L0 + 2.2], [1.34, L0 + 5], [1.48, L0 + 8.5], [1.42, L0 + 10.2], [1.05, L0 + 11]];
@@ -93,6 +95,7 @@ export function alicate(tipo = 'universal') {
   const pa = new THREE.Group(), pb = new THREE.Group(); pa.position.z = zp; pb.position.z = zp;
   a.g.position.set(0, 0.42, -zp); b.g.position.set(0, -0.42, -zp); b.g.scale.x = -1; pa.add(a.g); pb.add(b.g); G.add(pa, pb);
   const rem = malla(new THREE.CylinderGeometry(0.62, 0.62, 1.95, 20), MATS.acero(), G, 0, 0, zp); void rem;
+  for (const sy of [-1, 1]) { const tu = malla(new THREE.CylinderGeometry(0.5, 0.5, 0.12, 6), MATS.cromo(), G, 0, sy * 1.0, zp); void tu; malla(new THREE.CylinderGeometry(0.2, 0.2, 0.14, 12), MATS.aceroPavonado(), G, 0, sy * 1.02, zp); } // remache con cabeza hexagonal y su centro
   if (tipo === 'crimpadora') { const tr = caja(0.4, 0.3, 4.5, MATS.aceroPavonado(), G, 0, 0, zp + 4); void tr; }
   G.userData.partes = { a: pa, b: pb };
   G.userData.abrir = (ang) => { pa.rotation.y = -ang; pb.rotation.y = ang; };

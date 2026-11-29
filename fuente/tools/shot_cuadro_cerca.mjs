@@ -16,7 +16,13 @@ await pg.evaluate(() => window.__viv.ver3D('Q')); await pg.waitForTimeout(2000);
 const n = await pg.evaluate(() => { let k = 0; document.querySelector('.vv-visor') && window.__viv.visor.o.objeto.traverse((x) => { if (x.name === 'cablesCuadro') k = x.children.length; }); return k; });
 console.log('cables de cerca', n); await pg.locator('.vv-visor').screenshot({ path: OUT + 'cc_cuadro_cerca_cableado.png' });
 await pg.click('[data-vis="cerrar"]');
+for (const id of ['IGA', 'ID', 'C1']) { const okv = await pg.evaluate((id) => window.__viv.ver3D(id) !== false, id); if (!okv) continue; await pg.waitForTimeout(1500);
+  await pg.locator('.vv-visor').screenshot({ path: OUT + 'cc_modulo_' + id + '_fuera.png' });
+  if (await pg.locator('[data-vis="despiece"]:visible').count()) { await pg.click('[data-vis="despiece"]'); await pg.waitForTimeout(2200); await pg.locator('.vv-visor').screenshot({ path: OUT + 'cc_modulo_' + id + '_dentro.png' }); }
+  await pg.click('[data-vis="cerrar"]'); await pg.waitForTimeout(400); }
 if (process.env.TALLER) { await pg.evaluate(() => { location.hash = '#eee/vivienda/taller'; }); await pg.waitForTimeout(4500);
   await pg.evaluate(() => { const T = window.__viv.taller; T.camera.position.set(82, 122, 90); T.controls.target.set(75, 91, 52); T.controls.update(); }); await pg.waitForTimeout(1500);
-  await pg.screenshot({ path: OUT + 'cc_taller_brocas_puntas_3d.png' }); }
+  await pg.screenshot({ path: OUT + 'cc_taller_brocas_puntas_3d.png' });
+  await pg.evaluate(() => { const T = window.__viv.taller; T.camera.position.set(-70, 160, 45); T.controls.target.set(-70, 155, 0); T.controls.update(); }); await pg.waitForTimeout(1500);
+  await pg.screenshot({ path: OUT + 'cc_taller_destornilladores_alicates_3d.png' }); }
 console.log(errs.length ? 'ERRORES ' + errs.join(' | ') : 'sin errores'); await b.close();
