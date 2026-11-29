@@ -134,6 +134,43 @@ function teclaBasculante(w, h, par) {
   for (let i = 0; i < P.count; i++) { const y = P.getY(i), z = P.getZ(i); const f = Math.max(0, Math.min(1, (z + 0.35) / 0.7)); P.setZ(i, z + f * 0.16 * (1 - Math.min(1, Math.abs(y) / (h / 2)) ** 1.6)); }
   t.geometry.computeVertexNormals(); return t;
 }
+// Cara frontal del mecanismo (lo que se ve al quitar la tecla y el marco), como en un New Unica o un Simon 270:
+// cuerpo con nervios, eje de basculación con sus dos cojinetes, pestañas de enganche de la tecla, ventana del puente de
+// contactos (latón), resorte y marcado moldeado; en la base schuko, los dos alvéolos de latón con sus pinzas y las
+// láminas de tierra que salen a los laterales del pozo.
+const PLAST_GRIS = () => pbr(0xd9d7d0, { roughness: 0.55 });
+function frenteMecanismo(tipo, cx, par) {
+  const z = 3.45; const esE = tipo === 'enchufe' || tipo === 'enchufe2';
+  for (const sx of [-1.75, 1.75]) caja(0.12, 3.9, 0.18, PLAST_GRIS(), cx + sx, 0, z - 0.05, par); // nervios del cuerpo
+  rotulo(esE ? '16 A 250 V~' : tipo === 'minutero' ? '230 V~' : '10 AX 250 V~', 2.6, 0.4, cx, -2.0, z + 0.06, par, { color: '#8a9096', w: 256, h: 40, font: 'bold 26px system-ui, sans-serif' });
+  rotulo('CE  IEC 60669', 2.2, 0.3, cx, 2.0, z + 0.06, par, { color: '#9aa0a6', w: 256, h: 36, font: 'bold 22px system-ui, sans-serif' });
+  if (esE) {
+    const pozo = cil(1.75, 0.35, PLAST_GRIS(), cx, 0, z - 0.1, par, 36); void pozo; // base del pozo
+    for (const sx of [-0.95, 0.95]) { // alvéolos de latón partidos (pinzas) de 4,8 mm
+      const tubo = new THREE.Mesh(gCyl(0.34, 0.6, 18), LATON()); tubo.rotation.x = Math.PI / 2; tubo.position.set(cx + sx, 0, z + 0.3); par.add(tubo);
+      cil(0.24, 0.05, HUECO(), cx + sx, 0, z + 0.58, par, 16); caja(0.06, 0.7, 0.62, HUECO(), cx + sx, 0, z + 0.02, par); // ranura de la pinza
+    }
+    for (const sy of [-1, 1]) { // láminas de tierra (acero) hacia los laterales del pozo
+      const l = caja(1.0, 0.12, 0.55, MATS.acero(), cx, sy * 1.62, z + 0.05, par); l.rotation.x = sy * 0.35;
+      caja(0.5, 0.25, 0.12, MATS.acero(), cx, sy * 1.45, z + 0.5, par);
+    }
+    tornilloFrente(cx, 0, z + 0.33, par, 0.2); // tornillo central de la tapa
+    return;
+  }
+  if (tipo === 'minutero') { cil(1.1, 0.5, PLAST_GRIS(), cx, 0, z, par, 28); caja(0.2, 0.9, 0.1, HUECO(), cx, 0.5, z + 0.5, par); return; }
+  // eje de basculación (de lado a lado) con sus cojinetes
+  const eje = new THREE.Mesh(gCyl(0.16, 3.2, 14), PLAST_GRIS()); eje.rotation.z = Math.PI / 2; eje.position.set(cx, 0, z + 0.25); par.add(eje);
+  for (const sx of [-1.55, 1.55]) caja(0.35, 0.7, 0.55, PLAST_MATE(), cx + sx, 0, z, par);
+  caja(0.7, 0.45, 0.35, PLAST_MATE(), cx, 0, z + 0.2, par); // leva del basculante
+  for (const sy of [-1.55, 1.55]) { caja(1.5, 0.28, 0.42, PLAST_MATE(), cx, sy, z, par); caja(1.3, 0.1, 0.1, HUECO(), cx, sy + Math.sign(sy) * 0.12, z + 0.38, par); } // pestañas de la tecla
+  // ventana del puente de contactos (se ve el latón y la pastilla de plata) y el resorte
+  caja(2.2, 0.55, 0.05, HUECO(), cx, -0.95, z + 0.02, par);
+  caja(1.7, 0.3, 0.06, LATON(), cx, -0.95, z + 0.05, par);
+  for (const sx of [-0.7, 0.7]) cil(0.11, 0.06, pbr(0xe8e8ea, { metalness: 1, roughness: 0.2 }), cx + sx, -0.95, z + 0.07, par, 10);
+  for (let k = 0; k < 5; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.025, 6, 14), MATS.acero()); r.position.set(cx, 0.95, z + 0.05 + k * 0.07); par.add(r); }
+  if (tipo === 'conmutador' || tipo === 'cruzamiento') caja(1.7, 0.3, 0.06, LATON(), cx, 0.55, z + 0.05, par); // segundo contacto
+  if (tipo === 'pulsador') cil(0.25, 0.3, pbr(0x6fb6ff, { roughness: 0.3, transparent: true, opacity: 0.7 }), cx, 1.5, z, par, 12);
+}
 export function mecanismo3D(tipo, o = {}) {
   const G = new THREE.Group(); G.userData.partes = {}; G.userData.bornes = {};
   const part = (n) => { const g = new THREE.Group(); g.name = n; G.add(g); G.userData.partes[n] = g; return g; };
@@ -145,6 +182,13 @@ export function mecanismo3D(tipo, o = {}) {
     const s2 = o.tablero ? S - 0.6 : S; const W = s2 + dx; const PM = o.tablero ? pbr(0xdedcd5, { roughness: 0.7 }) : PLAST_MATE();
     caja(W, s2, e, PM, 0, 0, 0, cj); caja(W, e, D, PM, 0, s2 / 2 - e / 2, 0, cj); caja(W, e, D, PM, 0, -s2 / 2 + e / 2, 0, cj); caja(e, s2, D, PM, -W / 2 + e / 2, 0, 0, cj); caja(e, s2, D, PM, W / 2 - e / 2, 0, 0, cj);
     if (!o.tablero) { const k = cil(0.85, 0.05, MAT.gris(), 0, S / 2 + 0.01, 2.1, cj, 18); k.rotation.x = 0; }
+    if (!o.tablero) { // detalle de la caja de superficie real: torretas de los tornillos a 60 mm, troqueles, agujeros de fijación y nervios
+      for (let i = 0; i < (doble ? 2 : 1); i++) { const cx = -dx / 2 + i * dx;
+        for (const sx of [-3.0, 3.0]) { cil(0.42, D - 0.5, PM, cx + sx, 0, e, cj, 16); cil(0.16, 0.05, HUECO(), cx + sx, 0, D - 0.48, cj, 10); } // torretas M3,5
+        for (const sy of [-1, 1]) { const f = new THREE.Mesh(gCyl(0.32, 0.06, 4), HUECO()); f.rotation.x = Math.PI / 2; f.rotation.y = Math.PI / 4; f.position.set(cx, sy * 2.2, e + 0.01); cj.add(f); } // colisos de fijación a la pared
+        for (const sx of [-2, 0, 2]) caja(0.08, s2 - 1.2, 0.25, PM, cx + sx * 0.9, 0, e, cj); }
+      for (const [x, y, rx] of [[0, -s2 / 2 + 0.02, 0], [-W / 2 + 0.02, 0, 1], [W / 2 - 0.02, 0, 1]]) { const k = new THREE.Mesh(gCyl(0.8, 0.04, 20), pbr(0xcfccc4, { roughness: 0.7 })); k.rotation.set(rx ? 0 : 0, 0, rx ? Math.PI / 2 : 0); k.position.set(x, y, 2.1); cj.add(k); } // troqueles para el tubo
+    }
   }
   const marcas = MARCAS[tipo] || MARCAS[esEnch ? 'enchufe' : tipo] || {}; const real = marcasReales();
   // mecanismo: cuerpo, bastidor de 60 mm entre ejes con garras, y bornes marcados por detrás
@@ -155,7 +199,9 @@ export function mecanismo3D(tipo, o = {}) {
       const cu = bloqueRedondo(4.3, 4.3, 2.2, 0.35, PLAST_MATE(), mc2, 0.1); cu.position.set(cx, 0, 2.2);
       const bast = placaHueco(7.1, 7.1, 0.12, { w: 4.6, h: 4.6, rr: 0.4 }, 0.35, ZAMAK(), 3.3, mc2); bast.position.x = cx;
       for (const [sx, sy] of [[0, -3.0], [0, 3.0], [-3.0, 0], [3.0, 0]]) { const r = bloqueRedondo(sx ? 0.35 : 1.0, sx ? 1.0 : 0.35, 0.05, 0.17, HUECO(), mc2, 0.01); r.position.set(cx + sx, sy, 3.47); } // colisos de los tornillos
+      for (const sx of [-2.85, 2.85]) for (const sy of [-2.85, 2.85]) { cil(0.2, 0.05, HUECO(), cx + sx, sy, 3.44, mc2, 12); const ob = bloqueRedondo(0.28, 0.9, 0.05, 0.13, HUECO(), mc2, 0.01); ob.position.set(cx + sx * 0.72, sy * 1.0, 3.47); ob.rotation.z = Math.sign(sx * sy) * 0.785; } // agujeros redondos y colisos en diagonal del bastidor (como en la foto)
       for (const sx of [-2.55, 2.55]) { caja(0.5, 1.4, 1.4, ZAMAK(), cx + sx, 0, 1.7, mc2); tornilloFrente(cx + sx * 0.93, 0, 3.42, mc2, 0.2); } // garras con su tornillo
+      frenteMecanismo(tipo, cx, mc2);
     }
     { const r = rotulo(esEnch ? '16 A 250 V~  2P+T' : tipo === 'minutero' ? '230 V~  1–7 min' : '10 AX 250 V~', 3.4, 0.45, -dx / 2 - 2.27, 0, 2.2, mc2, { color: '#7c8288', w: 256, h: 34, font: 'bold 24px system-ui, sans-serif' }); r.rotation.set(0, -Math.PI / 2, 0); r.rotateZ(Math.PI / 2); } // rótulo en el costado del mecanismo
     for (const [t, [bx0, by]] of Object.entries(BORNES_MEC[tipo] || {})) {
@@ -214,6 +260,7 @@ export function mecanismo3D(tipo, o = {}) {
   // marco y tecla / tapa
   const z0 = o.tablero ? D : 3.6;
   const mr = part('marco'); placaHueco(8.4 + dx, 8.4, 0.55, { w: 4.7 + dx, h: 4.7, rr: 0.35 }, 0.7, PLAST(), z0, mr);
+  if (!o.tablero) for (const [x, y, w, h] of [[0, 2.55, 2.2, 0.25], [0, -2.55, 2.2, 0.25], [-2.55 - dx / 2, 0, 0.25, 1.6], [2.55 + dx / 2, 0, 0.25, 1.6]]) { caja(w, h, 0.45, PLAST_MATE(), x, y, z0 - 0.42, mr); caja(w, h * 0.6, 0.12, PLAST_MATE(), x + (w < 1 ? -Math.sign(x) * 0.12 : 0), y + (w > 1 ? -Math.sign(y) * 0.12 : 0), z0 - 0.45, mr); } // pestañas de enganche del marco al bastidor
   if (o.tablero && !esEnch && tipo !== 'minutero') { const fondo = caja(4.7 + dx, 4.7, 0.1, HUECO(), 0, 0, z0, mr); void fondo; } // holgura oscura entre el marco y la tecla
   if (doble) caja(2.5, 4.6, 0.8, PLAST(), 0, 0, z0, mr);
   const tc2 = part('tecla');
@@ -242,6 +289,7 @@ export function mecanismo3D(tipo, o = {}) {
   } else {
     const on = tipo === 'interruptor' || tipo === 'pulsador' ? !!o.on : !!o.pos;
     const t = teclaBasculante(4.3, 4.3, tc2); t.position.z = z0 + (o.tablero ? 0.55 : 0.35); t.rotation.x = on ? -0.12 : 0.12;
+    if (!o.tablero) { for (const sx of [-1.55, 1.55]) caja(0.3, 0.8, 0.5, PLAST_MATE(), sx, 0, z0 - 0.15, tc2); for (const sy of [-1.55, 1.55]) caja(1.2, 0.22, 0.35, PLAST_MATE(), 0, sy, z0 - 0.05, tc2); caja(0.5, 0.4, 0.4, PLAST_MATE(), 0, 0, z0 - 0.2, tc2); } // por detrás de la tecla: orejetas del eje, clips y empujador
     if (o.tablero) { caja(4.3, 0.04, 0.05, pbr(0xd9d6cc, { roughness: 0.5 }), 0, 0, z0 + 1.08, tc2); caja(1.0, 0.28, 0.06, pbr(0xbfc4c8, { roughness: 0.3, transparent: true, opacity: 0.8 }), 0, -1.65, z0 + 1.0, tc2); } // arista de la tecla y visor del piloto
     for (const sx of [-2.08, 2.08]) caja(0.06, 3.9, 0.3, HUECO(), sx, 0, z0 + 0.12, tc2); // holgura entre tecla y marco
     const sim = { conmutador: 'flechas', cruzamiento: 'cruce', pulsador: 'campana', interruptor: '' }[tipo];
@@ -332,6 +380,46 @@ function cuerpoDIN(W) { // perfil lateral (y, z) de un aparato modular: base, ho
   const g = new THREE.ExtrudeGeometry(s, { depth: W - 0.08, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0, bevelOffset: 0, bevelSegments: 1 });
   g.rotateY(-Math.PI / 2); g.translate((W - 0.08) / 2, 0, 0); g.userData.compartida = true; perfilDIN.set(W, g); return g;
 }
+// Interior de la aparamenta modular (referencia: corte de un magnetotérmico Hager C10 y de un diferencial abierto):
+// bornes de caja de latón con su tornillo arriba y abajo, cámara de extinción con sus placas de acero, bobina del disparo
+// magnético (cobre), bimetal del disparo térmico, contacto fijo y móvil con su trenza de cobre, mecanismo de la maneta y
+// muelle del clip del carril DIN. El diferencial lleva el toroidal (núcleo con su bobinado) por el que pasan fase y neutro,
+// el relé de disparo y la resistencia del botón T; el neutro de un PIA 1P+N es una pletina de cobre de arriba abajo.
+const COBRE = () => pbr(0xc8743c, { metalness: 0.95, roughness: 0.3 });
+function interiorModulo(tipo, mods, W, polos, on) {
+  const I = new THREE.Group(); const AC = MATS.acero(), CU = COBRE(), LT = LATON(); const pw = mods === 2 ? 1.4 : 0.7;
+  const bornecaja = (px, y) => { const s = y > 0 ? 1 : -1; caja(pw * 0.9, 0.9, 0.9, LT, px, y + s * 0.55, 2.7, I); caja(pw * 0.7, 0.55, 0.12, HUECO(), px, y + s * 0.55, 3.62, I); // jaula (boca del cable)
+    const t = new THREE.Mesh(gCyl(0.16, 1.4, 12), AC); t.position.set(px, y + s * 0.55, 3.9); t.rotation.x = Math.PI / 2; I.add(t); }; // tornillo de apriete
+  polos.forEach((px, i) => {
+    bornecaja(px, 3.4); bornecaja(px, -3.4);
+    const neutroPaso = tipo !== 'iga' && tipo !== 'id' && i === 1; // PIA 1P+N: el neutro no se corta por sobrecarga
+    if (neutroPaso) { caja(0.2, 6.2, 0.12, CU, px, 0, 1.4, I); for (const y of [2.6, -2.6]) caja(0.2, 0.12, 1.3, CU, px, y + Math.sign(y) * 0.2, 1.4, I); return; }
+    if (tipo === 'id') { caja(0.18, 1.6, 0.12, CU, px, 2.3, 2.2, I); caja(0.18, 1.6, 0.12, CU, px, -2.3, 2.2, I); return; } // fase y neutro van al toroidal
+    // cámara de extinción: placas de acero con su soporte de fibra
+    for (let k = 0; k < 9; k++) caja(pw * 0.95, 0.07, 2.0, AC, px, 0.75 + k * 0.2, 1.4, I);
+    caja(pw, 1.95, 0.08, pbr(0x9a9a8a, { roughness: 0.8 }), px, 1.55, 3.45, I);
+    // bobina del disparo magnético con su núcleo (arrollamiento de cobre)
+    const nucleo = new THREE.Mesh(gCyl(0.18, 1.4, 14), AC); nucleo.position.set(px, -0.4, 4.5); I.add(nucleo);
+    for (let k = 0; k < 9; k++) { const sp = new THREE.Mesh(new THREE.TorusGeometry(Math.min(0.42, pw * 0.45), 0.05, 6, 18), CU); sp.rotation.x = Math.PI / 2; sp.position.set(px, -1.05 + k * 0.15, 4.5); I.add(sp); }
+    // bimetal (térmico) y trenza de cobre hasta el contacto móvil
+    caja(0.12, 1.6, 0.1, pbr(0xb9a27a, { metalness: 0.8, roughness: 0.35 }), px, -2.1, 1.7, I);
+    const tr = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(px, -2.8, 1.8), new THREE.Vector3(px, -1.8, 1.1), new THREE.Vector3(px, -0.6, 1.6), new THREE.Vector3(px, 0.3, 2.3)]), 16, 0.08, 6), CU); I.add(tr);
+    // contactos: fijo (pastilla de plata) y móvil, abiertos o cerrados según la maneta
+    caja(pw * 0.6, 0.25, 0.3, CU, px, 0.45, 2.4, I); cil(0.12, 0.06, pbr(0xe8e8ea, { metalness: 1, roughness: 0.2 }), px, 0.45, 2.7, I, 10);
+    const mov = caja(pw * 0.6, 0.9, 0.12, CU, px, on ? 0.2 : -0.15, 2.75, I); mov.rotation.x = on ? 0 : 0.35;
+    // mecanismo de la maneta (placas de cobre troqueladas con su eje)
+    caja(pw * 0.8, 1.0, 0.12, CU, px, 0.3, 5.2, I); const e = new THREE.Mesh(gCyl(0.1, pw, 10), AC); e.rotation.z = Math.PI / 2; e.position.set(px, 0.3, 5.5); I.add(e);
+  });
+  if (tipo === 'id') { // toroidal, relé y resistencia de prueba
+    const tor = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.32, 12, 32), pbr(0x3b3f44, { roughness: 0.6 })); tor.position.set(0, -0.3, 2.6); I.add(tor);
+    for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2; const w = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.03, 4, 10), CU); w.position.set(Math.cos(a) * 1.0, -0.3 + Math.sin(a) * 1.0, 2.6); w.rotation.set(0, Math.PI / 2, a); I.add(w); }
+    for (const px of polos) { const c = new THREE.Mesh(gCyl(0.1, 2.0, 8), CU); c.rotation.x = Math.PI / 2; c.position.set(px * 0.45, -0.3, 2.6); I.add(c); } // fase y neutro atraviesan el toroidal
+    caja(1.2, 0.9, 1.0, pbr(0x2c6fd6, { roughness: 0.45 }), 0, 1.9, 4.2, I); caja(0.9, 0.12, 0.6, AC, 0, 1.4, 4.4, I); // relé de disparo
+    caja(0.6, 0.18, 0.18, pbr(0x6e4c2a, { roughness: 0.5 }), W / 2 - 0.5, 1.0, 5.0, I); // resistencia del botón T
+  }
+  const clip = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.2, 8), AC); clip.position.set(-W / 2 + 0.35, -3.9, 0.6); I.add(clip); // muelle del clip DIN
+  return I;
+}
 export function modulo3D(tipo, o = {}) {
   // Perfil DIN real (como Hager, Schneider iC60 o Legrand DX³): cuerpo de 85 mm con escalón frontal de 45 mm, bornes de
   // caja arriba (ENTRADA 1 · N) y abajo (SALIDA 2 · N) con su tornillo PZ2 hundido y la boca del cable, palanca con
@@ -356,17 +444,26 @@ export function modulo3D(tipo, o = {}) {
   if (o.disparado) caja(0.5, 0.5, 0.1, mat(0xe02020, { emissive: 0xff0000, emissiveIntensity: 0.8 }), -W / 2 + 0.45, 1.9, 6.4, G);
   // pestaña de enganche al carril (abajo) con su ranura para el destornillador
   caja(Math.min(1.0, W - 0.5), 0.5, 0.9, pbr(0x8d949a, { roughness: 0.55 }), 0, -4.45, 0.15, G); caja(0.5, 0.08, 0.05, MAT.hueco(), 0, -4.6, 1.06, G);
+  // indicador de contactos (rojo = cerrado I-ON, verde = abierto O-OFF), estrías de los hombros y portaetiquetas
+  caja(0.42, 0.3, 0.05, mat(on ? 0xd61f1f : 0x2f9e44, { roughness: 0.4 }), -W / 2 + 0.38, 1.35, 6.38, G);
+  caja(0.5, 0.38, 0.03, pbr(0xeef4f8, { roughness: 0.05, transparent: true, opacity: 0.35, depthWrite: false }), -W / 2 + 0.38, 1.35, 6.42, G);
+  for (const sy of [-1, 1]) for (let k = 0; k < 4; k++) caja(W - 0.25, 0.05, 0.03, pbr(0xdcdcd6, { roughness: 0.6 }), 0, sy * (3.65 + k * 0.15), 4.42, G);
+  caja(W - 0.1, 0.05, 0.6, pbr(0xd0d0ca, { roughness: 0.5 }), 0, 4.22, 3.6, G); caja(W - 0.1, 0.05, 0.6, pbr(0xd0d0ca, { roughness: 0.5 }), 0, -4.22, 3.6, G); // ranuras de la peineta (arriba y abajo)
   const polos = mods === 2 ? [-0.9, 0.9] : [-0.45, 0.45];
   polos.forEach((px, i) => {
     const n = i === 1; const col = n ? '#1f5fd6' : '#7a4a22';
     for (const [y, mk] of [[3.4, n ? 'N' : '1'], [-3.4, n ? 'N' : '2']]) {
       cil(0.36, 0.04, MAT.hueco(), px, y, 4.38, G, 16); // pozo del tornillo
-      tornillo(px, y, 4.3, G, 0.26, 'pz');
+      tornillo(px, y, 4.3, G, 0.26, 'pz'); cil(0.36, 0.03, MATS.acero(), px, y, 4.27, G, 18); // tornillo imperdible con su arandela
       caja(0.62, 0.42, 0.6, MAT.hueco(), px, y + (y > 0 ? 0.62 : -0.62), 3.3, G); // boca del borne de caja
       caja(0.46, 0.06, 0.4, MATS.acero(), px, y + (y > 0 ? 0.62 : -0.62), 3.42, G); // jaula del borne
       rotulo(mk, 0.62, 0.52, px, y > 0 ? 2.55 : -2.55, 4.47, G, { color: col, bg: '#ffffff', w: 64, h: 52, font: 'bold 42px system-ui, sans-serif' });
     }
   });
+  if (o.interior) { // por dentro (despiece): la carcasa se vuelve translúcida y se ve el mecanismo, como en la foto de un PIA abierto
+    const carcasa = new THREE.Group(); carcasa.name = 'carcasa'; while (G.children.length) carcasa.add(G.children[0]); G.add(carcasa);
+    const interior = interiorModulo(tipo, mods, W, polos, on); interior.name = 'interior'; G.add(interior); G.userData.partes = { carcasa, interior };
+  }
   return G;
 }
 // Cuadro de superficie de 12 módulos: fondo, paredes, carril DIN y barra de tierra (sin aparamenta)

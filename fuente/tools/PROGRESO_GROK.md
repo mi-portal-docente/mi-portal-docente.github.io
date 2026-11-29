@@ -1420,3 +1420,23 @@ misma clase puede estar en EEE pero no en Proyecto).
   ficha del taladro con las 5 brocas; muestrario 3D de brocas (kit3d/herramientas.js broca()); iconos Lucide en lugar de emoji.
 - Pruebas: viv_practicas_test (19), viv_eval_test, concurso_test, guiadas_test, viv_modelo_test, viv_test (94/94),
   viv_emoji_e2e, viv_practicas_e2e (+ vb1 con registro v6 previo), viv_desdecero_e2e (nuevo). Capturas /workspace/capturas-cuadro/.
+
+## 30/11/2026 · PIP-1 (t208u, t211u) · Componentes remodelados en 3D — caché v5-20261130a
+- Referencias consultadas (solo para mirar, NO están en el repo): corte de un magnetotérmico Hager C10 (Wikimedia Commons,
+  «MCB Hager C10.jpg»: bornes de caja, cámara de extinción, bobina, bimetal, contactos, trenza, maneta, clip DIN), montaje
+  de una base schuko paso a paso («Schuko outlet wiring.jpg»: bastidor con colisos, alvéolos de latón, láminas de tierra,
+  garras), Voltademy (diferencial abierto: toroidal, relé, botón T) y Museum of Plugs and Sockets (schuko: contactos de
+  tierra laterales). Copias locales en /workspace/referencias-cuadro/.
+- Mecanismos (visor): cara frontal real al quitar tecla y marco (nervios, eje de basculación con cojinetes, leva, pestañas
+  de la tecla, ventana del puente de contactos de latón con pastillas de plata, resorte, marcado 10 AX 250 V~ y CE);
+  schuko con alvéolos de latón partidos, láminas de tierra y tornillo central; bastidor con agujeros y colisos en diagonal;
+  marco con pestañas de enganche; tecla con orejetas del eje, clips y empujador por detrás; caja de superficie con torretas
+  de tornillo a 60 mm, colisos de fijación, nervios y troqueles. Despiece: la caja se vuelve translúcida.
+- Aparamenta: indicador de contactos rojo/verde, estrías, ranuras de la peineta y arandela en los tornillos. «Despiece» en
+  IGA/ID/PIA: carcasa translúcida y se ve por dentro (bornes de caja de latón con tornillo, cámara de extinción, bobina
+  magnética, bimetal, trenza, contactos fijo/móvil según la maneta, mecanismo, muelle del clip DIN; en el ID, toroidal con
+  su bobinado, relé de disparo y resistencia del botón T; en el PIA 1P+N, pletina del neutro). La vista gira de lado.
+- Cuadro de cerca: título real («Cuadro de mando y protección · N cables puestos», ya no «(sin cablear)» con cables),
+  encuadre en la aparamenta, etiquetas cortas y cables peinados entre aparatos.
+- Herramientas: destornilladores con punta pavonada y anillo de la vaina; alicates con remache hexagonal.
+- Capturas antes/después: /workspace/capturas-cuadro/antes/ y /workspace/capturas-cuadro/ (r_*, cc_modulo_*, cc_cuadro_*).
