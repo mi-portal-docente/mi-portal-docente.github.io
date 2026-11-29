@@ -8,6 +8,9 @@ import { ic } from '../ui/iconos.js';
 
 const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const DESPIECE = { caja: 0, mecanismo: 4, marco: 8, tecla: 10.5, portalamparas: 0, bombilla: 5 };
+// En el despiece, además de separarse en profundidad, las piezas se abren en abanico hacia un lado: así, por detrás,
+// la caja no tapa el mecanismo y se ven sus bornes, garras y marcado (como en el despiece de un catálogo).
+const DESPIECE_X = { caja: -6, mecanismo: 0, marco: 6, tecla: 11 };
 
 export class Visor {
   constructor(host) {
@@ -40,7 +43,7 @@ export class Visor {
     this.el.querySelectorAll('[data-vis=girar],[data-vis=despiece]').forEach((b) => { b.hidden = !o.objeto.userData.partes || Object.keys(o.objeto.userData.partes).length < 2; });
     this.raiz.clear(); this.raiz.add(o.objeto); this.raiz.add(this.cab); this.raiz.rotation.set(0, o.detras ? Math.PI : 0, 0); this.giro = o.detras ? Math.PI : 0; this.textoGirar(); this.exp = 0; this.expObj = 0;
     const bb = new THREE.Box3().setFromObject(o.objeto); const c = bb.getCenter(new THREE.Vector3()); const r = bb.getSize(new THREE.Vector3()).length();
-    this.centro = c; this.ctl.target.copy(c); this.cam.position.set(c.x + r * 0.55, c.y + r * 0.35, c.z + r * 1.25); this.ctl.update();
+    this.centro = c; this.ctl.target.copy(c); const k = o.encuadre || 1; this.cam.position.set(c.x + r * 0.35 * k, c.y + r * 0.2 * k, c.z + r * 1.25 * k); this.ctl.update();
     this.ponerCables(); this.resize();
     this.r.setAnimationLoop(() => this.frame());
     return true;
@@ -49,11 +52,11 @@ export class Visor {
   resize() { const g = this.el.querySelector('.vv-vis-gl'); const w = g.clientWidth || 600, h = g.clientHeight || 400; this.r.setSize(w, h, false); this.r.domElement.style.width = w + 'px'; this.r.domElement.style.height = h + 'px'; this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
   girar() { this.giro = this.giro ? 0 : Math.PI; this.textoGirar(); }
   textoGirar() { const b = this.el.querySelector('[data-vis=girar]'); if (b) { b.innerHTML = ic('rotate-cw') + (this.giro ? ' Ver de frente' : ' Ver por detrás'); b.title = this.giro ? 'Girar 180° para ver la cara frontal' : 'Girar 180° para ver los bornes por detrás'; } }
-  despiece() { this.expObj = this.expObj ? 0 : 1; if (this.expObj) this.o?.objeto?.userData?.alDespiece?.(); this.cam.position.sub(this.ctl.target).multiplyScalar(this.expObj ? 1.7 : 1 / 1.7).add(this.ctl.target); }
+  despiece() { this.expObj = this.expObj ? 0 : 1; if (this.expObj) this.o?.objeto?.userData?.alDespiece?.(); this.cam.position.sub(this.ctl.target).multiplyScalar(this.expObj ? 1.9 : 1 / 1.9).add(this.ctl.target); }
   frame() {
     if (!this.o) return; const dt = Math.min(0.1, this.reloj.getDelta()); const k = 1 - Math.exp(-dt * 7); // independiente de los fps (Chromebook)
     const ry = this.raiz.rotation.y; if (Math.abs(ry - this.giro) > 0.001) this.raiz.rotation.y = Math.abs(this.giro - ry) < 0.01 ? this.giro : ry + (this.giro - ry) * k;
-    if (Math.abs(this.exp - this.expObj) > 0.001) { this.exp = Math.abs(this.expObj - this.exp) < 0.005 ? this.expObj : this.exp + (this.expObj - this.exp) * k; const P = this.o.objeto.userData.partes || {}; for (const [n, g] of Object.entries(P)) g.position.z = (DESPIECE[n] || 0) * this.exp; this.ponerCables(); }
+    if (Math.abs(this.exp - this.expObj) > 0.001) { this.exp = Math.abs(this.expObj - this.exp) < 0.005 ? this.expObj : this.exp + (this.expObj - this.exp) * k; const P = this.o.objeto.userData.partes || {}; for (const [n, g] of Object.entries(P)) { g.position.z = (DESPIECE[n] || 0) * this.exp; g.position.x = (DESPIECE_X[n] || 0) * this.exp; } if (P.tecla || P.marco) this.o.objeto.position.x = -2.75 * this.exp; this.ponerCables(); }
     const cj = this.o.objeto.userData.partes?.caja; if (cj && this.o.cables?.length !== undefined) cj.visible = this.expObj > 0 || Math.abs(this.raiz.rotation.y) < 1.2; // por detrás se ve el mecanismo fuera de su caja, como en las fotos
     this.ctl.update(); this.r.render(this.s, this.cam); this.etiquetas();
   }

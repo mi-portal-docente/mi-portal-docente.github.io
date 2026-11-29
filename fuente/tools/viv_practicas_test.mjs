@@ -80,3 +80,16 @@ test('progreso de siempre a salvo: un alumno con vp1…vp7 hechas sigue con ella
   // sin token (lo normal) todo abierto, también las nuevas
   assert.equal(vivAbierta([], 'vb1'), true);
 });
+
+test('registro v6: se fusiona con lo del servidor, añade las vb y nunca borra vp ya registradas', async () => {
+  const { registroPr } = await import('./src/viv/practilab.js');
+  const servidor = { vp1: { guiada: true, autonoma: true, model: { m: 1 } }, vp3: { guiada: true, autonoma: false, model: { m: 3 } }, vp9: { guiada: true, autonoma: false } };
+  const local = new Set(['vb1']);
+  const r = registroPr(servidor, PRACTICAS.map((p) => p.id), { guiada: (id) => local.has(id), autonoma: () => false, model: (id) => (id === 'vb1' ? { m: 'b1' } : null) });
+  assert.deepEqual(r.vp1, { guiada: true, autonoma: true, model: { m: 1 } }); // el montaje del servidor no se pierde aunque aquí no esté
+  assert.deepEqual(r.vp3, { guiada: true, autonoma: false, model: { m: 3 } });
+  assert.deepEqual(r.vb1, { guiada: true, autonoma: false, model: { m: 'b1' } });
+  assert.ok(r.vp9, 'una clave desconocida del servidor se conserva');
+  assert.equal(r.vp2, undefined);
+  assert.deepEqual(registroPr(null, ['vp1'], { guiada: () => false, autonoma: () => false, model: () => null }), {});
+});

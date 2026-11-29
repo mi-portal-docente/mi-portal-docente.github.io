@@ -230,6 +230,41 @@ export function taladro({ bit = 'PH2' } = {}) {
   return G;
 }
 
+// ---------------------------------------------------------------- brocas (muestrario del taller)
+// Punta en z = 0 y vástago hacia +z, como las puntas. Cuerpo con dos estrías en hélice (se retuerce el torno).
+function helice(geo, pasoCm) { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); const a = (z / pasoCm) * Math.PI * 2; const c = Math.cos(a), sn = Math.sin(a); p.setX(i, x * c - y * sn); p.setY(i, x * sn + y * c); } geo.computeVertexNormals(); return geo; }
+export const BROCAS3D = ['madera', 'pared', 'metal', 'corona', 'escalonada'];
+export function broca(tipo = 'metal') {
+  const G = new THREE.Group(); G.userData.broca = tipo; const ac = MATS.acero(), pav = MATS.aceroPavonado();
+  if (tipo === 'madera') {
+    const r = 0.4; malla(helice(torno([[0.0001, 0.35], [r * 0.6, 0.4], [r, 0.5], [r, 7.5]], { estrias: 2, prof: 0.45 }), 1.6), ac, G);
+    cilZ(0.05, 0.4, ac, G, 0, 0, 0.2, 8, 0.12); // punta de centrar
+    for (const sx of [-1, 1]) caja(0.08, 0.08, 0.2, ac, G, sx * r * 0.92, 0, 0.42); // espuelas
+    cilZ(r, 4, ac, G, 0, 0, 9.5, 16);
+  } else if (tipo === 'pared') {
+    const r = 0.36; malla(helice(torno([[r, 0.6], [r, 8]], { estrias: 2, prof: 0.4 }), 2.2), pav, G);
+    const pl = extruirPlaquita(r); G.add(pl); // plaquita de metal duro, más ancha que el cuerpo
+    cilZ(r, 4, pav, G, 0, 0, 10, 16);
+  } else if (tipo === 'metal') {
+    const r = 0.3; const dor = pbr(0xc9a14a, { metalness: 1, roughness: 0.3 });
+    malla(helice(torno([[0.0001, 0], [r, r / Math.tan((118 / 2) * Math.PI / 180)], [r, 6]], { estrias: 2, prof: 0.42 }), 1.4), dor, G);
+    cilZ(r, 3, dor, G, 0, 0, 7.5, 16);
+  } else if (tipo === 'corona') {
+    const R = 3.4, H = 3.6; const dientes = 28;
+    malla(torno([[R, 0.25], [R, H], [R - 0.15, H], [R - 0.15, 0.25]], { seg: 48 }), pbr(0x2b2f33, { metalness: 0.8, roughness: 0.4 }), G);
+    for (let i = 0; i < dientes; i++) { const a = (i / dientes) * Math.PI * 2; const d = caja(0.55, 0.14, 0.3, ac, G, Math.cos(a) * (R - 0.07), Math.sin(a) * (R - 0.07), 0.12); d.rotation.z = a + Math.PI / 2; }
+    malla(new THREE.CylinderGeometry(R, R, 0.3, 48), pav, G, 0, 0, H).rotation.x = Math.PI / 2; // fondo
+    cilZ(0.3, 6, pav, G, 0, 0, H + 1.6, 12); // portacoronas y broca guía (sale por delante)
+    malla(helice(torno([[0.0001, -1.2], [0.3, -0.9], [0.3, 1]], { estrias: 2, prof: 0.4 }), 1.2), ac, G);
+  } else {
+    const per = []; let z = 0; for (let i = 0; i < 7; i++) { const r = 0.2 + i * 0.15; per.push([r, z], [r, z + 0.45]); z += 0.6; } per.unshift([0.0001, -0.2]);
+    malla(torno(per, { seg: 28 }), pbr(0xc9a14a, { metalness: 1, roughness: 0.3 }), G); cilZ(0.45, 3, ac, G, 0, 0, z + 1.5, 6);
+  }
+  return G;
+}
+function extruirPlaquita(r) { const g = new THREE.Group(); const m = pbr(0x9aa0a6, { metalness: 0.7, roughness: 0.35 }); const s = new THREE.Shape(); s.moveTo(-r * 1.25, 0.7); s.lineTo(-r * 1.25, 0.3); s.lineTo(0, 0); s.lineTo(r * 1.25, 0.3); s.lineTo(r * 1.25, 0.7); s.closePath();
+  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.14, bevelEnabled: false }); geo.translate(0, 0, -0.07); const o = new THREE.Mesh(geo, m); o.rotation.x = -Math.PI / 2; o.castShadow = true; g.add(o); return g; }
+
 // ---------------------------------------------------------------- buscapolos (destornillador comprobador)
 export function buscapolos() {
   const G = new THREE.Group(); G.userData.id = 'buscapolos';
