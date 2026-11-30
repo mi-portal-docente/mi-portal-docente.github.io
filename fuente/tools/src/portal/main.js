@@ -121,11 +121,18 @@ const PORTAL = window.PORTAL = {
     configSecciones() { return aula?.st.secConf || null; },
     // Actividades de clase: el profesor las asigna como tarea (tipo «actividad» con enlace interno) y el
     // alumno entrega el resultado como texto; el cuaderno lo lee para proponer la nota.
-    asignarActividad({ asig, titulo, texto, enlace, tituloEnlace }) {
+    asignarActividad({ asig, titulo, texto, enlace, tituloEnlace, estado, categoria }) {
       if (!clase?.editor || rol !== 'profesor') return;
-      clase.editor.abrir(null, { tipo: 'actividad', asig, curso: aula.st.cursoSel, titulo, texto, enlaces: [{ t: tituloEnlace || titulo, u: enlace }], puntos: 10 });
+      clase.editor.abrir(null, { tipo: 'actividad', asig, curso: aula.st.cursoSel, titulo, texto, enlaces: [{ t: tituloEnlace || titulo, u: enlace }], puntos: 10, ...(estado ? { estado } : {}), ...(categoria ? { categoria } : {}) });
     },
     asignacionActividad(url) { return vistas?.asignacionActividad?.(url) || null; },
+    // Examen de una actividad (profesor): la tarea «actividad» más reciente con el enlace del examen en el curso activo
+    examenActividad(url) {
+      if (!aula || rol !== 'profesor') return null;
+      const L = [...aula.st.items.values()].filter((x) => x.tipo === 'actividad' && !x.papelera && x.curso === aula.st.cursoSel && (x.enlaces || []).some((e) => e.u === url)).sort((a, b) => (b.actualizado || 0) - (a.actualizado || 0));
+      return L.length ? { id: L[0].id, publicado: !!L[0].publicado, n: L.length } : null;
+    },
+    alternarExamenActividad(id) { return clase?.publicarId ? clase.publicarId(id) : Promise.reject(new Error('sin-clase')); },
     elemento(id) { return vistas?.elemento?.(id) || null; },
     entregarActividad(itemId, texto) { return vistas ? vistas.entregarActividad(itemId, texto) : Promise.reject(new Error('sin-sesion')); },
     // Estado de una actividad para su tarjeta (HTML corto) o null.

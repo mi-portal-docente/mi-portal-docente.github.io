@@ -5,7 +5,7 @@
 import { APARTADOS } from './subjects.js';
 import { asignatura } from './lms/biblioteca.js';
 import { programaHTML } from './lms/vistas-biblio.js';
-import { actividadesDe, enlaceActividad } from './act/registro.js';
+import { actividadesDe, enlaceActividad, enlaceExamen } from './act/registro.js';
 import { ic } from './ui/iconos.js';
 import { sinTokens } from './circ/guiadas.js';
 
@@ -90,11 +90,26 @@ function laboratorioHTML(id) {
     ? `<a class="ap-card${x.foto ? ' con-foto' : ''}" style="--ap:${x.color}" href="${x.href}">${x.foto ? `<div class="ap-foto"><img src="${x.foto}" alt="" loading="lazy" decoding="async"></div>` : `<div class="ap-ic" aria-hidden="true">${x.lucide ? ic(x.lucide) : x.icon}</div>`}<h3>${esc(x.nombre)}</h3><p>${esc(x.desc)}</p><div class="ap-tags">${(x.tags || []).map((t) => `<span>${esc(t)}</span>`).join('')}</div><span class="ap-go">Entrar →</span></a>`
     : `<div class="ap-card off"><div class="ap-ic" aria-hidden="true">${x.icon}</div><h3>${esc(x.nombre)}</h3><p>Próximamente</p></div>`).join('')}</div>`;
 }
+// Examen de la actividad (además de la tarea): el profesor lo asigna (nace cerrado) y lo abre o cierra con el candado
+function examenCardHTML(x, P, prof) {
+  const url = enlaceExamen(x);
+  if (prof) {
+    const E = P?.aula?.examenActividad?.(url); const activa = P?.aula?.activa?.();
+    const est = E ? (E.publicado ? 'Examen abierto: los alumnos pueden hacerlo (un intento).' : 'Examen cerrado: los alumnos no pueden entrar.') : 'Primero la tarea (práctica con ayudas); después, el examen: sin ayudas, un intento y con tiempo.';
+    return `<div class="ac-ex"><div class="ac-ex-t">${ic('clipboard-check')} <b>Modo examen</b> <small>${esc(est)}</small></div><div class="ac-card-acts">
+      <a class="btn" href="${url}">${ic('eye')} Probar el examen</a>
+      ${activa && !E ? `<button class="btn" data-asignarex="${esc(x.id)}">${ic('clipboard-check')} Asignar como examen</button>` : ''}
+      ${E ? `<button class="btn ac-cand ${E.publicado ? 'ab' : 'ce'}" data-exlock="${esc(E.id)}" aria-pressed="${!E.publicado}" title="${E.publicado ? 'Pulsa para cerrar el examen' : 'Pulsa para abrir el examen'}">${ic(E.publicado ? 'lock-open' : 'lock')} ${E.publicado ? 'Cerrar examen' : 'Abrir examen'}</button><a class="btn" href="#trabajo/${esc(E.id)}">${ic('clipboard-list')} Resultados</a>` : ''}</div></div>`;
+  }
+  const a = P?.aula?.asignacionActividad?.(url);
+  const est = !a ? `${ic('lock')} Examen cerrado: tu profesor lo abrirá cuando toque.` : a.entregado ? `${ic('circle-check')} Examen entregado${a.nota != null ? ` · nota ${esc(String(a.nota).replace('.', ','))}` : ''}.` : `${ic('lock-open')} Examen abierto: un solo intento, sin ayudas.`;
+  return `<div class="ac-ex"><div class="ac-ex-t">${ic('clipboard-check')} <b>Examen</b> <small>${est}</small></div>${a && !a.entregado ? `<div class="ac-card-acts"><a class="btn primary" href="${url}">${ic('play')} Hacer el examen</a></div>` : ''}</div>`;
+}
 function actividadesHTML(id) {
   const L = actividadesDe(id); const P = portal(); const prof = !!P?.esProfesor;
   if (!L.length) return `<div class="as-vacio"><div class="as-vacio-ic" aria-hidden="true">🧩</div><h2>Próximamente</h2><p>Todavía no hay actividades interactivas de ${esc(asignatura(id).corto)}. Cada actividad nueva aparecerá aquí y se podrá asignar como tarea.</p></div>`;
   return `<p class="muted as-intro">Actividades dinámicas en 3D a partir del contenido de clase. Se pueden practicar libremente; ${prof ? 'si las <b>asignas como tarea</b>, el resultado de cada alumno llega al cuaderno de calificaciones.' : 'si tu profesor la ha puesto como tarea, al terminar podrás entregar el resultado.'}</p>
   <div class="ac-grid">${L.map((x) => { const est = P?.aula?.actividadEstado?.(enlaceActividad(x)); return `<article class="ac-card${x.foto ? ' con-foto' : ''}" style="--ap:${x.color}" data-act="${esc(x.id)}">${x.foto ? `<div class="ap-foto"><img src="${x.foto}" alt="" loading="lazy" decoding="async"></div>` : `<div class="ap-ic" aria-hidden="true">${x.icon}</div>`}<div class="ac-card-b"><h3>${esc(x.titulo)}</h3><p>${esc(x.desc)}</p>
     <div class="ap-tags"><span>${esc(x.tipo)}</span><span>${x.rondas.length} preguntas</span><span>${esc(x.tema)}</span></div>${est ? `<div class="ac-est">${est}</div>` : ''}
-    <div class="ac-card-acts"><a class="btn primary" href="${enlaceActividad(x)}">▶ ${prof ? 'Probar' : 'Hacer la actividad'}</a>${prof && P?.aula?.activa?.() ? `<button class="btn" data-asignar="${esc(x.id)}">📌 Asignar como tarea</button>` : ''}</div></div></article>`; }).join('')}</div>`;
+    <div class="ac-card-acts"><a class="btn primary" href="${enlaceActividad(x)}">▶ ${prof ? 'Probar' : 'Hacer la actividad'}</a>${prof && P?.aula?.activa?.() ? `<button class="btn" data-asignar="${esc(x.id)}">📌 Asignar como tarea</button>` : ''}</div>${x.examen ? examenCardHTML(x, P, prof) : ''}</div></article>`; }).join('')}</div>`;
 }

@@ -68,6 +68,7 @@ const R2 = (color, x, z, n) => ({ id: color, n, x, z, crear: (g) => g.add(rollo(
 const S = (sec, x, z) => ({ id: 's' + String(sec).replace('.', ''), n: `Cable de ${String(sec).replace('.', ',')} mm²`, x, z, y: 1.2, crear: (g) => { const c = conductor({ sec, color: 'negro', len: 14, pelado: [0, 12] }); c.position.y = 0.5; c.rotation.y = Math.PI / 2; c.position.z = 7; g.add(c); } });
 const cables = {
   id: 'cables', foto: 'img/fotos/cables.webp', asig: 'eee', icon: '🧵', color: '#0f5e66', tipo: '3D', tema: 'SA1 · Trabajo 2 (Tema 2)', duracion: '10 min', juego: Juego3D, escena: 'cables',
+  examen: true, // además de la tarea (práctica con ayudas), modo «Examen»: sin ayudas, un intento, con tiempo y se entrega solo
   titulo: 'Cables: colores y secciones',
   desc: 'Juego 3D con rollos de H07V-K, muestras de sección, mangueras RV-K y H05VV-F y tubo corrugado: colores, secciones de cada circuito y cableado de una clavija.',
   intro: 'En la mesa tienes rollos de cable unipolar H07V-K de cada color, un muestrario de secciones, dos mangueras, un cable rígido y tubo corrugado. Supera los tres niveles: colores (y cablea una clavija), secciones de cada circuito y mangueras y canalización.',
@@ -139,3 +140,6 @@ export const ACTIVIDADES = [maletin, cables, anatomiaPC];
 export const actividadesDe = (asig) => ACTIVIDADES.filter((a) => a.asig === asig);
 export const actividad = (asig, id) => ACTIVIDADES.find((a) => a.asig === asig && a.id === id) || null;
 export const enlaceActividad = (a) => `#asig/${a.asig}/actividades/${a.id}`;
+// Examen de una actividad (solo las que tienen «examen: true»): mismo juego en modo examen, en su propio enlace
+export const SUFIJO_EXAMEN = '-examen';
+export const enlaceExamen = (a) => `#asig/${a.asig}/actividades/${a.id}${SUFIJO_EXAMEN}`;

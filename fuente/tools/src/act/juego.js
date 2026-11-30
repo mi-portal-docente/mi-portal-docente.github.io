@@ -11,6 +11,7 @@ import { Actividad3D, nota10, textoResultado } from './motor.js';
 import { entorno, maderaTex, espumaTex, pbr, MATS, bloqueRedondo, caja, malla, calidad, textoTex, liberar } from '../kit3d/base.js';
 import { herramienta, punta as punta3D, PUNTAS3D } from '../kit3d/herramientas.js';
 import { conductor, muestraCorte, clavijaSchuko, NOMBRE_COLOR, rCable } from '../kit3d/cables.js';
+import { instalarExamen } from './examen.js';
 
 const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const barajar = (L) => { const a = L.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -288,3 +289,4 @@ export class Juego3D extends Actividad3D {
   onMove(e) { const id = this.reto ? null : this.pick(e); if (id !== this.hover) { this.hover = id; this.renderer.domElement.style.cursor = id ? 'pointer' : ''; this.resaltar(); } }
   destruir() { super.destruir(); this.limpiarVitrina(); }
 }
+instalarExamen(Juego3D); // modo «Examen» (opts.examen): ver examen.js

@@ -669,5 +669,6 @@ export function crearClase({ db, aula, rol, ses, estado }) {
     catch (e) { msg.textContent = '❌ No se ha podido publicar (' + (e?.code || 'error') + ').'; msg.className = 'pn-msg ko'; }
   }
   window.addEventListener('portal-aula', () => { if (C.el?.isConnected && !C.drag) pintar(); });
-  return { render, pintar, importar, reutilizar, importarSemilla, json, editar: (id) => { const it = st.items.get(id); if (it && editor) editor.abrir(it); }, editor, adjuntosHTML, datosAlumno, get vista() { return C.vista; } };
+  return { render, pintar, importar, reutilizar, importarSemilla, json, editar: (id) => { const it = st.items.get(id); if (it && editor) editor.abrir(it); }, editor,
+    publicarId: (id) => { const it = st.items.get(id); return it ? publicar(it) : Promise.resolve(); }, adjuntosHTML, datosAlumno, get vista() { return C.vista; } };
 }
