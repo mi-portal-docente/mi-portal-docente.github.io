@@ -1,6 +1,6 @@
 // Prácticas del tablero una a una (lista como la de Circuitos, guiada y autónoma, candados del profesor) sobre ViviendaLab.
 // Se instala con instalarPracticas(ViviendaLab). Los datos y la corrección están en practicas.js.
-import { PRACTICAS, practica, modeloInicial, modeloSolucion, estadoPasos, cableHecho, comprobarPractica, textoCable, APARATOS, CIRCUITOS_VIV, ACCIONES, proyDe, conReserva } from './practicas.js';
+import { PRACTICAS, practica, modeloInicial, modeloSolucion, estadoPasos, cableHecho, comprobarPractica, textoCable, APARATOS, CIRCUITOS_VIV, ACCIONES, proyDe, conReserva, TIPOS } from './practicas.js';
 import { vivAbierta, alternarViv } from '../circ/guiadas.js';
 import { sanear, varianteMarcas } from './modelo.js';
 import { planoSVG, tablaCables } from './proyectos.js';
@@ -161,7 +161,7 @@ const M = {
         h += `<div class="cx-sb"><p>${esc(s.txt)}</p>${G.por?.[i] ? `<p class="vv-porque"><b>Por qué:</b> ${esc(G.por[i])}</p>` : ''}`;
         if (e.faltan.length) h += `<div class="cx-where">${ic('map-pin')} Te falta:<ul class="vv-faltan">${e.faltan.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
         if (s.accion) h += `<p class="vv-acc">${ic(ICONO_ACC[s.accion] || 'zap')} Se comprueba solo: <b>${esc(ACCIONES[s.accion])}</b>.</p>`;
-        if (s.cables || s.fichas) h += `<div class="cx-ibtns"><button class="cx-btn small" data-pr="hazlo" title="Lo hace el simulador por ti">${ic('sparkles')} Hazlo por mí</button></div>`;
+        if (s.cables || s.fichas || s.accion) h += `<div class="cx-ibtns"><button class="cx-btn small" data-pr="hazlo" title="Lo hace el simulador por ti">${ic('sparkles')} Hazlo por mí</button></div>`;
         h += '</div>';
       }
       h += '</li>'; });
@@ -260,10 +260,29 @@ const M = {
   respPr(i, v) { const st = this.prQ; if (!st) return; st.a[i] = v; if (st.res) st.res[i] = null; guarda('pr:q:' + st.id, st.a); },
   hazloPr() {
     const Pr = this.pr; const E = estadoPasos(Pr, this.m, this.prAcc); const k = E.findIndex((x) => !x.ok); const s = Pr.pasos[k]; if (!s) return;
+    if (s.accion && !s.cables && !s.fichas) return this.hazloAccionPr(s.accion);
     const sol = modeloSolucion(Pr); this.guardarUndo();
     if (s.fichas) { const a = this.m.parts.find((p) => p.id === s.fichas), b = sol.parts.find((p) => p.id === s.fichas); if (a && b) a.fichas = JSON.parse(JSON.stringify(b.fichas || {})); }
     for (const id of s.cables || []) { const c = sol.cables.find((x) => x.id === id); if (!c || cableHecho(this.m, c)) continue; const n = JSON.parse(JSON.stringify(c)); if (this.m.cables.some((x) => x.id === n.id)) n.id = n.id + '_' + Date.now().toString(36); this.m.cables.push(n); }
     this.m = sanear(this.m); this._dimKey = null; this.cambio();
+  },
+  // «Hazlo por mí» en los pasos de acción: da tensión o pulsa T de verdad; el resto (desmontar en el visor, sobrecarga,
+  // cortocircuito, fuga) se marca hecho y se explica qué pasaría. Solo añade la marca del paso (mismo formato pr:acc).
+  hazloAccionPr(a) {
+    const A = this.prAcc || (this.prAcc = {});
+    const TXT = { abrir_interruptor: 'Hecho: en el visor 3D, con «Despiece», se ve el interruptor por dentro: bornes con sus bocas, contactos y tecla. Pruébalo tú: botón 3D y «Despiece».',
+      abrir_enchufe: 'Hecho: en el visor 3D, con «Despiece», se ve la base por dentro: bornes L, N y tierra, cada uno con dos bocas. Pruébalo tú: botón 3D y «Despiece».',
+      red: 'Hecho: se ha dado tensión. Mira cómo se enciende la luz o llega tensión a la base.',
+      test: 'Hecho: con tensión, se ha pulsado el botón T y el diferencial ha saltado: funciona. Después el simulador lo rearma con su palanca, como harías tú.',
+      sobrecarga: 'Hecho: si conectas más potencia de la que aguanta el circuito, el PIA salta al cabo de un tiempo (disparo térmico, sobrecarga).',
+      corto: 'Hecho: si la fase y el neutro se tocan sin receptor, el PIA salta al instante (disparo magnético, cortocircuito).',
+      fuga: 'Hecho: si la fase toca la carcasa o la tierra, la corriente se fuga y el diferencial (30 mA) salta y protege a las personas.' };
+    if (a === 'red' || a === 'test') { if (!this.red) { this.red = true; this.test = false; } if (a === 'test') this.test = true; }
+    const antes = new Set(this.m.parts.filter((p) => TIPOS[p.type]?.modulo && p.on !== false).map((p) => p.id));
+    A[a] = true; guarda('pr:acc:' + this.modo, A);
+    this.cambio(!this.ro); this.toast(TXT[a] || 'Hecho.', 5000); try { this.stepbar(); } catch (e) { /* sin barra */ }
+    // tras la prueba con T, el simulador rearma el diferencial (como harías tú con su palanca) para seguir
+    if (a === 'test') { const Pr = this.pr; setTimeout(() => { if (this.kind !== 'practica' || this.pr !== Pr) return; this.test = false; this.m.parts.forEach((p) => { if (antes.has(p.id)) p.on = true; }); this.cambio(!this.ro); }, 1500); }
   },
   solucionPr() { if (this.kind !== 'practica') return false; this.guardarUndo(); this.m = modeloSolucion(this.pr); this.red = false; this.prchk = null; this._dimKey = null; this.cambio(); return true; },
   onClickPractica(t) {
