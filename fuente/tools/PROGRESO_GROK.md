@@ -1440,3 +1440,20 @@ misma clase puede estar en EEE pero no en Proyecto).
   encuadre en la aparamenta, etiquetas cortas y cables peinados entre aparatos.
 - Herramientas: destornilladores con punta pavonada y anillo de la vaina; alicates con remache hexagonal.
 - Capturas antes/después: /workspace/capturas-cuadro/antes/ y /workspace/capturas-cuadro/ (r_*, cc_modulo_*, cc_cuadro_*).
+
+## 30/11/2026 · PIP-1 (t212u) · Mecanismos y aparamenta al nivel de foto de catálogo — caché v5-20261130b
+- Listón: foto de un mecanismo de catálogo por detrás (enviada por Pip) y traseras reales del Simon 27; frente de
+  Acti9/Resi9 y PIA/diferencial abiertos (Wikimedia Commons). Las fotos NO están en el repo (lista en
+  /workspace/referencias-cuadro/FUENTES.md). Esquema y marcado: texturas propias dibujadas en canvas.
+- Mecanismos (trasera nueva, `traseraMecanismo`): bastidor de acero galvanizado de 71 mm con agujeros en las esquinas,
+  ranuras en arco a 60 mm, colisos y nervios estampados; cuerpo blanco inyectado con cintura y biseles, collarín redondo;
+  garras laterales con uñas dentadas; cada borne en su cajeado con tornillo PZ (marcas a 45°) y dos bocas con el latón
+  al fondo; pestañas de liberación en el borde (roja en la fase); esquema impreso con números de borne, flechas, contactos
+  (interruptor, pulsador, conmutador, cruzamiento, base 2P+T) y marcado CE, 10 AX 250 V~, UNE-EN 60669-1 / UNE 20315,
+  sección y regla de pelado de 10 mm. Bornes como en el Simon 27 (L arriba y 1 abajo; conmutador 1-2 arriba y L abajo;
+  cruzamiento E1-E2 / S1-S2). Caja de superficie con esquinas redondeadas y canto biselado.
+- Aparamenta: palanca corta con tambor y estrías, hueco y frente impreso (I-ON/O-OFF, calibre y curva, 6000 y clase 3,
+  230/400 V~, UNE-EN 60898-1; ID: 40 A, IΔn 0,03 A, tipo AC, UNE-EN 61008-1, «Pulse T cada mes»), ventanilla del
+  indicador, junta entre módulos que sigue el perfil. Visor: etiquetas Entrada/Salida separadas y encuadre corregido
+  (la caja de encuadre se calcula con la raíz ya girada).
+- Herramientas: rayas grabadas del Pozidriv en la punta.
