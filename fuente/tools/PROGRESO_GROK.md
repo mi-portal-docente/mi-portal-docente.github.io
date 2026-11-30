@@ -1512,7 +1512,7 @@ misma clase puede estar en EEE pero no en Proyecto).
 
 ## v5-20261130h (t221u) · EEE: ejercicios de clase de los temas 1, 2 y 3 y actividades 3D en Laboratorio
 - Ejercicios de clase (para «Importar JSON» en Ejercicios en clase; se importan en borrador al tema de la SA1):
-  materiales/eee/sa1/EEE_ejercicios_clase_T1_T2_T3_importar.json (copia de pruebas en src/lms/semilla/eee_t3_ejercicios_clase.json;
+  materiales/eee/sa1/EEE_ejercicios_clase_T1_T2_T3_importar.json (copia de pruebas en src/lms/semilla/eee_t3_ejercicios_clase.json, sustituida en v5-20261130j por src/lms/semilla/eee_ejercicios_clase.json;
   se generan con generar_ejercicios_eee.py). 6 elementos con seccion «clase»:
   · Tema 3 · La ley de Ohm en dibujos (explicación, 11 diapositivas: circuito, magnitudes, triángulo, 3 ejemplos resueltos,
     brillo según R, gráfica V–I, polímetro, laboratorio #eee/circuitos; preguntas de control).
@@ -1543,3 +1543,22 @@ misma clase puede estar en EEE pero no en Proyecto).
 - Pasos «Desmonta el interruptor / la base» (vb1, vb3, prácticas): mismo id y misma acción (abrir_interruptor/abrir_enchufe al
   pulsar «Por dentro»); solo cambia el texto. Hazlo por mí, orden estricto, puntuación, ids y progreso sin cambios.
 - E2E nuevo viv_pieza3d_e2e.mjs; viv_test adaptado (sin el botón).
+
+## v5-20261130j (t221u/t223u) · EEE: ejercicios de clase de los temas 1 y 2 con las dinámicas del libro, sin importar
+- Libro (escaneos leídos con OCR, sin guardar en el repositorio): PDF A = Unidad 1 «Herramientas del taller de reparación»
+  (pp. 8–25); PDF B = Unidad 2 «Cableado y conexiones en equipos» (pp. 31–51). Ninguno trata el tema 3 (Ohm se mantiene igual).
+- Dinámicas replicadas: «Evalúo mis conocimientos» (test a–d, también en forma negativa), «Evalúo mi aprendizaje»
+  (lectura de calibre y micrómetro con dibujo), «Organizo mis ideas» (mapa conceptual → clasificar), identificar en la
+  imagen (zonas/emparejar), ordenar procedimientos, V/F y vocabulario en inglés.
+- Ejercicios nuevos: T1 test (14), T1 identifica y relaciona (13), T1 mido con calibre y micrómetro (12); T2 test (16),
+  T2 organizo mis ideas (13). Se conservan los dos tests de preparación 3D (T1 y T2) y los 4 elementos del tema 3.
+  Fuente: generar_ejercicios_eee.py → src/lms/semilla/eee_ejercicios_clase.json (con «clave») y
+  materiales/eee/sa1/EEE_ejercicios_clase_T1_T2_T3_importar.json. Dibujos propios: generar_t1_t2_svg.mjs → img/eee/t1, img/eee/t2.
+- Sin importar: src/lms/eee-integrados.js (plan puro) + src/portal/eee-integrados-sync.js. Al abrir el portal como
+  profesor con el curso activo, crea solo lo que falta (id determinista por curso, comprobado con getDoc) en el tema SA1
+  y lo publica a los grupos EEE del curso. No toca elementos existentes (editados, ocultos o en papelera) y omite si ya
+  hay uno publicado con el mismo título. Sin reglas nuevas; con reglas v5 añade seccion, sin v5 la explicación cae en Teoría.
+- Laboratorio: «Repaso del libro · Temas 1 y 2» rehecho con 7 fichas por tema parafraseadas y enlazadas a las actividades 3D.
+- Pruebas: eee_t3_test (13/13), firebase/test/eee-integrados.test.mjs (emulador, 3/3), e2e/eee_integrados_e2e.mjs
+  (profesor sin importar → alumno ve y entrega → cuaderno), eee_t3_e2e, act_examen_e2e, viv_test (94/94), viv_practicas_e2e.
+  acceso_test falla en «Circuitos: 31 tarjetas» (hay 32 desde la práctica libre de colores, c42fa46); ya fallaba antes, no tocado.

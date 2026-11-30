@@ -10,6 +10,7 @@ import { crearPanel } from './panel.js';
 import { esc, enHorario, conTimeout } from './util.js';
 import { ic } from './ico.js';
 import { crearAula } from './aula-datos.js';
+import { iniciarIntegradosEEE } from './eee-integrados-sync.js';
 import { copiarContenido, ultimoCursoCon, tieneContenido } from './aula-copia.js';
 import { instalarVisorPDF, abrirPDF } from './visor-pdf.js';
 import { instalarBotones3D } from './modelo3d-ui.js';
@@ -585,6 +586,8 @@ async function comprobarProfesor(user, interactivo) {
   clase = crearClase({ db: fb.db, aula, rol: 'profesor', ses: null, estado: vistas.estado });
   window.__clase = clase;
   panel = crearPanel({ db: fb.db, auth: fb.auth, email: user.email, PORTAL, aula });
+  // EEE: ejercicios de clase de los temas 1, 2 y 3 incluidos en el portal (se crean solos en el curso activo; solo añade)
+  try { const integ = iniciarIntegradosEEE({ db: fb.db, aula, aviso: (t) => banner(t, 9000) }); unsubs.push(() => integ.parar()); } catch (e) { console.warn('[portal] ejercicios integrados de EEE', e); }
   chip = montarChipSesion({ rol: 'profesor', email: user.email, nombre: user.displayName, desde: Date.parse(user.metadata?.lastSignInTime || '') || Date.now(), salir });
   if (interactivo && (!location.hash || location.hash === '#' || location.hash === '#inicio')) history.replaceState(null, '', '#panel');
   ACC.loadApp();
