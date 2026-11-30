@@ -549,7 +549,7 @@ export class ViviendaLab {
       if (this.kind === 'proymontar') this.pchk = null;
       if (this.kind === 'practica' && guardar) this.prchk = null;
       this.chk = null; if (this.red) this.simular(); else this.res = null;
-      this.notarAcciones?.();
+      this.notarAcciones?.(); this.vigilarOrdenPr?.();
     }
     this.construir(); this.lado(); this.paleta(); this.estado(); this.barra(); this.pintarMulti();
     const u = this.$('#vvUndo'); if (u) u.disabled = this.vistaActiva === 'casa' ? !this.casa.undoS.length || this.ro : !this.undoS.length || this.ro || this.vistaActiva === 'taller' || this.vistaActiva === 'montaje';

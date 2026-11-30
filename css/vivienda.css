@@ -294,3 +294,9 @@ a.vv-prc:hover { transform: translateY(-2px); box-shadow: var(--sh2, var(--sh1))
 .vv-evlist{list-style:none;padding:0;margin:8px 0;display:grid;gap:4px;font-size:.9rem}
 .vv-evlist li{display:flex;gap:6px;align-items:center}
 .vv-evlist li.ok svg{color:#1f8a4c}.vv-evlist li.ko svg{color:#DE0714}
+/* guiada paso a paso: aviso de paso saltado (v5-20261130f) */
+.vv-pasos > li.saltado { outline: 3px solid #d97706; background: #fff7ed; }
+.vv-salto { margin: 6px 0; padding: 8px 10px; border-radius: 10px; background: #fef3c7; color: #7c2d12; font-size: .9rem; line-height: 1.35; }
+.vv-salto svg { width: 16px; height: 16px; vertical-align: -3px; color: #d97706; }
+.vv-pasos > li.pend .cx-sh b { color: #8a8a8e; }
+.vv-salto ul { margin: 4px 0 0 18px; padding: 0; }
