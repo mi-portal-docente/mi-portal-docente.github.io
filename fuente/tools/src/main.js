@@ -11,7 +11,7 @@ import { BIBLIOTECA, asignatura } from './lms/biblioteca.js';
 import { bibliotecaHTML, enlazarBiblioteca, refrescarBiblioteca, tarjetaAsig } from './lms/vistas-biblio.js';
 import { asigHTML, pestañas, pestañaPorDefecto, pestañaValida, conSecciones, tabHTML, refrescarContadores } from './asig.js';
 import { Actividad3D } from './act/motor.js';
-import { actividad, enlaceActividad } from './act/registro.js';
+import { actividad, enlaceActividad, enlaceExamen, SUFIJO_EXAMEN } from './act/registro.js';
 import { instalarIconos, ic } from './ui/iconos.js';
 import { LABS, PaginaLab } from './labs/pagina.js';
 import './labs/p5-lab.js';
@@ -412,13 +412,16 @@ function pintarAsig({ id, tab }) {
   const t = $('#tab-' + tab), bar = t?.parentNode; if (t && bar && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = t.offsetLeft - (bar.clientWidth - t.offsetWidth) / 2;
 }
 function abrirActividad(asig, id) {
+  // «<id>-examen»: la misma actividad en modo examen (solo las que lo tienen)
+  const exId = id.endsWith(SUFIJO_EXAMEN) ? id.slice(0, -SUFIJO_EXAMEN.length) : null; const dx = exId && actividad(asig, exId);
+  const examen = !!(dx && dx.examen); if (examen) id = exId;
   const def = actividad(asig, id);
   if (!def) { history.replaceState(null, '', `#asig/${asig}/actividades`); return route(); }
   showScreen('act'); mostrarBarraAsig(asig, 'actividades');
   if (act) act.destruir();
-  const a = asignatura(asig); const P = portal(); const url = enlaceActividad(def);
-  const cab = `<nav class="crumbs static" aria-label="Estás en"><div><a href="#inicio">Inicio</a> › <a href="#asignaturas">Asignaturas</a> › <a href="#asig/${asig}">${esc(a.corto)}</a> › <a href="#asig/${asig}/actividades">Actividades de clase</a> › <span aria-current="page">${esc(def.titulo)}</span></div><div class="prof">${chip()}</div></nav>`;
-  act = new Actividad3D($('#act'), def, { cabecera: cab, volver: `#asig/${asig}/actividades`, esProfesor: !!P?.esProfesor,
+  const a = asignatura(asig); const P = portal(); const url = examen ? enlaceExamen(def) : enlaceActividad(def);
+  const cab = `<nav class="crumbs static" aria-label="Estás en"><div><a href="#inicio">Inicio</a> › <a href="#asignaturas">Asignaturas</a> › <a href="#asig/${asig}">${esc(a.corto)}</a> › <a href="#asig/${asig}/actividades">Actividades de clase</a> › <span aria-current="page">${examen ? 'Examen: ' : ''}${esc(def.titulo)}</span></div><div class="prof">${chip()}</div></nav>`;
+  act = new Actividad3D($('#act'), def, { cabecera: cab, volver: `#asig/${asig}/actividades`, esProfesor: !!P?.esProfesor, examen, tarea: enlaceActividad(def),
     asignacion: () => P?.aula?.asignacionActividad?.(url) || null,
     entregar: (itemId, texto) => P.aula.entregarActividad(itemId, texto) });
   window.__act = act;
@@ -735,6 +738,19 @@ else {
     const def = actividad(asigActual.id, b.dataset.asignar); if (def) portal()?.aula?.asignarActividad?.({ asig: def.asig, titulo: def.titulo, texto: `${def.desc}\n\nAbre la actividad, complétala y pulsa **📤 Entregar este resultado** al final. Puedes repetirla y entregar de nuevo hasta que la califique.`, enlace: enlaceActividad(def), tituloEnlace: `${def.icon} ${def.titulo} (actividad 3D)` });
   });
 
+  // Examen de una actividad: «Asignar como examen» (tarea «actividad» con el enlace del examen, en borrador = cerrado)
+  // y el candado de la tarjeta, que la publica (abre) o la retira (cierra) para los alumnos.
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest?.('[data-asignarex]'); if (!b || !asigActual) return;
+    const def = actividad(asigActual.id, b.dataset.asignarex); if (!def?.examen) return;
+    portal()?.aula?.asignarActividad?.({ asig: def.asig, titulo: `Examen: ${def.titulo}`, enlace: enlaceExamen(def), tituloEnlace: `Examen: ${def.titulo} (actividad 3D)`, estado: 'borrador', categoria: 'examenes',
+      texto: `Examen de la actividad «${def.titulo}». Sin ayudas ni pistas, con tiempo y un solo intento: al terminar se entrega solo y la nota automática llega al cuaderno.\n\nSe guarda cerrado (borrador): ábrelo con el candado de la tarjeta de la actividad, o publicándolo, cuando toque hacer el examen.` });
+  });
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest?.('[data-exlock]'); if (!b) return; e.preventDefault(); b.disabled = true;
+    try { await portal()?.aula?.alternarExamenActividad?.(b.dataset.exlock); } catch (er) { alert('No se ha podido cambiar el examen: ' + (er?.message || 'revisa la conexión.')); }
+    finally { b.disabled = false; if (curScreen === 'asig' && asigActual) pintarAsig(asigActual); }
+  });
   // Estética: iconos de línea en lugar de emoji, y cristal más ligero en ordenadores modestos (Chromebook).
   instalarIconos(document.body);
   try { if (calidad().baja) document.documentElement.classList.add('glass-lite'); } catch (e) { /* sin navegador */ }

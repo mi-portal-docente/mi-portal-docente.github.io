@@ -1496,3 +1496,16 @@ misma clase puede estar en EEE pero no en Proyecto).
   algún borne; aviso «No has pelado el cable en …» / «No has apretado el borne …». «Hazlo por mí» pela y aprieta los del paso.
   Nota: un montaje guardado con cables sin pelar ahora muestra ese paso pendiente con el aviso (Comprobar ya lo suspendía).
 - E2E nuevo viv_orden_e2e.mjs (salto de paso, T fuera de turno, sin pelar, sin apretar).
+
+## v5-20261130g (t220u) · «Cables: colores y secciones»: tarea y examen
+- La actividad 3D «Cables: colores y secciones» (Actividades de clase de EEE) sigue igual como tarea (con ayudas,
+  repetir y «Entregar este resultado»). Nuevo modo «Examen» en su propio enlace #asig/eee/actividades/cables-examen.
+- Examen: sin texto de ayuda, sin corrección ni explicación por pregunta, sin vitrina; pasa solo a la siguiente;
+  tiempo total = suma de los niveles (si se acaba, lo que falta cuenta como sin contestar); al terminar se entrega solo
+  (texto «Aciertos: a/t», el cuaderno propone la nota) y no se puede repetir (si ya está entregado, no se abre).
+- Profesor: en la tarjeta, «Probar el examen», «Asignar como examen» (tarea «actividad» con el enlace del examen, en
+  borrador = cerrada, categoría Exámenes), candado «Abrir/Cerrar examen» (publica o retira esa tarea) y «Resultados».
+- Sin cambios en reglas de Firestore (usa items «actividad» y trabajos «tarea», que ya admitían), ni en ids, ni en la tarea.
+- Archivos: src/act/examen.js (nuevo), act/juego.js (instala el modo), act/registro.js (examen: true en cables),
+  main.js (ruta -examen y botones), asig.js (tarjeta), portal/main.js y portal/aula-clase.js (API del candado), css/portal.css.
+- E2E nuevo act_examen_e2e.mjs. Limitación: si el alumno recarga a mitad del examen, empieza de nuevo (sin ver respuestas).

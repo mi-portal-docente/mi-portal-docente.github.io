@@ -115,3 +115,16 @@ body.scr-panelprof #panelprof { display: flex; }
   .pn-who { display: none; }
   .pchip { margin-left: 6px; }
 }
+/* examen de una actividad de clase (v5-20261130g) */
+.ac-ex { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--card2, #f6f6f8); border: 1px dashed rgba(0,0,0,.12); }
+.ac-ex-t { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; font-size: .92rem; }
+.ac-ex-t small { color: #5b5b60; }
+.ac-ex .ac-card-acts { margin-top: 8px; }
+.ac-cand.ce { border-color: #b45309; color: #92400e; }
+.ac-cand.ab { border-color: #15803d; color: #166534; }
+.ax-tit { display: flex; gap: 8px; align-items: center; }
+.ax-reglas { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 6px; }
+.ax-reglas li { display: flex; gap: 8px; align-items: flex-start; }
+.ax-aviso { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: #fef3c7; color: #7c2d12; }
+.ax-aviso.ok { background: #dcfce7; color: #14532d; }
+.ax-aviso.ko { background: #fee2e2; color: #7f1d1d; }
