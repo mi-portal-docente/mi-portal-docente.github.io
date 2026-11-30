@@ -199,7 +199,7 @@ try {
   await clic(await borne('E1', 'N'));
   ok('buscapolos en el neutro: no se enciende', await LP(() => /No se enciende/.test(document.querySelector('#vvToast').textContent)));
   await pclick('#vvRed'); await wait(200); await pclick('[data-tool=mover]');
-  await clic(await parte('E1')); await pclick('[data-v=ver3d]'); await wait(900);
+  await clic(await parte('E1')); await wait(900); // al pulsar la pieza se abre en 3D (sin botón «Ver en 3D»)
   ok('visor 3D del enchufe por detrás: bornes marcados (L, N, ⏚) con sus cables', await LP(() => !document.querySelector('.vv-visor').hidden && /⏚/.test(document.querySelector('.vv-vis-lb').textContent) && /marrón/.test(document.querySelector('.vv-vis-lb').textContent)));
   await pg.screenshot({ path: SHOTS + 'vivienda_enchufe_bornes_LNT.png' });
   await pclick('[data-vis=girar]'); await wait(1200);
@@ -224,7 +224,7 @@ try {
   await pclick('#vvUndo'); await wait(150);
   await clic(await parte('CE1', 0, 4.3)); await wait(200);
   ok('inspector de la caja: tamaño y fichas por posición', await LP(() => document.querySelectorAll('[data-ficha]').length === 6 && document.querySelector('[data-ficha=B1]').value === 'w413'));
-  await pclick('[data-v=ver3d]'); await wait(900);
+  await wait(900);
   ok('visor 3D de la caja de empalme vacía con conectores de palanca', await LP(() => /Palanca 3/.test(document.querySelector('.vv-vis-lb').textContent)));
   await pg.screenshot({ path: SHOTS + 'vivienda_caja_wago.png' });
   await pclick('[data-vis=cerrar]'); await wait(200);
@@ -290,8 +290,8 @@ try {
   ok('inspector: montaje superficie/empotrado del mecanismo', await LP(() => document.querySelector('[data-montaje]')?.value === 'empotrar'));
   await L(() => { const v = window.__viv; v.sel = { kind: 'part', id: 'mn' }; v.lado(); });
   ok('inspector: tiempo del minutero', await LP(() => document.querySelector('[data-mseg]')?.value === '10'));
-  await pclick('[data-v=ver3d]'); await wait(1500);
-  await pg.screenshot({ path: SHOTS + 'viv2_minutero_3d.png' });
+  await L(() => window.__viv.ver3D('mn')); await wait(1500);
+  await pg.screenshot({ path: SHOTS + 'viv2_minutero_3d.png' }); await L(() => window.__viv.visor.cerrar());
   await L(() => { const v = window.__viv; v.sel = { kind: 'part', id: 'e2' }; v.lado(); });
   // ==== vivienda real ====
   await go('#eee/vivienda/casa', 2500);

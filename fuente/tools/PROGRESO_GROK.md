@@ -1529,3 +1529,17 @@ misma clase puede estar en EEE pero no en Proyecto).
 - Laboratorio de EEE: «Repaso del libro · Temas 1 y 2» (src/act/repaso-libro.js), fichas plegables redactadas de nuevo
   (familias, puntas, brocas, seguridad y EPI; conductores, colores, secciones C1–C5, designación de cables, pelado y tubo).
 - Pruebas: eee_t3_test.mjs (unitaria), eee_t3_e2e.mjs (motor real + Laboratorio con secciones simuladas).
+
+## v5-20261130i (t222u) · Instalación de vivienda: cada pieza se abre directamente en 3D
+- Al pulsar una pieza del tablero (mecanismos, bombilla, enchufes, caja de empalme con sus fichas, IGA, ID, PIAs, cuadro con
+  bornero) se abre al soltar su vista 3D realista (el visor que antes estaba detrás de «Ver en 3D»). Si se arrastra, solo se
+  mueve; con tensión, los interruptores y la aparamenta se accionan como siempre (no abren el 3D). Revisión y lecciones: igual.
+- Quitado el botón «Ver en 3D» (inspector y lecciones). Menú del visor: «Ver por detrás / Ver de frente», «Por dentro / Montada»
+  (despiece) y «Volver al tablero» (Esc). Quitado el botón «Cables» (los cables se ven siempre). Iconos Lucide, sin emoji.
+- Panel de la derecha: nombre y función, solo los ajustes que cuentan en el ejercicio (montaje, calibre, curva, circuito,
+  aparato, tapa, fichas), una línea de ayuda y «Más opciones» plegado (nombre y borrar).
+- Sin WebGL: aviso «Este equipo no puede mostrar la pieza en 3D…» y el tablero sigue funcionando. El WebGL del visor se crea
+  la primera vez que se abre (como antes).
+- Pasos «Desmonta el interruptor / la base» (vb1, vb3, prácticas): mismo id y misma acción (abrir_interruptor/abrir_enchufe al
+  pulsar «Por dentro»); solo cambia el texto. Hazlo por mí, orden estricto, puntuación, ids y progreso sin cambios.
+- E2E nuevo viv_pieza3d_e2e.mjs; viv_test adaptado (sin el botón).

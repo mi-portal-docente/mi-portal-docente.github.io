@@ -32,7 +32,7 @@ export const PRACTICAS_INICIO = [
     level: 'Desde cero', duration: '30 min', norma: 'ITC-BT-19 y ITC-BT-25 (C1)', circuito: 'C1 · PIA 10 A · 1,5 mm²',
     intro: 'El interruptor corta la fase. Por detrás tiene dos bornes: L (entra la fase) y 1 (sale el retorno a la lámpara).',
     pasos: [
-      P('Desmonta el interruptor', 'Selecciónalo, pulsa «Ver en 3D» y luego «Despiece»: tecla, marco, mecanismo y caja.', { accion: 'abrir_interruptor' }),
+      P('Desmonta el interruptor', 'Púlsalo: se abre en 3D. Luego pulsa «Por dentro»: tecla, marco, mecanismo y caja.', { accion: 'abrir_interruptor' }),
       P('Fase al borne L', 'Marrón 1,5 mm² de la salida del C1 al borne L del interruptor.', { cables: ['f'] }),
       P('Retorno y neutro a la lámpara', 'Negro del borne 1 al centro del portalámparas; azul del N del C1 a la rosca.', { cables: ['r', 'n'] }),
       P('Pruébalo', 'Da tensión y acciona el interruptor.', { accion: 'red' }),
@@ -50,7 +50,7 @@ export const PRACTICAS_INICIO = [
     level: 'Desde cero', duration: '30 min', norma: 'ITC-BT-25 (C2) e ITC-BT-18', circuito: 'C2 · PIA 16 A · 2,5 mm²',
     intro: 'La base schuko tiene tres bornes por detrás: L, N y la tierra, que va a las patillas laterales.',
     pasos: [
-      P('Desmonta la base', 'Selecciónala, «Ver en 3D» y «Despiece».', { accion: 'abrir_enchufe' }),
+      P('Desmonta la base', 'Púlsala: se abre en 3D. Luego pulsa «Por dentro».', { accion: 'abrir_enchufe' }),
       P('Fase y neutro', 'Marrón al borne L y azul al N, desde el C2. 2,5 mm².', { cables: ['f', 'n'] }),
       P('La tierra', 'Amarillo-verde de la barra de tierra al borne de tierra.', { cables: ['pe'] }),
       P('Pruébala', 'Da tensión y enchufa la lavadora con fuga: salta el diferencial.', { accion: 'fuga' }),
