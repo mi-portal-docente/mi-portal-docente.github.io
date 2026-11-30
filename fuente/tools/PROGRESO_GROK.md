@@ -1477,3 +1477,10 @@ misma clase puede estar en EEE pero no en Proyecto).
 - Visor: el 2.º cable entra por la 2.ª boca; la etiqueta dice «entra … · sale …» o «2.ª boca libre».
 - E2E nuevo viv_cadena_e2e.mjs: dos schuko en cadena (L, N, ⏚), puentes en interruptor y conmutador, 3.er cable rechazado.
 - Pendiente: límite en los bornes de caja de IGA/ID/PIA (falta un peine); portalámparas con 1 borne por polo.
+
+## v5-20261130e (t217u) · «Hazlo por mí» en todos los pasos
+- Faltaba en los pasos de acción (accion: red, test, fuga, sobrecarga, corto, abrir_interruptor, abrir_enchufe): el botón
+  solo salía en pasos con cables o fichas (p. ej. B2 paso 4 «Pruébalo»).
+- Ahora sale en todos. En «red» y «test» el simulador da tensión o pulsa T de verdad (y rearma el ID tras 1,5 s); el resto
+  marca el paso y explica qué pasaría. Solo añade la marca del paso en pr:acc (mismo formato); ids y nota sin cambios.
+- E2E nuevo viv_hazlo_e2e.mjs: las 11 guiadas de principio a fin solo con «Hazlo por mí» y «Comprobar» en verde.
