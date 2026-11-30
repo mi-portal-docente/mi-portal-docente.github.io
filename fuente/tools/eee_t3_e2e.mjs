@@ -27,7 +27,7 @@ import { montarExplicacion } from ${JSON.stringify(new URL('./src/portal/explica
 window.__t3 = { leerJSON, montarInteractiva, montarExplicacion };`);
 await build({ entryPoints: [join(tmp, 'entrada.js')], bundle: true, format: 'iife', outfile: join(tmp, 't3.js'), logLevel: 'error' });
 const JS = readFileSync(join(tmp, 't3.js'), 'utf8');
-const JSON_T3 = readFileSync(new URL('./src/lms/semilla/eee_t3_ejercicios_clase.json', import.meta.url), 'utf8');
+const JSON_T3 = readFileSync(new URL('./src/lms/semilla/eee_ejercicios_clase.json', import.meta.url), 'utf8');
 const HTML = `<!doctype html><html lang="es"><head><meta charset="utf-8"><link rel="stylesheet" href="css/portal.css"><link rel="stylesheet" href="css/aula.css"><link rel="stylesheet" href="css/ios.css"></head><body class="aula"><main id="m" style="max-width:900px;margin:20px auto"></main><script src="__t3.js"></script></body></html>`;
 
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -37,10 +37,11 @@ await ctx.route('**/__t3.js', (r) => r.fulfill({ contentType: 'application/javas
 const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
 await pg.goto(raiz + '__t3.html'); await pg.waitForFunction(() => !!window.__t3);
 const els = await pg.evaluate((t) => { const r = window.__t3.leerJSON(t); window.__els = r.elementos.map((e, i) => ({ ...e, id: 'it' + i })); return { err: r.errores.length, n: r.elementos.length, t: r.elementos.map((e) => e.tipo) }; }, JSON_T3);
-ok(els.err === 0 && els.n === 6, `JSON leído en el navegador: ${els.n} elementos (${els.t.join(', ')})`);
+ok(els.err === 0 && els.n === 11, `JSON leído en el navegador: ${els.n} elementos (${els.t.join(', ')})`);
 
 // interactivas: pintar, ver dibujos, comprobar vacía, contestar bien con las claves, nota 10
-for (let i = 1; i < 6; i++) {
+const IDX = await pg.evaluate(() => ({ inter: window.__els.map((e, i) => (e.tipo === 'interactiva' ? i : -1)).filter((i) => i >= 0), ohm: window.__els.findIndex((e) => /ley de Ohm con dibujos/.test(e.titulo)), exp: window.__els.findIndex((e) => e.tipo === 'explicacion') }));
+for (const i of IDX.inter) {
   const r = await pg.evaluate(async (i) => {
     const it = window.__els[i]; const m = document.getElementById('m'); m.innerHTML = ''; const nodo = document.createElement('div'); m.appendChild(nodo);
     const ent = []; window.__t3.montarInteractiva(nodo, it, { rol: 'alumno', ses: { grupo: 'G', numero: 3 }, entregar: async (t, o) => { ent.push(t); } });
@@ -51,11 +52,11 @@ for (let i = 1; i < 6; i++) {
     window.__ent = ent; return { titulo: it.titulo, fs, n: it.contenido.preguntas.length, imgs: imgs.length, rotas };
   }, i);
   ok(r.fs === r.n && !r.rotas.length, `«${r.titulo}»: ${r.fs} preguntas, ${r.imgs} imágenes, ninguna rota`);
-  if (i === 1) await pg.screenshot({ path: OUT + '/t3_ohm_alumno.png', fullPage: false });
+  if (i === IDX.ohm) await pg.screenshot({ path: OUT + '/t3_ohm_alumno.png', fullPage: false });
 }
 // La de Ohm: contestar unas cuantas a mano en la página (numéricas y test) y comprobar → corrección visible y entrega
-const ohm = await pg.evaluate(async () => {
-  const it = window.__els[1]; const m = document.getElementById('m'); m.innerHTML = ''; const nodo = document.createElement('div'); m.appendChild(nodo);
+const ohm = await pg.evaluate(async (io) => {
+  const it = window.__els[io]; const m = document.getElementById('m'); m.innerHTML = ''; const nodo = document.createElement('div'); m.appendChild(nodo);
   const ent = []; window.__t3.montarInteractiva(nodo, it, { rol: 'alumno', ses: { grupo: 'G', numero: 3 }, entregar: async (t) => { ent.push(t); } });
   await new Promise((s) => setTimeout(s, 200));
   const K = it.contenido.claves; const pon = (id, v) => { const fs = nodo.querySelector(`fieldset[data-q="${id}"]`); const inp = fs.querySelector('input[type=text],input[type=number],input:not([type])'); inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); };
@@ -65,16 +66,16 @@ const ohm = await pg.evaluate(async () => {
   nodo.querySelector('.ia-form button[type=submit]').click(); await new Promise((s) => setTimeout(s, 500));
   const bien = nodo.querySelectorAll('fieldset[data-q].ok, fieldset[data-q].bien, fieldset[data-q][data-est="ok"]').length;
   return { mk, res: nodo.querySelector('.ia-res')?.innerText || '', ent, bien, html: nodo.querySelector('fieldset[data-q="o1"]')?.className || '' };
-});
+}, IDX.ohm);
 ok(ohm.mk.every(Boolean), 'test con dibujo: se pueden marcar las opciones');
 ok(/puntos/.test(ohm.res) && ohm.ent.length === 1 && /Aciertos: 10\//.test(ohm.ent[0]), `«Comprobar» corrige y entrega «Aciertos»: ${ohm.ent[0] || ohm.res}`);
 await pg.screenshot({ path: OUT + '/t3_ohm_corregido.png', fullPage: false });
 // explicación: diapositivas con dibujo y pregunta de control
-const xp = await pg.evaluate(async () => {
-  const it = window.__els[0]; const m = document.getElementById('m'); m.innerHTML = ''; const nodo = document.createElement('div'); m.appendChild(nodo);
+const xp = await pg.evaluate(async (ie) => {
+  const it = window.__els[ie]; const m = document.getElementById('m'); m.innerHTML = ''; const nodo = document.createElement('div'); m.appendChild(nodo);
   window.__t3.montarExplicacion(nodo, it, { rol: 'alumno', entregar: async () => {} }); await new Promise((s) => setTimeout(s, 300));
   return { txt: nodo.innerText.slice(0, 300), img: nodo.querySelectorAll('img').length };
-});
+}, IDX.exp);
 ok(/circuito/i.test(xp.txt) && xp.img >= 1, 'explicación: primera diapositiva con su dibujo');
 await pg.screenshot({ path: OUT + '/t3_explicacion.png', fullPage: false });
 ok(!errs.length, 'banco de pruebas sin errores ' + errs.slice(0, 2).join(' | '));

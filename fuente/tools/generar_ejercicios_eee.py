@@ -1,6 +1,8 @@
 # Genera los ejercicios de clase de EEE (temas 1, 2 y 3) en formato superprofe/elemento@1 para «Importar JSON».
 # Uso: python3 generar_ejercicios_eee.py  (escribe la copia de pruebas y la de materiales/ para descargar)
-import json
+import json, os
+AQUI = os.path.dirname(os.path.abspath(__file__))
+RAIZ = os.path.normpath(os.path.join(AQUI, "..", ".."))
 TEMA = "SA 1- B1 (Tema 1,2,3,4)- Construimos nuestro tablero eléctrico."
 I = lambda n: f"img/eee/t3/{n}.svg"
 def zonas_selector(ok):
@@ -147,8 +149,154 @@ t2 = {
   ]}
 }
 
-doc = {"elementos": [explicacion, ohm, serie, teoria, t1, t2]}
-s = json.dumps(doc, ensure_ascii=False, indent=1)
-for p in ["/workspace/portal-arreglos/fuente/tools/src/lms/semilla/eee_t3_ejercicios_clase.json", "/workspace/portal-arreglos/materiales/eee/sa1/EEE_ejercicios_clase_T1_T2_T3_importar.json"]:
-    open(p, "w").write(s + "\n")
-print(len(s))
+
+# ---------------------------------------------------------------- Temas 1 y 2 según el libro (redacción propia)
+# Libro, unidad 1 «Herramientas del taller de reparación» y unidad 2 «Cableado y conexiones en equipos».
+# Misma dinámica que sus actividades: «Evalúo mis conocimientos» (test a–d), «Organizo mis ideas» (clasificar),
+# identificar en un dibujo, relacionar, completar, verdadero/falso, ordenar pasos, lectura de calibre y micrómetro
+# y vocabulario en inglés. Preguntas y dibujos nuevos: no se copia texto ni figuras del libro.
+I1 = lambda n: f"img/eee/t1/{n}.svg"
+I2 = lambda n: f"img/eee/t2/{n}.svg"
+def zona_rejilla(i, cols, filas):
+    c, f = i % cols, i // cols
+    return {"x": round(100 / cols * c, 2), "y": round(100 / filas * f, 2), "w": round(100 / cols, 2), "h": round(100 / filas, 2)}
+CABEZAS = ["Plano", "Phillips", "Pozidriv", "Torx", "Hexagonal (Allen)", "Tri-Wing", "Spanner", "Torx de seguridad"]
+def zonas_cabezas(ok):
+    return [{**zona_rejilla(i, 4, 2), "nombre": n, "correcta": i == ok} for i, n in enumerate(CABEZAS)]
+TERMINALES = ["Puntera", "Ojal", "Horquilla", "Faston", "Pin"]
+def zonas_terminales(ok):
+    return [{**zona_rejilla(i, 5, 1), "nombre": n, "correcta": i == ok} for i, n in enumerate(TERMINALES)]
+def test(id, enunciado, opciones, correcta=0, **x):
+    return {"id": id, "tipo": "test", "enunciado": enunciado, "opciones": opciones, "correcta": correcta, **x}
+def base(titulo, instr):
+    return {"formato": "superprofe/elemento@1", "tipo": "interactiva", "seccion": "clase", "tema": TEMA, "titulo": titulo, "puntos": 10, "instrucciones": instr}
+
+t1_test = {**base("Tema 1 · Evalúo mis conocimientos: herramientas del taller (test)",
+  "Test del tema 1 con la misma dinámica que el «Evalúo mis conocimientos» del libro: en cada pregunta, elige la respuesta buena (a, b, c o d).\nPuedes repetirlo las veces que quieras: cuenta tu mejor intento."),
+  "contenido": {"intentos": 0, "soluciones": True, "preguntas": [
+    test("a1", "¿Qué tres partes tiene un destornillador manual?", ["Mango, vástago y punta", "Mango, articulación y boca", "Cuerpo, espiga y picado", "Husillo, tambor y nonio"]),
+    test("a2", "Un tornillo tiene la cabeza con un hueco en forma de hexágono. ¿Con qué lo aprietas?", ["Con una llave fija", "Con una llave Allen", "Con un destornillador plano", "Con una punta Tri-Wing"], 1),
+    test("a3", "¿Cómo reconoces una punta Pozidriv?", ["Es una sola ranura", "Es una estrella de seis puntas", "Es una cruz con rayitas finas entre los brazos", "Tiene dos agujeros"], 2),
+    test("a4", "¿Qué pasa si usas un destornillador más pequeño que la cabeza del tornillo?", ["Aprieta más fuerte", "Se estropean la cabeza del tornillo y la punta", "No pasa nada", "El tornillo se imanta"], 1),
+    test("a5", "Tienes que apretar una tuerca de 13 mm. ¿Qué llave fija eliges?", ["La de 12", "La de 14", "La de 13", "Cualquiera: se ajusta sola"], 2),
+    test("a6", "La llave que abre o cierra su boca girando un tornillo sin fin se llama…", ["Llave inglesa (de boca ajustable)", "Llave de tubo", "Llave de carraca", "Llave Allen"]),
+    test("a7", "¿Qué alicate usas para cortar un cable?", ["Alicate de puntas redondas", "Alicate Seeger", "Alicate extensible", "Alicate de corte"], 3),
+    test("a8", "¿Para qué sirven los alicates Seeger?", ["Para pelar cables", "Para poner y quitar anillos de retención (circlips)", "Para doblar chapa", "Para apretar tuercas"], 1),
+    test("a9", "En una lima, ¿qué es la espiga?", ["La parte rugosa que desgasta", "La punta", "La parte que se mete dentro del mango", "El mango"], 2),
+    test("a10", "¿Con qué otro nombre se conoce el calibre?", ["Pie de rey", "Palmer", "Flexómetro", "Escofina"]),
+    test("a11", "El micrómetro (palmer) es más preciso que el calibre: puede medir…", ["Solo centímetros", "Centésimas de milímetro", "Metros", "Solo profundidades"], 1),
+    test("a12", "Vas a hacer un agujero en una pared de ladrillo. ¿Qué broca usas?", ["Broca de madera", "Broca de metal, sin percutor", "Broca de widia, con el percutor", "Cualquier broca"], 2),
+    test("a13", "Siempre que taladras tienes que ponerte…", ["Gafas de protección", "Guantes de lana", "Un casco de moto", "Nada"]),
+    test("a14", "Antes de desmontar un aparato para repararlo, lo primero es…", ["Quitar todos los tornillos que veas", "Desconectarlo de la red eléctrica", "Darle la vuelta", "Echarle aceite"], 1),
+  ]}}
+
+t1_rel = {**base("Tema 1 · Identifica y relaciona: herramientas del taller",
+  "Mira los dibujos y relaciona cada herramienta con su nombre y su uso, como en las actividades del tema 1.\nTe sirve para el maletín 3D del Laboratorio."),
+  "contenido": {"intentos": 0, "soluciones": True, "preguntas": [
+    {"id": "b1", "tipo": "zonas", "imagen": I1("t1_cabezas"), "alt": "Ocho cabezas de tornillo numeradas", "enunciado": "Pulsa la cabeza Torx (estrella de seis puntas).", "zonas": zonas_cabezas(3)},
+    {"id": "b2", "tipo": "zonas", "imagen": I1("t1_cabezas"), "alt": "Ocho cabezas de tornillo numeradas", "enunciado": "Pulsa la cabeza Pozidriv (cruz con rayitas).", "zonas": zonas_cabezas(2)},
+    {"id": "b3", "tipo": "emparejar", "imagen": I1("t1_cabezas"), "alt": "Ocho cabezas de tornillo numeradas", "enunciado": "Mira el dibujo. Une cada número con el nombre de su cabeza.", "puntos": 3,
+     "pares": [["1", "Plano (una ranura)"], ["2", "Phillips (cruz)"], ["5", "Hexagonal (Allen)"], ["6", "Tri-Wing (tres alas)"], ["7", "Spanner (dos agujeros)"], ["8", "Torx de seguridad (con un pivote en el centro)"]]},
+    {"id": "b4", "tipo": "clasificar", "enunciado": "Clasifica cada herramienta en su familia.", "puntos": 4, "grupos": [
+      {"nombre": "Destornilladores", "elementos": ["Destornillador plano", "Destornillador de batería"]},
+      {"nombre": "Llaves", "elementos": ["Llave Allen", "Llave fija", "Llave de carraca"]},
+      {"nombre": "Alicates", "elementos": ["Alicate universal", "Alicate de corte", "Alicate Seeger"]},
+      {"nombre": "Medida", "elementos": ["Flexómetro", "Calibre", "Micrómetro"]}]},
+    {"id": "b5", "tipo": "emparejar", "enunciado": "Une cada alicate con lo que hace mejor.", "puntos": 3, "pares": [
+      ["Alicate universal", "Agarrar, doblar y cortar"], ["Alicate de puntas redondas", "Sujetar cables y piezas pequeñas"], ["Alicate de punta curvada", "Llegar a sitios difíciles"],
+      ["Alicate extensible", "Abrir la boca a varios tamaños"], ["Alicate de corte", "Cortar cables y alambres"], ["Alicate Seeger", "Quitar anillos de retención"]]},
+    {"id": "b6", "tipo": "ordenar", "enunciado": "Ordena las partes de una lima, desde donde la coges hasta la punta.", "puntos": 2, "elementos": ["Mango", "Espiga (dentro del mango)", "Cuerpo con el picado", "Punta"]},
+    {"id": "b7", "tipo": "huecos", "enunciado": "Completa sobre el calibre y el micrómetro.", "puntos": 3,
+     "texto": "El calibre también se llama [[pie de rey]]. Las bocas de abajo miden [[exteriores]], las de arriba miden [[interiores]] y la varilla de atrás mide [[profundidades|profundidad]]. El micrómetro también se llama [[palmer]]."},
+    {"id": "b8", "tipo": "ordenar", "enunciado": "Ordena los pasos para abrir un aparato y repararlo.", "puntos": 3, "elementos": [
+      "Desconectarlo de la red eléctrica", "Localizar todos los tornillos de la tapa (haz una foto si hace falta)", "Quitar los tornillos y guardarlos ordenados en cajitas",
+      "Abrir la tapa con cuidado, sobre un paño", "Antes de soltar un conector, anotar o fotografiar la posición de sus cables"]},
+    {"id": "b9", "tipo": "vf", "enunciado": "La broca de widia se distingue porque su cabeza es más ancha que el cuerpo.", "correcta": True},
+    {"id": "b10", "tipo": "vf", "enunciado": "El percutor del taladro se usa para taladrar madera.", "correcta": False},
+    {"id": "b11", "tipo": "vf", "enunciado": "Las escofinas son limas para madera y no sirven para metal.", "correcta": True},
+    {"id": "b12", "tipo": "vf", "enunciado": "Con el magnetizador puedes imantar la punta del destornillador para que no se caigan los tornillos.", "correcta": True},
+    {"id": "b13", "tipo": "emparejar", "enunciado": "Vocabulario: une cada herramienta con su nombre en inglés.", "puntos": 3, "pares": [
+      ["Destornillador", "screwdriver"], ["Alicates universales", "multipurpose pliers"], ["Taladro eléctrico", "electric drill"], ["Llave inglesa", "adjustable spanner"], ["Cinta métrica", "tape measure"], ["Lima", "file"]],
+     "distractores": ["hammer"]},
+  ]}}
+
+t1_med = {**base("Tema 1 · Mido con el calibre y el micrómetro (con dibujos)",
+  "**Calibre:** cuenta los milímetros de la regla fija que quedan a la izquierda del 0 del nonio. Busca la raya del nonio que coincide con una raya de la regla: ese número son las décimas (× 0,1 mm). Súmalo.\n**Micrómetro:** mira el último número que se ve en el tambor fijo (las rayas de abajo son medios milímetros). Suma la raya del tambor giratorio que está en la línea (× 0,01 mm).\nEscribe el resultado en mm (con coma o punto)."),
+  "contenido": {"intentos": 0, "soluciones": True, "preguntas": [
+    {"id": "m1", "tipo": "numerica", "imagen": I1("t1_calibre_a"), "alt": "Calibre con el cero del nonio entre 12 y 13 mm", "enunciado": "Lee el calibre. ¿Cuánto mide la pieza?", "valor": 12.4, "tolerancia": 0.05, "unidad": "mm"},
+    {"id": "m2", "tipo": "numerica", "imagen": I1("t1_calibre_b"), "alt": "Calibre con el cero del nonio entre 23 y 24 mm", "enunciado": "Lee el calibre. ¿Cuánto mide la pieza?", "valor": 23.7, "tolerancia": 0.05, "unidad": "mm"},
+    {"id": "m3", "tipo": "numerica", "imagen": I1("t1_calibre_c"), "alt": "Calibre con el cero del nonio entre 8 y 9 mm", "enunciado": "Lee el calibre. ¿Cuánto mide la pieza?", "valor": 8.2, "tolerancia": 0.05, "unidad": "mm"},
+    test("m4", "El nonio de un calibre tiene 10 divisiones. ¿Qué precisión tiene?", ["1 mm", "0,1 mm", "0,01 mm", "10 mm"], 1),
+    {"id": "m5", "tipo": "variables", "enunciado": "El nonio de un calibre tiene {N} divisiones. ¿Qué precisión tiene, en mm? (precisión = 1 ÷ N)", "variables": {"N": {"min": 10, "max": 20, "paso": 10}}, "formula": "1 / N", "tolerancia": 1, "modo": "pct", "unidad": "mm"},
+    {"id": "m6", "tipo": "numerica", "imagen": I1("t1_micro_a"), "alt": "Micrómetro: 5,5 mm en el tambor fijo y 28 en el giratorio", "enunciado": "Lee el micrómetro. ¿Cuánto mide?", "valor": 5.78, "tolerancia": 0.005, "unidad": "mm"},
+    {"id": "m7", "tipo": "numerica", "imagen": I1("t1_micro_b"), "alt": "Micrómetro: 7 mm en el tambor fijo y 15 en el giratorio", "enunciado": "Lee el micrómetro. ¿Cuánto mide?", "valor": 7.15, "tolerancia": 0.005, "unidad": "mm"},
+    {"id": "m8", "tipo": "numerica", "imagen": I1("t1_micro_c"), "alt": "Micrómetro: 3,5 mm en el tambor fijo y 42 en el giratorio", "enunciado": "Lee el micrómetro. ¿Cuánto mide?", "valor": 3.92, "tolerancia": 0.005, "unidad": "mm"},
+    {"id": "m9", "tipo": "numerica", "enunciado": "Micrómetro: el tambor fijo marca 4,5 mm y el tambor giratorio, 36. ¿Cuánto mide la pieza?", "valor": 4.86, "tolerancia": 0.005, "unidad": "mm"},
+    test("m10", "En un micrómetro de paso 0,5 mm, ¿cuánto avanza al dar una vuelta completa al tambor?", ["0,5 mm", "1 mm", "0,01 mm", "5 mm"]),
+    {"id": "m11", "tipo": "huecos", "enunciado": "Completa.", "puntos": 2, "texto": "Cada raya del tambor giratorio vale [[0,01|0.01]] mm. Cada raya de abajo del tambor fijo es medio milímetro: [[0,5|0.5]] mm."},
+    test("m12", "Quieres medir el grosor de un hilo de cobre muy fino. ¿Qué es lo más preciso?", ["El flexómetro", "Una regla", "El micrómetro", "A ojo"], 2),
+  ]}}
+
+t2_test = {**base("Tema 2 · Evalúo mis conocimientos: cables y conexiones (test)",
+  "Test del tema 2 con la misma dinámica que el «Evalúo mis conocimientos» del libro: elige la respuesta buena (a, b, c o d). Fíjate bien en las preguntas que piden la FALSA o la que NO es.\nPuedes repetirlo: cuenta tu mejor intento."),
+  "contenido": {"intentos": 0, "soluciones": True, "preguntas": [
+    test("e1", "¿Cuál de estos materiales es un buen conductor de la electricidad?", ["El plástico", "El cobre", "La madera", "La cerámica"], 1),
+    test("e2", "La sección (el grosor) de un cable se da en…", ["Voltios", "Metros", "mm² (milímetros cuadrados)", "Gramos"], 2),
+    test("e3", "¿Cuál NO es una sección comercial de cable?", ["0,75 mm²", "1,5 mm²", "2,5 mm²", "1,2 mm²"], 3),
+    test("e4", "Un cable unipolar rígido…", ["Tiene un solo alambre de cobre", "Tiene muchos hilos finos", "Tiene varios cables con una cubierta común", "No lleva aislante"]),
+    test("e5", "Un cable flexible está formado por…", ["Un alambre gordo", "Muchos hilos finos unidos", "Hilos de vidrio", "Solo una malla"], 1),
+    test("e6", "En un cable apantallado, la malla…", ["Es solo decoración", "Es uno de los polos y se conecta igual que los demás", "No se conecta nunca", "Es el aislante"], 1),
+    test("e7", "En un cable plano (de cinta), ¿cómo sabes cuál es el cable n.º 1?", ["Es el del centro", "El orden da igual", "Por el color marrón o una franja roja en un borde", "Por el grosor"], 2),
+    test("e8", "Los cables esmaltados se usan en…", ["Las bobinas de motores y transformadores", "Los enchufes de casa", "Las antenas de televisión", "La fibra óptica"]),
+    test("e9", "La fibra óptica lleva la información con…", ["Corriente alterna", "Aire", "Luz", "Sonido"], 2),
+    test("e10", "Las fundas termorretráctiles se encogen con…", ["Agua", "Calor (pistola de aire caliente)", "Frío", "Presión"], 1),
+    test("e11", "Crimpar (engastar) consiste en…", ["Soldar un cable", "Cortar cables gruesos", "Poner terminales o punteras en la punta del cable con una tenaza", "Pelar cables"], 2),
+    test("e12", "¿Qué frase es FALSA sobre los terminales y las punteras?", ["Una vez crimpados no se pueden reutilizar", "Pueden ser aislados o no", "Hay de muchas formas y tamaños", "Siempre hay que soldar el cable al terminal"], 3),
+    test("e13", "Los conectores cable-cable sirven para…", ["Soldarse a una placa", "Unir dos grupos de cables", "Unir dos placas", "Medir la tensión"], 1),
+    test("e14", "El decapante (resina de soldar) sirve para…", ["Aislar los cables", "Limpiar el óxido para que el estaño agarre", "Lubricar", "Pintar las placas de verde"], 1),
+    test("e15", "La esponja del soporte del soldador tiene que estar…", ["Seca", "Húmeda, con agua", "Con aceite", "No hace falta esponja"], 1),
+    test("e16", "Para soldar componentes electrónicos se usa un soldador de…", ["2 W", "15 a 30 W", "500 W", "1000 W"], 1),
+  ]}}
+
+t2_ideas = {**base("Tema 2 · Organizo mis ideas: cables, terminales y soldadura",
+  "Como el «Organizo mis ideas» del tema 2: coloca cada cosa en su sitio, reconoce los terminales en el dibujo y repasa la soldadura blanda.\nTe sirve para la actividad 3D de cables del Laboratorio."),
+  "contenido": {"intentos": 0, "soluciones": True, "preguntas": [
+    {"id": "f1", "tipo": "clasificar", "enunciado": "Organiza las ideas del tema: ¿en qué apartado va cada cosa?", "puntos": 5, "grupos": [
+      {"nombre": "Tipos de cable", "elementos": ["Unipolar", "Multipolar (manguera)", "Esmaltado", "Fibra óptica"]},
+      {"nombre": "Herramientas de pelado", "elementos": ["Pelacables", "Pelamangueras", "Pinza pelacables"]},
+      {"nombre": "Guiado y fijación", "elementos": ["Bridas", "Cinta helicoidal", "Funda termorretráctil", "Malla de poliéster"]},
+      {"nombre": "Terminaciones", "elementos": ["Terminal de ojal", "Puntera", "Regleta (clema)"]},
+      {"nombre": "Soldadura", "elementos": ["Estaño", "Decapante", "Desoldador"]}]},
+    {"id": "f2", "tipo": "zonas", "imagen": I2("t2_terminales"), "alt": "Cinco terminales numerados", "enunciado": "Pulsa el terminal de ojal (el que se atornilla rodeando el tornillo).", "zonas": zonas_terminales(1)},
+    {"id": "f3", "tipo": "emparejar", "imagen": I2("t2_terminales"), "alt": "Cinco terminales numerados", "enunciado": "Mira el dibujo. Une cada número con su terminal.", "puntos": 3,
+     "pares": [["1", "Puntera"], ["2", "Ojal"], ["3", "Horquilla"], ["4", "Faston (enchufable)"], ["5", "Pin"]], "distractores": ["Regleta"]},
+    {"id": "f4", "tipo": "emparejar", "enunciado": "Une cada herramienta con el cable para el que es mejor.", "puntos": 3, "pares": [
+      ["Pelacables", "Pelar cables normales de varias secciones"], ["Pelamangueras", "Quitar la cubierta de mangueras y cables gruesos"],
+      ["Pinza pelacables", "Quitar el esmalte de hilos muy finos"], ["Peladora eléctrica", "Pelar muchos hilos esmaltados de bobinados"]]},
+    {"id": "f5", "tipo": "ordenar", "enunciado": "Ordena los pasos de una soldadura blanda bien hecha.", "puntos": 3, "elementos": [
+      "Apoyar la punta del soldador y calentar la zona", "Acercar el estaño sin mover el soldador", "Dejar que el estaño corra por toda la superficie",
+      "Retirar el estaño y después el soldador", "Dejar enfriar sin mover las piezas"]},
+    {"id": "f6", "tipo": "huecos", "enunciado": "Completa.", "puntos": 3,
+     "texto": "El hilo de estaño lleva dentro un alma de [[resina|decapante]]. En electrónica se usa mucho el de [[0,8|0.8]] mm de diámetro. Una funda termorretráctil se encoge con el [[calor]]."},
+    test("f7", "Vas a soldar cables de 1,5 mm². ¿Qué soldador usas?", ["Uno de 5 W", "Uno de 15 W", "Uno de más de 30 W", "Da igual"], 2),
+    {"id": "f8", "tipo": "vf", "enunciado": "Una brida de nailon ya cerrada normalmente hay que cortarla para quitarla.", "correcta": True},
+    {"id": "f9", "tipo": "vf", "enunciado": "Para identificar un cable se pone el mismo número en sus dos extremos, y ese número no se repite en otro cable.", "correcta": True},
+    {"id": "f10", "tipo": "vf", "enunciado": "En un terminal se pueden meter dos cables aunque no esté pensado para eso.", "correcta": False},
+    {"id": "f11", "tipo": "vf", "enunciado": "La cinta helicoidal se puede poner sin desconectar los cables de sus bornes.", "correcta": True},
+    {"id": "f12", "tipo": "emparejar", "enunciado": "Une cada tipo de conector con lo que une.", "puntos": 3, "pares": [
+      ["Cable-cable", "Dos grupos de cables entre sí"], ["Cable-placa", "Un cable con una placa (pines, USB…)"], ["Placa-placa", "Una tarjeta con otra placa"]], "distractores": ["Un cable con la pared"]},
+    {"id": "f13", "tipo": "emparejar", "enunciado": "Vocabulario: une cada palabra con su nombre en inglés.", "puntos": 3, "pares": [
+      ["Brida", "cable tie"], ["Pelacables", "wire stripper"], ["Soldador", "soldering iron"], ["Crimpadora", "crimper"], ["Estaño para soldar", "solder"], ["Funda termorretráctil", "heat shrink tube"]]},
+  ]}}
+
+# Las de antes (vivienda), para preparar las actividades 3D: se quedan igual.
+ELEMENTOS = [
+  ("t1test", t1_test), ("t1rel", t1_rel), ("t1med", t1_med), ("t1maletin", t1),
+  ("t2test", t2_test), ("t2ideas", t2_ideas), ("t2cables3d", t2),
+  ("t3expl", explicacion), ("t3ohm", ohm), ("t3serie", serie), ("t3imp", teoria),
+]
+semilla = {"version": 2, "elementos": [{**e, "clave": k} for k, e in ELEMENTOS]}
+importar = {"elementos": [e for _, e in ELEMENTOS]}
+open(os.path.join(AQUI, "src/lms/semilla/eee_ejercicios_clase.json"), "w").write(json.dumps(semilla, ensure_ascii=False, indent=1) + "\n")
+open(os.path.join(RAIZ, "materiales/eee/sa1/EEE_ejercicios_clase_T1_T2_T3_importar.json"), "w").write(json.dumps(importar, ensure_ascii=False, indent=1) + "\n")
+print(len(ELEMENTOS), "elementos")
