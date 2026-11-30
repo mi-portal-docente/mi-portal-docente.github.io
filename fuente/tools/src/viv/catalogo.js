@@ -177,7 +177,7 @@ const REFERENCIAS_SA1 = {
   cruzamiento: 'Cruzamiento 10 AX: cuatro bornes. Va entre dos conmutadores para encender desde tres o más sitios.',
   pulsador: 'Pulsador 10 A: solo cierra mientras lo pulsas (timbre, automático de escalera).',
   bombilla: 'Portalámparas E27 de superficie con bornes de tornillo L y N. Bombilla LED o incandescente de 60 W.',
-  mt: 'Magnetotérmico 1P+N (tipo Schneider DPN Resi9 o Acti9 iC60N): 18 mm de ancho (1 módulo), 81 mm de alto; curva C, poder de corte 6 kA; bornes de tornillo PZ2, pelado 14 mm.',
+  mt: 'Magnetotérmico 1P+N (tipo Schneider Resi9 DPN N o Hager MFN): 18 mm de ancho (1 módulo), 81 mm de alto; abre fase y neutro a la vez, pero solo la fase lleva disparo térmico y magnético; curva C, poder de corte 6 kA; bornes de tornillo PZ2, pelado 14 mm.',
   id: 'Interruptor diferencial 2P 30 mA clase AC o A (tipo Schneider Resi9 o Acti9 iID): 36 mm (2 módulos), 25 o 40 A. Botón T de prueba: púlsalo una vez al mes.',
   iga: 'Interruptor general automático (IGA) 2P (tipo Schneider Resi9): 36 mm (2 módulos), 25 A como mínimo en vivienda (ITC-BT-25).',
   cuadro: 'Cuadro de superficie de 1 fila y 12 módulos (tipo Schneider Resi9 MP o Legrand Practibox): carril DIN, barra de tierra y de neutro.',

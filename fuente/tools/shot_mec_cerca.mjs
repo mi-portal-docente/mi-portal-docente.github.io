@@ -24,6 +24,10 @@ for (const [ruta, tipo] of PIEZAS) {
   await pg.click('[data-vis="cables"]'); await pg.waitForTimeout(300);
   await cam(13, 0.0, 0.0); await pg.waitForTimeout(900); await vis.screenshot({ path: `${OUT}${PRE}_${tipo}_detras_cerca.png` });
   await cam(13, 0.55, 0.35); await pg.waitForTimeout(900); await vis.screenshot({ path: `${OUT}${PRE}_${tipo}_detras_34.png` });
+  // render al estilo de catálogo (como la foto de referencia): 3/4 trasero, fondo blanco y sin etiquetas
+  await pg.evaluate(() => { const v = window.__viv.visor; v._bg = v.s.background.getHex(); v.s.background.set(0xffffff); document.querySelector('.vv-vis-lb').style.visibility = 'hidden'; });
+  await cam(12.5, -0.42, 0.22); await pg.waitForTimeout(900); await vis.screenshot({ path: `${OUT}${PRE}_${tipo}_r34.png` });
+  await pg.evaluate(() => { const v = window.__viv.visor; v.s.background.set(v._bg); document.querySelector('.vv-vis-lb').style.visibility = ''; });
   await pg.click('[data-vis="cables"]'); await cam(15, 0.35, 0.2); await pg.waitForTimeout(900); await vis.screenshot({ path: `${OUT}${PRE}_${tipo}_detras_cables.png` });
   await pg.click('[data-vis="despiece"]'); await pg.waitForTimeout(2200); await vis.screenshot({ path: `${OUT}${PRE}_${tipo}_despiece.png` });
   await pg.click('[data-vis="cerrar"]'); await pg.waitForTimeout(400); console.log('ok', tipo);

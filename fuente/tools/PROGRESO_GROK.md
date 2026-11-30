@@ -1457,3 +1457,14 @@ misma clase puede estar en EEE pero no en Proyecto).
   indicador, junta entre módulos que sigue el perfil. Visor: etiquetas Entrada/Salida separadas y encuadre corregido
   (la caja de encuadre se calcula con la raíz ya girada).
 - Herramientas: rayas grabadas del Pozidriv en la punta.
+
+## 30/11/2026 · PIP-1 (t213u) · Revisión de teoría y mecanismos al estilo de catálogo — caché v5-20261130c
+- Revisión de bornes, entrada/salida y funcionamiento: /workspace/referencias-cuadro/REVISION_TEORIA.md (fuera del repo).
+  Corregido: neutro del PIA 1P+N con su contacto (se abre con la fase, sin disparo); ID con contactos por polo, relé con
+  bobina y empujador, secundario del toroidal y circuito del botón T; texto de la schuko (sin polaridad) y referencia del
+  1P+N (Resi9 DPN N / Hager MFN). Ids, nombres de bornes y puntuación sin cambios.
+- Trasera de los mecanismos rehecha: regletas arriba y abajo con DOS bocas por borne (entrada y salida/puente), tornillo
+  hundido en su pozo, pestañas de liberación, alojamientos de garras con uñas dentadas, collarín translúcido y bastidor
+  de acero estampado con ranuras anchas en arco, recortes finos y agujeros. El 2.º cable de un borne entra por la 2.ª boca.
+- Visor: sombras suaves (luz de estudio del kit con sombra), entorno RoomEnvironment y ACES. Capturas «r34» al estilo de
+  la foto (3/4 trasero, fondo blanco) en shot_mec_cerca.mjs.

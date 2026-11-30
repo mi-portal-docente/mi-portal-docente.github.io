@@ -29,7 +29,7 @@ export class Visor {
     try { this.r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); } catch (e) { return false; }
     this.r.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1)); this.r.outputColorSpace = THREE.SRGBColorSpace; this.el.querySelector('.vv-vis-gl').appendChild(this.r.domElement);
     const s = this.s = new THREE.Scene(); s.background = new THREE.Color(0xf4f1ec); entorno(this.r, s, 0.6);
-    estudio(null, s, { escala: 20, dir: [20, 30, 40], intPrincipal: 1.7, intCielo: 1.8, intRelleno: 0.7, suelo: 0x8a7a66, sombras: false, entorno: false });
+    this.luz = estudio(this.r, s, { escala: 12, dir: [18, 34, 40], intPrincipal: 2.1, intCielo: 1.5, intRelleno: 0.55, suelo: 0x9a8e80, entorno: 0.75, sombraR: 16, mapa: 2048, bias: -0.0004, normalBias: 0.01 });
     const d2 = new THREE.DirectionalLight(0xffffff, 0.5); d2.position.set(-20, -10, -40); s.add(d2);
     this.cam = new THREE.PerspectiveCamera(35, 1, 0.5, 500); this.ctl = camaraSuave(new OrbitControls(this.cam, this.r.domElement), { polarMax: false });
     this.raiz = new THREE.Group(); s.add(this.raiz); this.cab = new THREE.Group(); this.reloj = new THREE.Clock();
@@ -41,6 +41,7 @@ export class Visor {
     this.o = o; this.el.hidden = false; this.el.querySelector('#vvVisT').textContent = o.titulo || '';
     this.el.querySelector('#vvVisI').innerHTML = o.info || '';
     this.el.querySelectorAll('[data-vis=girar],[data-vis=despiece]').forEach((b) => { b.hidden = !o.objeto.userData.partes || Object.keys(o.objeto.userData.partes).length < 2; });
+    o.objeto.traverse((q) => { if (q.isMesh && !q.material?.transparent && !q.material?.isMeshBasicMaterial) { q.castShadow = true; q.receiveShadow = true; } }); // sombras propias: relieve de bornes, garras y bastidor
     this.raiz.clear(); this.raiz.add(o.objeto); this.raiz.add(this.cab); this.raiz.rotation.set(0, o.detras ? Math.PI : 0, 0); this.giro = o.detras ? Math.PI : 0; this.textoGirar(); this.exp = 0; this.expObj = 0;
     this.raiz.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(o.foco || o.objeto); const c = bb.getCenter(new THREE.Vector3()); const r = bb.getSize(new THREE.Vector3()).length() * (o.foco ? 1.6 : 1);
     this.centro = c; this.ctl.target.copy(c); const k = o.encuadre || 1; this.cam.position.set(c.x + r * 0.35 * k, c.y + r * 0.2 * k, c.z + r * 1.25 * k); this.ctl.update();
@@ -54,7 +55,7 @@ export class Visor {
   textoGirar() { const b = this.el.querySelector('[data-vis=girar]'); if (b) { b.innerHTML = ic('rotate-cw') + (this.giro ? ' Ver de frente' : ' Ver por detrás'); b.title = this.giro ? 'Girar 180° para ver la cara frontal' : 'Girar 180° para ver los bornes por detrás'; } }
   despiece() { this.expObj = this.expObj ? 0 : 1; if (this.expObj) this.o?.objeto?.userData?.alDespiece?.();
     // la caja se vuelve translúcida en el despiece (por detrás no tapa el mecanismo); sus materiales se clonan para no tocar los compartidos
-    const cj = this.o?.objeto?.userData?.partes?.caja || this.o?.objeto?.userData?.partes?.carcasa; if (cj) cj.traverse((m) => { if (!m.isMesh) return; if (!m.userData.matPropio) { m.material = m.material.clone(); m.userData.matPropio = true; } m.material.transparent = !!this.expObj; m.material.opacity = this.expObj ? 0.28 : 1; m.material.depthWrite = !this.expObj; m.material.needsUpdate = true; }); if (this.o?.objeto?.userData?.partes?.carcasa) { this.giro = this.expObj ? -1.15 : 0; this.textoGirar(); this.cam.position.sub(this.ctl.target).multiplyScalar(this.expObj ? 1.15 : 1 / 1.15).add(this.ctl.target); return; } // aparamenta: se gira de lado para ver el corte, como en la foto
+    const cj = this.o?.objeto?.userData?.partes?.caja || this.o?.objeto?.userData?.partes?.carcasa; if (cj) cj.traverse((m) => { if (!m.isMesh) return; if (!m.userData.matPropio) { m.material = m.material.clone(); m.userData.matPropio = true; } m.material.transparent = !!this.expObj; m.material.opacity = this.expObj ? 0.28 : 1; m.material.depthWrite = !this.expObj; m.material.needsUpdate = true; }); if (this.o?.objeto?.userData?.partes?.carcasa) { this.giro = this.expObj ? -1.15 : 0; this.textoGirar(); this.cam.position.sub(this.ctl.target).multiplyScalar(this.expObj ? 0.8 : 1 / 0.8).add(this.ctl.target); return; } // aparamenta: se gira de lado para ver el corte, como en la foto
     this.cam.position.sub(this.ctl.target).multiplyScalar(this.expObj ? 1.9 : 1 / 1.9).add(this.ctl.target); }
   frame() {
     if (!this.o) return; const dt = Math.min(0.1, this.reloj.getDelta()); const k = 1 - Math.exp(-dt * 7); // independiente de los fps (Chromebook)
@@ -69,8 +70,9 @@ export class Visor {
   ponerCables() {
     this.cab.traverse((o) => { if (o.geometry && !o.geometry.userData?.compartida) o.geometry.dispose(); }); this.cab.clear(); if (!this.o || !this.verCables) return;
     const B = this.o.objeto.userData.bornes || {}; this.raiz.updateMatrixWorld(true);
+    const usadas = {};
     (this.o.cables || []).forEach((c, i) => {
-      const b = B[c.borne]; if (!b) return; const fin = this.raiz.worldToLocal(this.ancla(b.grupo, b.pos)); // los cables cuelgan de la raíz: giran con la pieza
+      const b = B[c.borne]; if (!b) return; const nb = (usadas[c.borne] = (usadas[c.borne] || 0) + 1); const fin = this.raiz.worldToLocal(this.ancla(b.grupo, nb === 2 && b.pos2 ? b.pos2 : b.pos)); // el 2.º cable del borne entra por la otra boca (puente) // los cables cuelgan de la raíz: giran con la pieza
       const dentro = new THREE.Vector3(0, 0, b.grupo === 'mecanismo' ? 1 : -1);
       const ini = c.desde ? c.desde.clone() : new THREE.Vector3((i % 3 - 1) * 0.8, 9, b.grupo === 'mecanismo' ? -1.5 : 2);
       const ideal = (c.ideal ?? 10) / 10, pel = Math.max(0, c.pel ?? ideal * 10);

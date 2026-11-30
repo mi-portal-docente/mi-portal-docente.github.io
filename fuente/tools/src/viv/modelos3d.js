@@ -172,75 +172,74 @@ function frenteMecanismo(tipo, cx, par) {
   if (tipo === 'conmutador' || tipo === 'cruzamiento') caja(1.7, 0.3, 0.06, LATON(), cx, 0.55, z + 0.05, par); // segundo contacto
   if (tipo === 'pulsador') cil(0.25, 0.3, pbr(0x6fb6ff, { roughness: 0.3, transparent: true, opacity: 0.7 }), cx, 1.5, z, par, 12);
 }
-// ---------------------------------------------------------------- trasera del mecanismo (v5-20261130b)
-// Referencias: un mecanismo de catálogo visto por detrás (bastidor de acero estampado con agujeros en las esquinas, ranuras
-// en arco para los tornillos a 60 mm, cuerpo blanco inyectado con cintura, bornes en su cajeado, pestañas rojas de
-// liberación, esquema y marcado impresos) y la trasera del Simon 27 (bornes arriba y abajo con dos bocas, garras laterales).
-// El esquema y el marcado son texturas propias dibujadas aquí (UNE-EN 60669-1 / UNE 20315), no fotos.
-const ACERO_GALV = () => pbr(0xbcc6ce, { metalness: 0.75, roughness: 0.36 });
-const ROJO_LIB = () => pbr(0xd8261c, { roughness: 0.42, clearcoat: 0.3 });
+// ---------------------------------------------------------------- trasera del mecanismo (v5-20261130c)
+// Listón: un mecanismo de catálogo visto por detrás (foto de Pip) y la trasera del Simon 27. Cada borne tiene DOS bocas
+// (entrada y salida, para puentear al mecanismo siguiente) en la regleta del borde, su tornillo hundido y su pestaña de
+// liberación; bastidor de acero galvanizado estampado; cuerpo inyectado con cintura, garras laterales en su alojamiento y
+// collarín translúcido. El esquema y el marcado son texturas propias dibujadas aquí (UNE-EN 60669-1 / UNE 20315).
+const ACERO_GALV = () => pbr(0xa9b8c8, { metalness: 0.72, roughness: 0.3 });
+const ROJO_LIB = () => pbr(0xe0261c, { roughness: 0.38, clearcoat: 0.4 });
+const PLAST_INY = () => pbr(0xf3f3f0, { roughness: 0.46, clearcoat: 0.25, clearcoatRoughness: 0.5 });
+const COLLAR = () => pbr(0xc4d8ee, { roughness: 0.12, transparent: true, opacity: 0.6, clearcoat: 1 });
 function ranuraArco(R, a0, a1, w) {
   const p = new THREE.Path(); p.absarc(0, 0, R + w / 2, a0, a1, false); p.absarc(R * Math.cos(a1), R * Math.sin(a1), w / 2, a1, a1 + Math.PI, false);
   p.absarc(0, 0, R - w / 2, a1, a0, true); p.absarc(R * Math.cos(a0), R * Math.sin(a0), w / 2, a0 + Math.PI, a0 + 2 * Math.PI, false); return p;
 }
-function ranuraRecta(x, y, L, w, vertical = false) {
-  const p = new THREE.Path(); const d = L / 2 - w / 2;
-  if (vertical) { p.absarc(x, y + d, w / 2, 0, Math.PI, false); p.absarc(x, y - d, w / 2, Math.PI, 2 * Math.PI, false); }
-  else { p.absarc(x + d, y, w / 2, -Math.PI / 2, Math.PI / 2, false); p.absarc(x - d, y, w / 2, Math.PI / 2, Math.PI * 1.5, false); }
-  return p;
-}
-// bastidor de acero galvanizado de 71 mm: hueco del mecanismo, 4 agujeros en las esquinas, ranuras en arco a 60 mm
-// (tornillos de la caja universal) y colisos arriba y abajo
-const bastidorGeo = () => geo('bastidorAcero', () => {
-  const s = rectRedondo(7.1, 7.1, 0.5); const c = rectRedondo(4.5, 4.5, 0.55); const h = new THREE.Path(); h.curves = c.curves; s.holes.push(h);
-  for (const [x, y] of [[-2.95, -2.95], [2.95, -2.95], [2.95, 2.95], [-2.95, 2.95]]) { const p = new THREE.Path(); p.absarc(x, y, 0.25, 0, Math.PI * 2, true); s.holes.push(p); }
-  s.holes.push(ranuraArco(3.0, -0.32, 0.32, 0.32)); s.holes.push(ranuraArco(3.0, Math.PI - 0.32, Math.PI + 0.32, 0.32));
-  for (const sy of [-1, 1]) s.holes.push(ranuraRecta(0, sy * 3.0, 1.3, 0.3));
-  const g = new THREE.ExtrudeGeometry(s, { depth: 0.09, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 1, curveSegments: 28 }); return g;
+function agujero(x, y, r) { const p = new THREE.Path(); p.absarc(x, y, r, 0, Math.PI * 2, true); return p; }
+// bastidor de 71 mm: hueco redondeado, agujeros en las esquinas y arriba, ranuras anchas en arco a 60 mm (tornillos de la
+// caja universal), recortes finos en arco junto a los costados y abajo, como en la foto
+const bastidorGeo = () => geo('bastidorAcero3', () => {
+  const s = rectRedondo(7.1, 7.1, 0.55); const c = rectRedondo(4.6, 4.6, 0.9); const h = new THREE.Path(); h.curves = c.curves; s.holes.push(h);
+  for (const [x, y] of [[-2.95, -2.95], [2.95, -2.95], [2.95, 2.95], [-2.95, 2.95]]) s.holes.push(agujero(x, y, 0.27));
+  s.holes.push(agujero(0, 2.98, 0.3));
+  s.holes.push(ranuraArco(2.9, -0.36, 0.36, 0.46)); s.holes.push(ranuraArco(2.9, Math.PI - 0.36, Math.PI + 0.36, 0.46));
+  s.holes.push(ranuraArco(3.38, -0.78, -0.45, 0.09)); s.holes.push(ranuraArco(3.38, 0.45, 0.78, 0.09)); s.holes.push(ranuraArco(3.38, Math.PI - 0.78, Math.PI - 0.45, 0.09)); s.holes.push(ranuraArco(3.38, Math.PI + 0.45, Math.PI + 0.78, 0.09));
+  s.holes.push(ranuraArco(3.2, -Math.PI / 2 - 0.42, -Math.PI / 2 + 0.42, 0.09));
+  return new THREE.ExtrudeGeometry(s, { depth: 0.08, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.03, bevelSegments: 2, curveSegments: 32 });
 });
 function bastidorAcero(cx, z, par) {
   const M = ACERO_GALV(); const b = new THREE.Mesh(bastidorGeo(), M); b.position.set(cx, 0, z); b.castShadow = b.receiveShadow = true; par.add(b);
-  // nervios estampados: arcos en relieve junto a los costados y arriba/abajo, y el reborde del hueco
-  const arco = (r, a, len) => { const t = new THREE.Mesh(geo(`nerv${r}|${len}`, () => new THREE.TorusGeometry(r, 0.045, 6, 40, len)), M); t.position.set(cx, 0, z + 0.1); t.rotation.z = a - len / 2; par.add(t); };
-  arco(3.36, 0, 1.3); arco(3.36, Math.PI, 1.3); arco(3.36, Math.PI / 2, 0.9); arco(3.36, -Math.PI / 2, 0.9);
-  const rb = new THREE.Mesh(geo('rebordeBast', () => { const s = rectRedondo(4.95, 4.95, 0.7); const c = rectRedondo(4.6, 4.6, 0.6); const h = new THREE.Path(); h.curves = c.curves; s.holes.push(h); return new THREE.ExtrudeGeometry(s, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 1, curveSegments: 16 }); }), M);
-  rb.position.set(cx, 0, z + 0.1); par.add(rb);
-  for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const d = caja(0.75, 0.1, 0.05, M, cx + sx * 2.5, sy * 2.5, z + 0.1, par); d.rotation.z = sx * sy > 0 ? -Math.PI / 4 : Math.PI / 4; } // estampados en diagonal
+  // reborde estampado alrededor del hueco y escalón de refuerzo en los cuatro lados
+  const rb = new THREE.Mesh(geo('rebordeBast3', () => { const s = rectRedondo(5.15, 5.15, 1.1); const c = rectRedondo(4.62, 4.62, 0.9); const h = new THREE.Path(); h.curves = c.curves; s.holes.push(h); return new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.05, bevelSegments: 2, curveSegments: 20 }); }), M);
+  rb.position.set(cx, 0, z - 0.06); par.add(rb);
 }
-// cuerpo trasero inyectado: cuadrado redondeado de 43 mm con cintura en los costados (donde van las garras)
-const cuerpoTraseroGeo = (esE) => geo('cuerpoTras' + (esE ? 'E' : ''), () => {
-  const w = 4.3, h = 4.3, r = 0.6, a = 1.0, k = esE ? 0.2 : 0.35; const x = w / 2, y = h / 2; const s = new THREE.Shape();
+// cuerpo trasero inyectado: cuadrado muy redondeado de 43 mm con cintura en los costados (allí van las garras)
+const cuerpoTraseroGeo = (esE) => geo('cuerpoTras3' + (esE ? 'E' : ''), () => {
+  const w = 4.2, h = 3.9, r = 0.75, a = 1.15, k = esE ? 0.18 : 0.3; const x = w / 2, y = h / 2; const s = new THREE.Shape();
   s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.quadraticCurveTo(x, -y, x, -y + r); s.lineTo(x, -a); s.quadraticCurveTo(x - k * 2, 0, x, a);
   s.lineTo(x, y - r); s.quadraticCurveTo(x, y, x - r, y); s.lineTo(-x + r, y); s.quadraticCurveTo(-x, y, -x, y - r); s.lineTo(-x, a); s.quadraticCurveTo(-x + k * 2, 0, -x, -a);
   s.lineTo(-x, -y + r); s.quadraticCurveTo(-x, -y, -x + r, -y);
-  return new THREE.ExtrudeGeometry(s, { depth: 1.5, bevelEnabled: true, bevelThickness: 0.18, bevelSize: 0.14, bevelSegments: 4, curveSegments: 14 });
+  return new THREE.ExtrudeGeometry(s, { depth: 1.4, bevelEnabled: true, bevelThickness: 0.24, bevelSize: 0.2, bevelSegments: 5, curveSegments: 16 });
 });
-const cajeadoGeo = () => geo('cajeadoBorne', () => new THREE.ExtrudeGeometry(rectRedondo(1.45, 1.25, 0.42), { depth: 0.18, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.07, bevelSegments: 3, curveSegments: 10 }));
+// regleta de bornes del borde (arriba o abajo): banda redondeada que sobresale por detrás y lleva las bocas
+const regletaGeo = () => geo('regleta3', () => new THREE.ExtrudeGeometry(rectRedondo(4.0, 0.72, 0.3), { depth: 0.3, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08, bevelSegments: 3, curveSegments: 10 }));
+const bocaGeo = () => geo('boca3', () => { const s = new THREE.Shape(); s.absarc(0, 0, 0.29, 0, Math.PI * 2, false); s.holes.push(agujero(0, 0, 0.16)); return new THREE.ExtrudeGeometry(s, { depth: 0.22, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.05, bevelSegments: 3, curveSegments: 20 }); });
 const discoAtras = (r, m, x, y, z, par, seg = 18) => { const d = new THREE.Mesh(geo(`disco${r}|${seg}`, () => new THREE.CircleGeometry(r, seg)), m); d.position.set(x, y, z); d.rotation.y = Math.PI; par.add(d); return d; };
-const anilloAtras = (r0, r1, m, x, y, z, par) => { const d = new THREE.Mesh(geo(`anillo${r0}|${r1}`, () => new THREE.RingGeometry(r0, r1, 20)), m); d.position.set(x, y, z); d.rotation.y = Math.PI; par.add(d); return d; };
+const anilloAtras = (r0, r1, m, x, y, z, par) => { const d = new THREE.Mesh(geo(`anillo${r0}|${r1}`, () => new THREE.RingGeometry(r0, r1, 24)), m); d.position.set(x, y, z); d.rotation.y = Math.PI; par.add(d); return d; };
+const pozoGeo = () => geo('pozoTorn3', () => new THREE.CylinderGeometry(0.31, 0.31, 0.26, 24, 1, true));
 // Esquema y marcado impresos en la trasera (tinta gris oscura sobre el blanco), con los números de borne junto a cada
 // cajeado, flechas hacia el borne y el símbolo correcto de cada función (interruptor, conmutador, cruzamiento, pulsador, base).
 export function traseraTex(tipo, marcas, bornes) {
   const k = 'tras|' + tipo + '|' + JSON.stringify(marcas); if (tc.has(k)) return tc.get(k);
   const N = 1024, S = 4.3; const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
   const X = (x) => ((S / 2 - x) / S) * N, Y = (y) => ((S / 2 - y) / S) * N; // vista por detrás: x del mundo invertida
-  const ink = '#3a4047'; g.strokeStyle = ink; g.fillStyle = ink; g.lineWidth = 7; g.lineCap = 'round'; g.lineJoin = 'round';
+  const ink = '#2b3036'; g.strokeStyle = ink; g.fillStyle = ink; g.lineWidth = 8; g.lineCap = 'round'; g.lineJoin = 'round';
   const T = (t, x, y, px = 64, rot = 0, peso = 'bold') => { g.save(); g.translate(X(x), Y(y)); g.rotate(rot); g.font = `${peso} ${px}px Arial, Helvetica, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 0, 0); g.restore(); };
   const L = (...pts) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)))); g.stroke(); };
   const P = (x, y, r = 12, lleno = false) => { g.beginPath(); g.arc(X(x), Y(y), r, 0, Math.PI * 2); lleno ? g.fill() : (g.fillStyle = '#f4f3ef', g.fill(), g.fillStyle = ink, g.stroke()); };
-  const flecha = (x, y, dir) => { const s = 0.09; g.beginPath(); g.moveTo(X(x), Y(y + dir * s * 1.4)); g.lineTo(X(x - s), Y(y)); g.lineTo(X(x + s), Y(y)); g.closePath(); g.stroke(); }; // ▲ hueca, como en el catálogo
+  const flecha = (x, y, dir) => { const s = 0.11; g.beginPath(); g.moveTo(X(x), Y(y + dir * s * 1.4)); g.lineTo(X(x - s), Y(y)); g.lineTo(X(x + s), Y(y)); g.closePath(); g.stroke(); }; // ▲ hueca, como en el catálogo
   const recuadro = (x, y, w, h) => g.strokeRect(X(x + w / 2), Y(y + h / 2), (w / S) * N, (h / S) * N);
   const lbl = {}; // etiqueta de cada borne, en el lado interior de su cajeado, con su flecha hacia él
   for (const [t, [bx, by]] of Object.entries(bornes)) { const sg = by >= 0 ? 1 : -1; const mk = marcas[t] || t; const ly = by - sg * 0.86;
     if (t === 'PE') { g.save(); g.lineWidth = 8; L([bx, ly + 0.2], [bx, ly - 0.02]); L([bx - 0.2, ly - 0.02], [bx + 0.2, ly - 0.02]); L([bx - 0.13, ly - 0.1], [bx + 0.13, ly - 0.1]); L([bx - 0.06, ly - 0.18], [bx + 0.06, ly - 0.18]); g.restore(); }
-    else T(mk, bx - 0.22, ly, mk.length > 1 ? 62 : 74); if (t !== 'PE') flecha(bx + 0.2, ly + sg * 0.02, sg);
+    else T(mk, bx - 0.24, ly, mk.length > 1 ? 74 : 92); if (t !== 'PE') flecha(bx + 0.2, ly + sg * 0.02, sg);
     lbl[t] = [bx + 0.2, ly - sg * 0.12]; }
   const pie = (x, y, rot = 0, s = 1, enchufe = false) => { // marcado: CE, intensidad y tensión, norma, longitud de pelado y sección
     T('CE', x, y + 0.42 * s, 78 * s, rot); T(enchufe ? '16 A 250 V~' : tipo === 'pulsador' ? '10 A 250 V~' : '10 AX 250 V~', x, y + 0.12 * s, 40 * s, rot);
     T(enchufe ? 'UNE 20315-1-2' : 'UNE-EN 60669-1', x, y - 0.1 * s, 32 * s, rot, '600'); T(enchufe ? '1,5–2,5 mm²' : '1,5–2,5 mm²', x, y - 0.3 * s, 32 * s, rot, '600');
     if (!rot) { g.save(); g.lineWidth = 4; L([x - 0.4 * s, y - 0.52 * s], [x + 0.4 * s, y - 0.52 * s]); L([x - 0.4 * s, y - 0.45 * s], [x - 0.4 * s, y - 0.59 * s]); L([x + 0.4 * s, y - 0.45 * s], [x + 0.4 * s, y - 0.59 * s]); g.restore(); T('10 mm', x, y - 0.66 * s, 28 * s, 0, '600'); } // regla de pelado
   };
-  g.save(); g.lineWidth = 6;
+  g.save(); g.lineWidth = 9;
   if (tipo === 'interruptor' || tipo === 'pulsador') { const [x1, y1] = lbl[1], [x2, y2] = lbl[2];
     L([x1, y1], [x1, 0.22]); P(x1, 0.22); L([x2, y2], [x2, -0.22]); L([x2 - 0.12, -0.22], [x2 + 0.02, -0.22]);
     if (tipo === 'pulsador') { L([x1 - 0.18, 0.1], [x1 - 0.18, -0.16]); L([x1 - 0.34, 0.04], [x1 - 0.02, 0.04]); L([x1 - 0.34, 0.04], [x1 - 0.34, 0.12]); } // contacto de cierre con retorno (pulsador)
@@ -250,7 +249,7 @@ export function traseraTex(tipo, marcas, bornes) {
     L([xc, yc], [xc, -0.2]); P(xc, -0.2); L([x1, y1], [x1, 0.18]); L([x1 - 0.12, 0.18], [x1 + 0.04, 0.18]); L([x2, y2], [x2, 0.18]); L([x2 - 0.04, 0.18], [x2 + 0.12, 0.18]);
     L([xc, -0.2], [x1 - 0.06, 0.12]); // la palanca toca el 1; en la otra posición, el 2
     g.setLineDash([12, 12]); L([xc, -0.2], [x2 + 0.1, 0.12]); g.setLineDash([]);
-    pie(-0.85, -1.15, 0, 0.82);
+    pie(-0.85, -0.62, 0, 0.7);
   } else if (tipo === 'cruzamiento') { const [a1, b1] = lbl[1], [a2, b2] = lbl[2], [a3, b3] = lbl[3], [a4, b4] = lbl[4];
     L([a1, b1], [a1, 0.2]); L([a2, b2], [a2, 0.2]); L([a3, b3], [a3, -0.2]); L([a4, b4], [a4, -0.2]); [[a1, 0.2], [a2, 0.2], [a3, -0.2], [a4, -0.2]].forEach(([x, y]) => P(x, y, 10));
     L([a1, 0.2], [a3, -0.2]); L([a2, 0.2], [a4, -0.2]); g.setLineDash([12, 12]); L([a1, 0.2], [a4, -0.2]); L([a2, 0.2], [a3, -0.2]); g.setLineDash([]);
@@ -262,32 +261,52 @@ export function traseraTex(tipo, marcas, bornes) {
   g.restore();
   const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; tc.set(k, tx); return tx;
 }
-// Trasera completa de un mecanismo (cuerpo, bastidor, garras, bornes, liberación y esquema). Devuelve los bornes.
+// Trasera completa de un mecanismo (cuerpo, bastidor, garras, regletas con dos bocas por borne, tornillos hundidos,
+// liberación y esquema). Devuelve los bornes con la boca de entrada (pos) y la de salida (pos2).
 function traseraMecanismo(tipo, cx, mc2, marcas, esEnch) {
-  const P = PLAST(), PM = PLAST_MATE();
-  const cu = new THREE.Mesh(cuerpoTraseroGeo(esEnch), PM); cu.position.set(cx, 0, 1.03); cu.castShadow = cu.receiveShadow = true; mc2.add(cu); // cuerpo de 0,85 a 2,71
-  cil(2.3, 0.45, P, cx, 0, 2.62, mc2, 40); // collarín redondo que pasa por el bastidor
-  const tapa = bloqueRedondo(4.25, 4.25, 0.2, 0.5, PM, mc2, 0.05); tapa.position.set(cx, 0, 3.27); // cara frontal (sobre ella va el frente del mecanismo)
+  const P = PLAST_INY(), PM = PLAST_MATE(); const bornes = BORNES_MEC[tipo] || {}; const out = {};
+  const YR = 1.72, YT = 1.0; // fila de bocas (regleta) y fila de tornillos
+  const tornillos = Object.values(bornes).map(([bx, by]) => [bx, by >= 0 ? YT : -YT]);
+  const cuG = geo('cuerpoTras3|' + tipo, () => {
+    const w = 4.2, h = 3.9, r = 0.75, a = 1.15, k = esEnch ? 0.18 : 0.3; const x = w / 2, y = h / 2; const s = new THREE.Shape();
+    s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.quadraticCurveTo(x, -y, x, -y + r); s.lineTo(x, -a); s.quadraticCurveTo(x - k * 2, 0, x, a);
+    s.lineTo(x, y - r); s.quadraticCurveTo(x, y, x - r, y); s.lineTo(-x + r, y); s.quadraticCurveTo(-x, y, -x, y - r); s.lineTo(-x, a); s.quadraticCurveTo(-x + k * 2, 0, -x, -a);
+    s.lineTo(-x, -y + r); s.quadraticCurveTo(-x, -y, -x + r, -y);
+    for (const [tx, ty] of tornillos) s.holes.push(agujero(tx, ty, 0.31));
+    return new THREE.ExtrudeGeometry(s, { depth: 1.4, bevelEnabled: true, bevelThickness: 0.24, bevelSize: 0.2, bevelSegments: 5, curveSegments: 16 });
+  });
+  const cu = new THREE.Mesh(cuG, P); cu.position.set(cx, 0, 1.03); cu.castShadow = cu.receiveShadow = true; mc2.add(cu); // cuerpo de 0,79 a 2,67
+  { const cl = new THREE.Mesh(geo('collar3', () => new THREE.CylinderGeometry(2.45, 2.45, 0.6, 48, 1, true)), Object.assign(COLLAR().clone(), { side: THREE.DoubleSide })); cl.rotation.x = Math.PI / 2; cl.position.set(cx, 0, 2.95); mc2.add(cl); } // collarín translúcido
+  const tapa = bloqueRedondo(4.25, 4.25, 0.2, 0.5, PM, mc2, 0.05); tapa.position.set(cx, 0, 3.27);
   bastidorAcero(cx, 3.3, mc2);
-  for (const sx of [-1, 1]) { // garras: alojamiento en la cintura, tornillo y uñas de acero dentadas
-    caja(0.55, 1.55, 1.6, PM, cx + sx * 2.12, 0, 1.0, mc2); anilloAtras(0.1, 0.16, HUECO(), cx + sx * 2.12, 0, 0.99, mc2); discoAtras(0.1, MATS.acero(), cx + sx * 2.12, 0, 0.995, mc2, 12);
-    for (const sy of [-0.45, 0.45]) { caja(0.08, 0.5, 1.2, MATS.acero(), cx + sx * 2.42, sy, 1.25, mc2); for (let t = 0; t < 3; t++) caja(0.14, 0.08, 0.12, MATS.acero(), cx + sx * 2.48, sy - 0.18 + t * 0.18, 1.3 + t * 0.35, mc2); }
+  for (const sx of [-1, 1]) { // garras: alojamiento con su tornillo y ranuras, y uñas de acero dentadas arriba y abajo
+    const al = bloqueRedondo(0.62, 2.2, 1.6, 0.22, P, mc2, 0.07); al.position.set(cx + sx * 2.2, 0, 1.72);
+    anilloAtras(0.13, 0.2, HUECO(), cx + sx * 2.2, 0, 0.84, mc2); discoAtras(0.13, MATS.acero(), cx + sx * 2.2, 0, 0.845, mc2, 16); caja(0.2, 0.04, 0.02, MAT.grisOsc(), cx + sx * 2.2, 0, 0.82, mc2);
+    for (const gy of [-0.6, -0.45, 0.45, 0.6]) caja(0.5, 0.04, 0.02, HUECO(), cx + sx * 2.2, gy, 0.845, mc2);
+    for (const gy of [-1.22, 1.22]) { caja(0.5, 0.09, 1.5, ACERO_GALV(), cx + sx * 2.3, gy, 1.05, mc2); for (let t = 0; t < 4; t++) { const d = caja(0.16, 0.09, 0.14, ACERO_GALV(), cx + sx * 2.6, gy, 1.15 + t * 0.34, mc2); d.rotation.y = sx * 0.5; } }
     tornilloFrente(cx + sx * 2.45, 0, 3.42, mc2, 0.2);
   }
-  const bornes = BORNES_MEC[tipo] || {}; const out = {};
-  if (!esEnch && tipo !== 'minutero') for (const sy of [-1, 1]) caja(0.12, 1.3, 0.22, PM, cx, sy * 1.38, 0.64, mc2); // tabique entre bornes
+  // regletas de bornes arriba y abajo, con tabiques entre bornes
+  for (const sg of [-1, 1]) {
+    if (!Object.values(bornes).some(([, by]) => (by >= 0 ? 1 : -1) === sg)) continue;
+    const rg = new THREE.Mesh(regletaGeo(), P); rg.position.set(cx, sg * YR, 0.53); rg.castShadow = rg.receiveShadow = true; mc2.add(rg);
+    for (const xw of [-1.62, 0, 1.62]) caja(0.07, 0.86, 0.6, P, cx + xw, sg * YR, 0.33, mc2);
+  }
   for (const [t, [bx0, by]] of Object.entries(bornes)) {
     const bx = bx0 + cx; const sg = by >= 0 ? 1 : -1; const mk = marcas[t] || t;
-    const cj = new THREE.Mesh(cajeadoGeo(), P); cj.position.set(bx, by, 0.66); cj.castShadow = true; mc2.add(cj); // cajeado del borne (de 0,59 a 0,91)
-    const ys = by + sg * 0.27, yh = by - sg * 0.3; // tornillo hacia el borde, bocas hacia dentro
-    if (esEnch) { caja(1.1, 0.62, 0.03, LATON(), bx, ys, 0.565, mc2); for (const s2 of [-0.3, 0.3]) anilloAtras(0.2, 0.25, LATON(), bx + s2, yh, 0.583, mc2); } // pletina de latón del borne de la base
-    anilloAtras(0.24, 0.33, HUECO(), bx, ys, 0.585, mc2); tornillo(bx, ys, 0.83, mc2, 0.24, 'pz', true);
-    for (const s of [-0.3, 0.3]) { anilloAtras(0.15, 0.2, pbr(0xcfcdc6, { roughness: 0.6 }), bx + s, yh, 0.584, mc2); discoAtras(0.15, HUECO(), bx + s, yh, 0.586, mc2); discoAtras(0.07, LATON(), bx + s, yh, 0.6, mc2, 12); } // dos bocas (embornamiento rápido) con el latón al fondo
-    if (!esEnch) caja(0.75, 0.3, 0.6, /^(L|E\d?)$/.test(mk) ? ROJO_LIB() : P, bx, sg * 2.33, 0.8, mc2); // pestaña de liberación en el borde (roja en la fase)
-    out[t] = { grupo: 'mecanismo', pos: new THREE.Vector3(bx - 0.3, yh, 0.59) };
+    for (const s of [-0.32, 0.32]) { // dos bocas: entrada y salida (puente al mecanismo siguiente)
+      const bo = new THREE.Mesh(bocaGeo(), P); bo.position.set(bx + s, sg * YR, 0.4); bo.castShadow = true; mc2.add(bo);
+      anilloAtras(0.09, 0.16, LATON(), bx + s, sg * YR, 0.447, mc2); discoAtras(0.09, HUECO(), bx + s, sg * YR, 0.446, mc2, 14);
+    }
+    // tornillo de apriete hundido en su pozo
+    const pz = new THREE.Mesh(pozoGeo(), Object.assign(pbr(0xcfcfca, { roughness: 0.7 }).clone(), { side: THREE.DoubleSide })); pz.rotation.x = Math.PI / 2; pz.position.set(bx, sg * YT, 0.92); mc2.add(pz);
+    discoAtras(0.31, HUECO(), bx, sg * YT, 1.06, mc2, 20); tornillo(bx, sg * YT, 1.26, mc2, 0.25, 'pz', true);
+    if (esEnch) caja(0.72, 0.5, 0.05, LATON(), bx, sg * YT, 1.04, mc2); // pletina de latón del borne de la base, al fondo del pozo
+    if (!esEnch) caja(0.6, 0.3, 0.75, /^(L|E\d?)$/.test(mk) ? ROJO_LIB() : P, bx, sg * 2.27, 0.5, mc2); // pestaña de liberación (roja en la fase)
+    out[t] = { grupo: 'mecanismo', pos: new THREE.Vector3(bx - 0.32, sg * YR, 0.34), pos2: new THREE.Vector3(bx + 0.32, sg * YR, 0.34) };
   }
-  const es = new THREE.Mesh(geo('pTras', () => new THREE.PlaneGeometry(4.3, 4.3)), (() => { const kk = 'trasM|' + tipo + JSON.stringify(marcas); if (!mc.has(kk)) { const mm = new THREE.MeshBasicMaterial({ map: traseraTex(tipo, marcas, bornes), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }); mm.userData.compartido = true; mc.set(kk, mm); } return mc.get(kk); })());
-  es.position.set(cx, 0, 0.845); es.rotation.y = Math.PI; es.name = 'esquema'; mc2.add(es);
+  const es = new THREE.Mesh(geo('pTras', () => new THREE.PlaneGeometry(4.3, 4.3)), (() => { const kk = 'trasM3|' + tipo + JSON.stringify(marcas); if (!mc.has(kk)) { const mm = new THREE.MeshBasicMaterial({ map: traseraTex(tipo, marcas, bornes), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }); mm.userData.compartido = true; mc.set(kk, mm); } return mc.get(kk); })());
+  es.position.set(cx, 0, 0.785); es.rotation.y = Math.PI; es.name = 'esquema'; es.castShadow = false; mc2.add(es);
   return out;
 }
 export function mecanismo3D(tipo, o = {}) {
@@ -479,11 +498,16 @@ function interiorModulo(tipo, mods, W, polos, on) {
   const I = new THREE.Group(); const AC = MATS.acero(), CU = COBRE(), LT = LATON(); const pw = mods === 2 ? 1.4 : 0.7;
   const bornecaja = (px, y) => { const s = y > 0 ? 1 : -1; caja(pw * 0.9, 0.9, 0.9, LT, px, y + s * 0.55, 2.7, I); caja(pw * 0.7, 0.55, 0.12, HUECO(), px, y + s * 0.55, 3.62, I); // jaula (boca del cable)
     const t = new THREE.Mesh(gCyl(0.16, 1.4, 12), AC); t.position.set(px, y + s * 0.55, 3.9); t.rotation.x = Math.PI / 2; I.add(t); }; // tornillo de apriete
+  const PLATA = pbr(0xe8e8ea, { metalness: 1, roughness: 0.2 });
+  const contactos = (px, y, cerr) => { caja(pw * 0.6, 0.25, 0.3, CU, px, y, 2.4, I); cil(0.12, 0.06, PLATA, px, y, 2.7, I, 10); const mv = caja(pw * 0.6, 0.9, 0.12, CU, px, cerr ? y - 0.25 : y - 0.6, 2.75, I); mv.rotation.x = cerr ? 0 : 0.35; cil(0.11, 0.05, PLATA, px, cerr ? y : y - 0.3, 2.72, I, 10); };
   polos.forEach((px, i) => {
     bornecaja(px, 3.4); bornecaja(px, -3.4);
-    const neutroPaso = tipo !== 'iga' && tipo !== 'id' && i === 1; // PIA 1P+N: el neutro no se corta por sobrecarga
-    if (neutroPaso) { caja(0.2, 6.2, 0.12, CU, px, 0, 1.4, I); for (const y of [2.6, -2.6]) caja(0.2, 0.12, 1.3, CU, px, y + Math.sign(y) * 0.2, 1.4, I); return; }
-    if (tipo === 'id') { caja(0.18, 1.6, 0.12, CU, px, 2.3, 2.2, I); caja(0.18, 1.6, 0.12, CU, px, -2.3, 2.2, I); return; } // fase y neutro van al toroidal
+    const neutroPaso = tipo !== 'iga' && tipo !== 'id' && i === 1; // PIA 1P+N: el neutro se abre a la vez que la fase, pero no lleva disparo (ni bobina ni bimetal)
+    if (neutroPaso) { caja(0.2, 2.4, 0.12, CU, px, 1.75, 1.6, I); caja(0.2, 2.6, 0.12, CU, px, -1.6, 1.6, I); contactos(px, 0.45, on); return; }
+    if (tipo === 'id') { // cada polo: contacto fijo y móvil con su pequeña cámara, y paso por el toroidal hacia el borne de salida
+      caja(0.18, 1.2, 0.12, CU, px, 2.25, 2.2, I); contactos(px, 1.35, on); for (let k = 0; k < 5; k++) caja(pw * 0.7, 0.06, 1.1, AC, px, 1.75 + k * 0.16, 3.2, I);
+      const t = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(px, 1.0, 2.6), new THREE.Vector3(px * 0.6, 0.4, 2.6), new THREE.Vector3(px * 0.45, -0.3, 2.6), new THREE.Vector3(px * 0.6, -1.2, 2.6), new THREE.Vector3(px, -2.5, 2.4)]), 20, 0.09, 6), CU); I.add(t);
+      return; }
     // cámara de extinción: placas de acero con su soporte de fibra
     for (let k = 0; k < 9; k++) caja(pw * 0.95, 0.07, 2.0, AC, px, 0.75 + k * 0.2, 1.4, I);
     caja(pw, 1.95, 0.08, pbr(0x9a9a8a, { roughness: 0.8 }), px, 1.55, 3.45, I);
@@ -493,9 +517,7 @@ function interiorModulo(tipo, mods, W, polos, on) {
     // bimetal (térmico) y trenza de cobre hasta el contacto móvil
     caja(0.12, 1.6, 0.1, pbr(0xb9a27a, { metalness: 0.8, roughness: 0.35 }), px, -2.1, 1.7, I);
     const tr = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(px, -2.8, 1.8), new THREE.Vector3(px, -1.8, 1.1), new THREE.Vector3(px, -0.6, 1.6), new THREE.Vector3(px, 0.3, 2.3)]), 16, 0.08, 6), CU); I.add(tr);
-    // contactos: fijo (pastilla de plata) y móvil, abiertos o cerrados según la maneta
-    caja(pw * 0.6, 0.25, 0.3, CU, px, 0.45, 2.4, I); cil(0.12, 0.06, pbr(0xe8e8ea, { metalness: 1, roughness: 0.2 }), px, 0.45, 2.7, I, 10);
-    const mov = caja(pw * 0.6, 0.9, 0.12, CU, px, on ? 0.2 : -0.15, 2.75, I); mov.rotation.x = on ? 0 : 0.35;
+    contactos(px, 0.45, on); // contactos: fijo (pastilla de plata) y móvil, abiertos o cerrados según la maneta
     // mecanismo de la maneta (placas de cobre troqueladas con su eje)
     caja(pw * 0.8, 1.0, 0.12, CU, px, 0.3, 5.2, I); const e = new THREE.Mesh(gCyl(0.1, pw, 10), AC); e.rotation.z = Math.PI / 2; e.position.set(px, 0.3, 5.5); I.add(e);
   });
@@ -503,8 +525,17 @@ function interiorModulo(tipo, mods, W, polos, on) {
     const tor = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.32, 12, 32), pbr(0x3b3f44, { roughness: 0.6 })); tor.position.set(0, -0.3, 2.6); I.add(tor);
     for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2; const w = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.03, 4, 10), CU); w.position.set(Math.cos(a) * 1.0, -0.3 + Math.sin(a) * 1.0, 2.6); w.rotation.set(0, Math.PI / 2, a); I.add(w); }
     for (const px of polos) { const c = new THREE.Mesh(gCyl(0.1, 2.0, 8), CU); c.rotation.x = Math.PI / 2; c.position.set(px * 0.45, -0.3, 2.6); I.add(c); } // fase y neutro atraviesan el toroidal
-    caja(1.2, 0.9, 1.0, pbr(0x2c6fd6, { roughness: 0.45 }), 0, 1.9, 4.2, I); caja(0.9, 0.12, 0.6, AC, 0, 1.4, 4.4, I); // relé de disparo
-    caja(0.6, 0.18, 0.18, pbr(0x6e4c2a, { roughness: 0.5 }), W / 2 - 0.5, 1.0, 5.0, I); // resistencia del botón T
+    // relé de disparo (bobina sobre carrete azul, culata de acero y empujador que suelta el mecanismo)
+    { const rx = -0.9, ry = 0.9, rz = 4.3; caja(1.0, 1.1, 0.9, AC, rx, ry, rz - 0.45, I); const bob = new THREE.Mesh(gCyl(0.36, 0.8, 18), pbr(0x2c6fd6, { roughness: 0.45 })); bob.position.set(rx, ry, rz + 0.5); bob.rotation.x = Math.PI / 2; I.add(bob);
+      for (let k = 0; k < 6; k++) { const sp = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.035, 5, 18), CU); sp.position.set(rx, ry, rz + 0.2 + k * 0.12); I.add(sp); }
+      const em = new THREE.Mesh(gCyl(0.08, 1.0, 8), AC); em.position.set(rx, ry + 0.9, rz + 0.5); I.add(em);
+      // hilo del bobinado secundario del toroidal al relé
+      const h = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-0.7, -0.1, 2.9), new THREE.Vector3(-1.2, 0.2, 3.4), new THREE.Vector3(-1.1, 0.6, 3.9), new THREE.Vector3(rx, ry - 0.3, rz)]), 16, 0.035, 5), pbr(0xb0482a, { roughness: 0.5 })); I.add(h); }
+    // circuito de prueba: resistencia (de la salida de fase a la entrada de neutro, sin pasar por el toroidal) y lámina del botón T
+    { const rx = W / 2 - 0.55; const res = new THREE.Mesh(gCyl(0.12, 0.6, 10), pbr(0x6e4c2a, { roughness: 0.5 })); res.rotation.z = Math.PI / 2; res.position.set(rx - 0.2, 0.0, 4.6); I.add(res);
+      const ln = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(rx + 0.15, 0, 4.6), new THREE.Vector3(rx + 0.2, 0.4, 5.3), new THREE.Vector3(rx, 0.55, 5.9)]), 10, 0.03, 5), AC); I.add(ln);
+      const ln2 = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(rx - 0.55, 0, 4.6), new THREE.Vector3(polos[0] * 0.9, -1.6, 3.6), new THREE.Vector3(polos[0], -2.4, 2.6)]), 12, 0.03, 5), CU); I.add(ln2);
+      caja(0.5, 0.08, 0.5, AC, rx, 0.55, 5.85, I); } // lámina de contacto bajo el botón
   }
   const clip = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.2, 8), AC); clip.position.set(-W / 2 + 0.35, -3.9, 0.6); I.add(clip); // muelle del clip DIN
   return I;
