@@ -1509,3 +1509,23 @@ misma clase puede estar en EEE pero no en Proyecto).
 - Archivos: src/act/examen.js (nuevo), act/juego.js (instala el modo), act/registro.js (examen: true en cables),
   main.js (ruta -examen y botones), asig.js (tarjeta), portal/main.js y portal/aula-clase.js (API del candado), css/portal.css.
 - E2E nuevo act_examen_e2e.mjs. Limitación: si el alumno recarga a mitad del examen, empieza de nuevo (sin ver respuestas).
+
+## v5-20261130h (t221u) · EEE: ejercicios de clase de los temas 1, 2 y 3 y actividades 3D en Laboratorio
+- Ejercicios de clase (para «Importar JSON» en Ejercicios en clase; se importan en borrador al tema de la SA1):
+  materiales/eee/sa1/EEE_ejercicios_clase_T1_T2_T3_importar.json (copia de pruebas en src/lms/semilla/eee_t3_ejercicios_clase.json;
+  se generan con generar_ejercicios_eee.py). 6 elementos con seccion «clase»:
+  · Tema 3 · La ley de Ohm en dibujos (explicación, 11 diapositivas: circuito, magnitudes, triángulo, 3 ejemplos resueltos,
+    brillo según R, gráfica V–I, polímetro, laboratorio #eee/circuitos; preguntas de control).
+  · Tema 3 · Ejercicios de la ley de Ohm con dibujos (17: numéricas con dibujo, datos distintos por alumno, gráfica V–I,
+    tabla V-I-R, selector del polímetro con zonas, amperímetro/voltímetro).
+  · Tema 3 · Serie y paralelo con dibujos (10). · Tema 3 · Preguntas imprescindibles (12, incluye P = V × I).
+  · Tema 1 · Test de herramientas y Tema 2 · Test de cables (10 + 10), para preparar las actividades 3D.
+  Todas: interactiva sin límite de intentos y con solución; «Aciertos» → cuaderno.
+- Dibujos propios del tema 3 (SVG) en img/eee/t3/ (generar_t3_svg.mjs).
+- Actividades 3D (maletín, cables con su examen) pasan de Ejercicios en clase a Laboratorio. Solo presentación y lectura:
+  seccionDe() lleva a «laboratorio» las tareas «actividad» con enlace #asig/…/actividades/… (también -examen) si el
+  profesor no les puso sección; enlace antiguo #asig/<a>/actividades → Laboratorio. Nada se reescribe en Firestore;
+  ids, enlaces, entregas, notas y candado del examen igual. En Ejercicios en clase queda un aviso con enlace.
+- Laboratorio de EEE: «Repaso del libro · Temas 1 y 2» (src/act/repaso-libro.js), fichas plegables redactadas de nuevo
+  (familias, puntas, brocas, seguridad y EPI; conductores, colores, secciones C1–C5, designación de cables, pelado y tubo).
+- Pruebas: eee_t3_test.mjs (unitaria), eee_t3_e2e.mjs (motor real + Laboratorio con secciones simuladas).

@@ -128,3 +128,25 @@ body.scr-panelprof #panelprof { display: flex; }
 .ax-aviso { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: #fef3c7; color: #7c2d12; }
 .ax-aviso.ok { background: #dcfce7; color: #14532d; }
 .ax-aviso.ko { background: #fee2e2; color: #7f1d1d; }
+
+/* 30/11/2026 · EEE Laboratorio: repaso del libro (temas 1 y 2) en fichas plegables */
+.as-mov { margin: 14px 0 0; display: flex; align-items: center; gap: 6px; }
+.as-mov .ic { width: 16px; height: 16px; color: #506C88; }
+.rl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 10px; }
+.rl-tema { background: rgba(255, 255, 255, .72); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); border: 1px solid rgba(80, 108, 136, .18); border-radius: 18px; padding: 16px; box-shadow: 0 6px 24px rgba(30, 40, 60, .07); display: flex; flex-direction: column; gap: 8px; }
+.rl-h { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.rl-h small { color: #506C88; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; font-size: 12px; }
+.rl-h h3 { margin: 0; font-size: 18px; }
+.rl-ic { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: rgba(222, 7, 20, .1); color: #DE0714; flex: none; }
+.rl-ic .ic { width: 22px; height: 22px; }
+.rl-ficha { border-radius: 12px; background: rgba(80, 108, 136, .07); }
+.rl-ficha summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-weight: 600; min-height: 44px; }
+.rl-ficha summary::-webkit-details-marker { display: none; }
+.rl-ficha summary .ic { width: 18px; height: 18px; color: #506C88; flex: none; }
+.rl-ficha summary .rl-flecha { margin-left: auto; transition: transform .2s; }
+.rl-ficha[open] summary .rl-flecha { transform: rotate(180deg); }
+.rl-ficha ul { margin: 0; padding: 0 14px 12px 32px; line-height: 1.5; }
+.rl-ficha li + li { margin-top: 4px; }
+.rl-go { align-self: flex-start; margin-top: 4px; }
+[data-theme="dark"] .rl-tema { background: rgba(30, 34, 42, .72); border-color: rgba(255, 255, 255, .08); }
+[data-theme="dark"] .rl-ficha { background: rgba(255, 255, 255, .05); }

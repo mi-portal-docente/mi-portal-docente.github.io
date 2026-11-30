@@ -679,3 +679,10 @@ examen de repaso `img/eee/test/eee_rep_*.svg`). Es un **borrador**: impórtalo s
 
 En Circuitos 3D (`#eee/circuitos/colores`, tarjeta «Código de colores» en «Por tu cuenta») hay una práctica al azar,
 sin nota, que no guarda nada.
+
+## Ejercicios de clase de EEE ya preparados (30/11/2026)
+
+`materiales/eee/sa1/EEE_ejercicios_clase_T1_T2_T3_importar.json`: 6 elementos para «Ejercicios en clase» del tema
+«SA 1- B1 (Tema 1,2,3,4)…»: explicación de la ley de Ohm con dibujos y ejemplos resueltos, ejercicios de Ohm, serie y
+paralelo, preguntas imprescindibles del tema 3 y los test de los temas 1 (herramientas) y 2 (cables). Los dibujos están
+en `img/eee/t3/`. Se importa con «Importar JSON» y queda en borrador.

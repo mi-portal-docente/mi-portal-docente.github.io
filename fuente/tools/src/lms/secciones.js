@@ -43,9 +43,15 @@ export function seccionDe(it) {
   // «examen» es el cuestionario autocorregido (Test); con PDF o en modo examen sin elementos externos es
   // una prueba escrita (Exámenes).
   if (it.tipo === 'examen') return tienePdf(it) || it.sinExternos ? 'examenes' : 'test';
+  // 30/11/2026 · las actividades 3D (tarea o examen de «#asig/…/actividades/…») van a Laboratorio. Solo al leer:
+  // no se reescribe nada y, si el profesor le puso otra sección, manda la suya (arriba).
+  if (it.tipo === 'actividad' && esActividad3D(it)) return 'laboratorio';
   return TIPO_A_SECCION[it.tipo] || 'tareas';
 }
 export { esPdf };
+// ¿Es la tarea (o el examen) de una actividad 3D del portal? Enlace interno «#asig/<asig>/actividades/<id>».
+export const RE_ACTIVIDAD_3D = /(^|#)asig\/[\w-]+\/actividades\/[\w-]+/;
+export const esActividad3D = (it) => (it?.enlaces || []).some((e) => RE_ACTIVIDAD_3D.test(String(e?.u || '')));
 
 // ¿Tiene esta asignatura las secciones activadas?
 export function seccionesActivas(conf, asig) {
@@ -101,7 +107,7 @@ export function fusionarSecciones(previas, nuevas) {
 }
 
 // Pestañas antiguas de la asignatura → sección nueva (los enlaces de antes siguen funcionando).
-export const VISTA_ANTIGUA = { tablon: 'avisos', trabajo: 'teoria', organizacion: 'gestion', actividades: 'clase', laboratorio: 'laboratorio' };
+export const VISTA_ANTIGUA = { tablon: 'avisos', trabajo: 'teoria', organizacion: 'gestion', actividades: 'laboratorio', laboratorio: 'laboratorio' };
 export function vistaNueva(vista, { prof = false, visibles = SECCIONES } = {}) {
   if (vista === 'gestion') return prof ? 'gestion' : (visibles[0]?.id || 'avisos');
   if (IDS_SECCION.includes(vista) && visibles.some((s) => s.id === vista)) return vista;
