@@ -52,6 +52,7 @@ export function destornillador({ punta: tp = 'PZ1', largo = 10 } = {}) {
   G.add(punta(tp));
   cilZ(rv, 1.2, MATS.acero(), G, 0, 0, 1.4); // vástago visible
   cilZ(rv * 1.02, 0.5, pbr(0x26292d, { metalness: 0.8, roughness: 0.45 }), G, 0, 0, 0.95); // punta pavonada (negra) como en las VDE
+  if (P.tipo === 'PZ') for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + (i * Math.PI) / 2; const o = caja(0.03, 0.04, 0.32, pbr(0xd9dde1, { metalness: 1, roughness: 0.2 }), G, Math.cos(a) * rv * 1.02, Math.sin(a) * rv * 1.02, 1.0); o.rotation.z = a; } // las 4 rayas grabadas que distinguen un Pozidriv de un Phillips
   for (let k = 0; k < 3; k++) cilZ(rv + 0.17, 0.04, pbr(0xf5c400, { roughness: 0.6 }), G, 0, 0, 4 + k * 0.12); // anillo amarillo de la vaina aislante
   const aisl = torno([[rv + 0.08, 2.0], [rv + 0.16, 2.6], [rv + 0.16, largo + 1.2], [rv + 0.28, largo + 1.6]], { seg: 16 }); malla(aisl, ROJO(), G);
   const L0 = largo + 1.4; // mango

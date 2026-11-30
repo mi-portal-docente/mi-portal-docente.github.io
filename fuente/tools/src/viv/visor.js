@@ -42,7 +42,7 @@ export class Visor {
     this.el.querySelector('#vvVisI').innerHTML = o.info || '';
     this.el.querySelectorAll('[data-vis=girar],[data-vis=despiece]').forEach((b) => { b.hidden = !o.objeto.userData.partes || Object.keys(o.objeto.userData.partes).length < 2; });
     this.raiz.clear(); this.raiz.add(o.objeto); this.raiz.add(this.cab); this.raiz.rotation.set(0, o.detras ? Math.PI : 0, 0); this.giro = o.detras ? Math.PI : 0; this.textoGirar(); this.exp = 0; this.expObj = 0;
-    const bb = new THREE.Box3().setFromObject(o.foco || o.objeto); const c = bb.getCenter(new THREE.Vector3()); const r = bb.getSize(new THREE.Vector3()).length() * (o.foco ? 1.6 : 1);
+    this.raiz.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(o.foco || o.objeto); const c = bb.getCenter(new THREE.Vector3()); const r = bb.getSize(new THREE.Vector3()).length() * (o.foco ? 1.6 : 1);
     this.centro = c; this.ctl.target.copy(c); const k = o.encuadre || 1; this.cam.position.set(c.x + r * 0.35 * k, c.y + r * 0.2 * k, c.z + r * 1.25 * k); this.ctl.update();
     this.ponerCables(); this.resize();
     this.r.setAnimationLoop(() => this.frame());

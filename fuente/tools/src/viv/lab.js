@@ -805,7 +805,7 @@ export class ViviendaLab {
     } else if (T.modulo) {
       o = modulo3D(esMT(p) ? 'mt' : p.type, { In: amperios(p), curva: curvaDe(p), circ: circuitoDe(p) || '', on: p.on !== false, interior: true });
       const xs = p.type === 'iga' || p.type === 'id' ? [-0.9, 0.9] : [-0.45, 0.45];
-      etiquetas = [{ txt: 'Entrada fase (1)', pos: new THREE.Vector3(xs[0], 3.4, 4.8), cls: 'f' }, { txt: 'Entrada N', pos: new THREE.Vector3(xs[1], 3.4, 4.8), cls: 'n' }, { txt: 'Salida fase (2)', pos: new THREE.Vector3(xs[0], -3.4, 4.8), cls: 'f' }, { txt: 'Salida N', pos: new THREE.Vector3(xs[1], -3.4, 4.8), cls: 'n' }];
+      const ex = xs[1] + (p.type === 'iga' || p.type === 'id' ? 1.6 : 2.0); etiquetas = [{ txt: 'Entrada fase (1)', pos: new THREE.Vector3(-ex, 4.4, 4.6), cls: 'f' }, { txt: 'Entrada N', pos: new THREE.Vector3(ex, 5.3, 4.6), cls: 'n' }, { txt: 'Salida fase (2)', pos: new THREE.Vector3(-ex, -4.4, 4.6), cls: 'f' }, { txt: 'Salida N', pos: new THREE.Vector3(ex, -5.3, 4.6), cls: 'n' }];
       info = `<b>${esc(p.nombre)}</b> · ${(T.mods || 1) * 18} mm de ancho (${T.mods || 1} módulo${(T.mods || 1) > 1 ? 's' : ''}) y 81 mm de alto, sobre carril DIN de 35 mm. Bornes de caja con tornillo: pela ${BORNES.aparamenta.pel.join('–')} mm y aprieta con PZ2 a ${BORNES.aparamenta.par}. ${esc(REFERENCIAS[p.type === 'id' ? 'id' : p.type === 'iga' ? 'iga' : 'mt'] || '')}`;
     } else if (p.type === 'bombilla') {
       o = bombilla3D(0); const B = o.userData.bornes; etiquetas = Object.entries(B).map(([t, b]) => ({ txt: t === 'L' ? 'L · fase (retorno del interruptor)' : 'N · neutro', grupo: b.grupo, pos: b.pos, cls: t === 'N' ? 'n' : 'f' }));
@@ -817,7 +817,7 @@ export class ViviendaLab {
       cables = cab3(B);
       info = `<b>${esc(T.nombre)}</b> · mecanismo de 45×45 mm en caja de superficie, marco de 81 mm y 60 mm entre tornillos. Por detrás ${marcasReales() ? 'lleva serigrafiado su esquema y ' : ''}cada borne está marcado (${Object.keys(B).map((t) => MARCA(p.type, t)).join(', ')}): mete el cable pelado ${BORNES.mecanismo.pel.join('–')} mm en su hueco y aprieta con PZ1 o plana de 3,5 mm.${p.type === 'enchufe' ? ' Mirando el enchufe de frente, la fase suele ir a la izquierda y el neutro a la derecha; la tierra va a las patillas metálicas.' : p.type === 'conmutador' ? ' El borne común (L o flecha) recibe la fase; los viajeros 1 y 2 van al otro conmutador.' : ''} ${esc(REFERENCIAS[p.type] || '')}`;
     }
-    return this.visor.abrir({ titulo: p.nombre, objeto: o, etiquetas, cables, info, detras });
+    return this.visor.abrir({ titulo: p.nombre, objeto: o, etiquetas, cables, info, detras, encuadre: T.modulo ? 1.3 : undefined });
   }
 
   // Cuadro de cerca: aparamenta en el carril con sus bornes de entrada (arriba) y salida (abajo), barra de tierra y bornero
