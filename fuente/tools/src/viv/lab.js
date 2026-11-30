@@ -16,6 +16,10 @@ import { Visor } from './visor.js';
 import { entorno, calidad } from '../kit3d/base.js';
 import { aislTex, conductor } from '../kit3d/cables.js';
 import { ic } from '../ui/iconos.js';
+// Bocas por borne, como en las piezas reales: mecanismos (interruptor, conmutador, cruzamiento, pulsador, base schuko) 2 por borne
+// (entrada y salida para puentear al siguiente); portalámparas 2 (en la práctica 1 cable, admite el puente de otro punto);
+// aparamenta modular 1 borne de caja por polo arriba y abajo, que admite 2 cables de la misma sección. Fichas, bornero y barra, los suyos.
+const BOCAS = (p) => (esMecanismo(p) || p.type === 'bombilla' ? 2 : Infinity); // la aparamenta no se limita aún: el simulador no tiene peine para alimentar varios PIAs
 const Q_ = calidad();
 import { Taller } from './taller.js';
 import { Montaje } from './montaje.js';
@@ -304,6 +308,11 @@ export class ViviendaLab {
         const s = new THREE.Mesh(this.geoBorne(), M(col, { metalness: 0.7, roughness: 0.3, emissive: ini || hov || mb ? col : 0x000000, emissiveIntensity: 0.35 }));
         s.userData.compartida = true; const z = zBorne(m, ref); s.position.set(pb.x, pb.y, z); G.add(s);
         const cz = new THREE.Mesh(this.geoCruz(), M(0x3a2e12, { roughness: 0.8 })); s.add(cz);
+        if (esMecanismo(p) || p.type === 'bombilla') { // las bocas reales del borne (2 en los mecanismos: entrada y salida/puente); la ocupada se ve con el cobre dentro
+          const nOc = m.cables.filter((w) => (w.a.p === p.id && w.a.t === b.t) || (w.b.p === p.id && w.b.t === b.t)).length; const nb = BOCAS(p);
+          if (!this._gBoca) { this._gBoca = new THREE.CircleGeometry(0.3, 18); this._gBoca.userData.compartida = true; }
+          for (let i = 0; i < nb; i++) { const h = new THREE.Mesh(this._gBoca, M(i < nOc ? 0xc8743c : 0x101214, { roughness: 0.6, metalness: i < nOc ? 0.6 : 0 })); h.position.set(pb.x + (nb > 1 ? (i - 0.5) * 0.8 : 0), pb.y + (b.dy < 0 ? 0.75 : -0.75), z + 0.02); G.add(h); }
+        }
         if (p.type !== 'caja' && p.type !== 'cuadro' && !T.modulo) { const mk = MARCA(p.type, b.t); rotulo(mk, 1.3, 0.9, pb.x, pb.y + (b.dy < 0 ? -1.15 : 1.05), Math.max(0.05, z - 0.3), G, { color: COL_MARCA(b.t === 'PE' ? 'PE' : mk), bg: '#fff8e6', w: 96, h: 64, font: 'bold 50px system-ui, sans-serif' }); }
       }
     }
@@ -566,6 +575,8 @@ export class ViviendaLab {
   }
   nuevoCable(a, b) {
     const m = this.m;
+    for (const r of [a, b]) { const p = partePorId(m, r.p); const max = p ? BOCAS(p) : Infinity; const n = m.cables.filter((c) => (c.a.p === r.p && c.a.t === r.t) || (c.b.p === r.p && c.b.t === r.t)).length;
+      if (n >= max) return this.toast(`Ese borne (${MARCA(p.type, r.t)} de ${p.nombre}) solo tiene ${max} boca${max > 1 ? 's' : ''} y ya están ocupadas: saca el puente desde otro borne o usa una ficha en la caja de empalme.`, 5000); }
     if (m.cables.some((c) => (c.a.p === a.p && c.a.t === a.t && c.b.p === b.p && c.b.t === b.t) || (c.a.p === b.p && c.a.t === b.t && c.b.p === a.p && c.b.t === a.t))) return this.toast('Ese cable ya existe.');
     this.guardarUndo();
     const c = { id: 'w' + (Math.max(0, ...m.cables.map((x) => +x.id.slice(1) || 0)) + 1), a: { ...a }, b: { ...b }, color: this.color, sec: this.sec };
@@ -812,7 +823,7 @@ export class ViviendaLab {
       cables = cab3(B); info = '<b>Portalámparas E27</b>: el contacto central lleva la fase (el retorno del interruptor) y la rosca, el neutro. Pela 8–12 mm y aprieta con PH1 o plana de 3,5 mm.';
     } else {
       o = mecanismo3D(p.type, { on: p.on, pos: p.pos }); const B = o.userData.bornes; detras = true; o.userData.alDespiece = () => this.notarVisor?.('abrir_' + (p.type === 'enchufe2' ? 'enchufe' : p.type));
-      etiquetas = Object.entries(B).map(([t, b]) => { const cs = cabl(t); const mk = MARCA(p.type, t); const av = avisoPunta(t); return { txt: `${mk}${cs.length ? ' · ' + cs.map(desc).join(', ') : ' · libre'}${av ? ' · ⚠ ' + TXT_PUNTA[av] : ''}`, grupo: b.grupo, pos: marcasReales() && p.type === 'cruzamiento' ? b.pos.clone().setY(b.pos.y + (b.pos.y >= 0 ? 0.8 : -0.8)) : b.pos, cls: (t === 'PE' ? 't' : t === 'N' ? 'n' : 'f') + (av ? ' aviso' : ''), cara: 'detras' }; }); // en el cruzamiento, las etiquetas por fuera para no tapar el esquema
+      etiquetas = Object.entries(B).map(([t, b]) => { const cs = cabl(t); const mk = MARCA(p.type, t); const av = avisoPunta(t); return { txt: `${mk}${cs.length ? ' · ' + (cs.length > 1 ? cs.map((c, i) => (i === 0 ? 'entra ' : i === 1 ? 'sale ' : '') + desc(c)).join(' · ') : desc(cs[0]) + ' · 2.ª boca libre') : ' · 2 bocas libres'}${av ? ' · ⚠ ' + TXT_PUNTA[av] : ''}`, grupo: b.grupo, pos: marcasReales() && p.type === 'cruzamiento' ? b.pos.clone().setY(b.pos.y + (b.pos.y >= 0 ? 0.8 : -0.8)) : b.pos, cls: (t === 'PE' ? 't' : t === 'N' ? 'n' : 'f') + (av ? ' aviso' : ''), cara: 'detras' }; }); // en el cruzamiento, las etiquetas por fuera para no tapar el esquema
       if (o.userData.agujeros) for (const [t, v] of Object.entries(o.userData.agujeros)) etiquetas.push({ txt: t === 'L' ? 'Fase (L)' : t === 'N' ? 'Neutro (N)' : 'Tierra ⏚', grupo: 'tecla', pos: v, cls: t === 'PE' ? 't' : t === 'N' ? 'n' : 'f' });
       cables = cab3(B);
       info = `<b>${esc(T.nombre)}</b> · mecanismo de 45×45 mm en caja de superficie, marco de 81 mm y 60 mm entre tornillos. Por detrás ${marcasReales() ? 'lleva serigrafiado su esquema y ' : ''}cada borne está marcado (${Object.keys(B).map((t) => MARCA(p.type, t)).join(', ')}): mete el cable pelado ${BORNES.mecanismo.pel.join('–')} mm en su hueco y aprieta con PZ1 o plana de 3,5 mm. Cada borne tiene dos bocas: por una entra el cable y por la otra puede salir otro hacia el mecanismo siguiente (puente), sin empalmes.${p.type === 'enchufe' ? ' La base schuko no tiene polaridad y el REBT no fija el lado de la fase: pon la fase siempre en el mismo lado en toda la vivienda. La tierra va a las patillas metálicas y, por su segunda boca, a la base siguiente.' : p.type === 'conmutador' ? ' El borne común (L o flecha) recibe la fase; los viajeros 1 y 2 van al otro conmutador.' : ''} ${esc(REFERENCIAS[p.type] || '')}`;

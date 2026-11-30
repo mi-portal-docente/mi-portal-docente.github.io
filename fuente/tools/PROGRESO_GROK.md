@@ -1468,3 +1468,12 @@ misma clase puede estar en EEE pero no en Proyecto).
   de acero estampado con ranuras anchas en arco, recortes finos y agujeros. El 2.º cable de un borne entra por la 2.ª boca.
 - Visor: sombras suaves (luz de estudio del kit con sombra), entorno RoomEnvironment y ACES. Capturas «r34» al estilo de
   la foto (3/4 trasero, fondo blanco) en shot_mec_cerca.mjs.
+
+## v5-20261130d (t214u/t215u) · bocas por borne, entrada y salida
+- Tabla de bocas por borne en /workspace/referencias-cuadro/REVISION_TEORIA.md (fuera del repo).
+- Tablero de montaje: cada borne de mecanismo y portalámparas dibuja sus 2 bocas (cobre si están ocupadas), igual que el visor.
+- Un borne con 2 bocas no admite un 3.er cable: aviso con la solución (puente desde otro borne o ficha en la caja).
+  Solo se comprueba al crear el cable: los montajes guardados abren y puntúan igual.
+- Visor: el 2.º cable entra por la 2.ª boca; la etiqueta dice «entra … · sale …» o «2.ª boca libre».
+- E2E nuevo viv_cadena_e2e.mjs: dos schuko en cadena (L, N, ⏚), puentes en interruptor y conmutador, 3.er cable rechazado.
+- Pendiente: límite en los bornes de caja de IGA/ID/PIA (falta un peine); portalámparas con 1 borne por polo.
