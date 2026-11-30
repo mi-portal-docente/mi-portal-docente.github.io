@@ -7,6 +7,7 @@ import { asignatura } from './lms/biblioteca.js';
 import { programaHTML } from './lms/vistas-biblio.js';
 import { actividadesDe, enlaceActividad, enlaceExamen } from './act/registro.js';
 import { ic } from './ui/iconos.js';
+import { repasoLibroHTML } from './act/repaso-libro.js';
 import { sinTokens } from './circ/guiadas.js';
 
 const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -67,17 +68,18 @@ export function asigHTML(id, tab, { cabecera, chip, enCurso = true }) {
 function panelEstatico(id, tab) {
   const a = asignatura(id);
   if (conSecciones(id)) {
-    // Secciones: el contenido lo pinta el aula (#asTrabajo). Ejercicios en clase añade las actividades 3D,
-    // Laboratorio los laboratorios y Gestión la programación de la asignatura.
-    const extra = tab === 'clase' && actividadesDe(id).length ? `<section class="as-sec"><h2 class="as-h2">${ic('puzzle')} Actividades 3D</h2>${actividadesHTML(id)}</section>`
-      : tab === 'laboratorio' ? `<section class="as-sec"><h2 class="as-h2">${ic('flask-conical')} Laboratorios 3D</h2>${laboratorioHTML(id)}</section>`
+    // Secciones: el contenido lo pinta el aula (#asTrabajo). Laboratorio añade los laboratorios, las actividades 3D
+    // (desde el 30/11/2026; antes iban en Ejercicios en clase) y el repaso del libro; Gestión, la programación.
+    const rep = repasoLibroHTML(id);
+    const extra = tab === 'clase' && actividadesDe(id).length ? `<p class="as-mov muted small">${ic('flask-conical')} Las actividades 3D (maletín, cables…) están ahora en <a href="#asig/${esc(id)}/laboratorio">Laboratorio</a>.</p>`
+      : tab === 'laboratorio' ? `<section class="as-sec"><h2 class="as-h2">${ic('flask-conical')} Laboratorios 3D</h2>${laboratorioHTML(id)}</section>${actividadesDe(id).length ? `<section class="as-sec" id="asAct3d"><h2 class="as-h2">${ic('puzzle')} Actividades 3D</h2>${actividadesHTML(id)}</section>` : ''}${rep ? `<section class="as-sec" id="asRepaso"><h2 class="as-h2">${ic('book-open-check')} Repaso del libro · Temas 1 y 2</h2>${rep}</section>` : ''}`
       : tab === 'gestion' && portal()?.esProfesor ? `<section class="as-sec"><h2 class="as-h2">${ic('folder-open')} Programación de la asignatura</h2><p class="muted small">${esc(a.desc)} Estructura de la biblioteca${a.semilla?.cursoEscolar ? ' (' + esc(a.semilla.cursoEscolar) + ')' : ''}: sirve de plan del curso y se importa al aula.</p>${programaHTML(a, { completo: true, abierto: false })}</section>` : '';
     return `<div class="as-wrap"><div id="asTrabajo" class="cl"></div>${extra}</div>`;
   }
   if (tab === 'programa') return `<div class="as-wrap"><p class="muted">${esc(a.desc)}</p>${programaHTML(a, { completo: false, abierto: true })}</div>`;
   if (tab === 'trabajo' && portal()?.esProfesor && portal()?.aula?.activa?.()) return `<div class="as-wrap"><div id="asTrabajo" class="cl"></div><section class="as-sec"><h2 class="as-h2">🗂 Programación de la asignatura</h2><p class="muted small">${esc(a.desc)} Estructura de la biblioteca (tal y como estaba en Classroom${a.semilla?.cursoEscolar ? ', ' + esc(a.semilla.cursoEscolar) : ''}): sirve de plan del curso y se importa al Trabajo de clase.</p>${programaHTML(a, { completo: true, abierto: false })}</section></div>`;
   if (tab === 'trabajo' || tab === 'tablon') return `<div class="as-wrap"><div id="asTrabajo" class="cl"></div></div>`;
-  if (tab === 'laboratorio') return `<div class="as-wrap">${laboratorioHTML(id)}</div>`;
+  if (tab === 'laboratorio') { const rep = repasoLibroHTML(id); return `<div class="as-wrap">${laboratorioHTML(id)}${rep ? `<section class="as-sec" id="asRepaso"><h2 class="as-h2">${ic('book-open-check')} Repaso del libro · Temas 1 y 2</h2>${rep}</section>` : ''}</div>`; }
   if (tab === 'actividades') return `<div class="as-wrap">${actividadesHTML(id)}</div>`;
   return '';
 }

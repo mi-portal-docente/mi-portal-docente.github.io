@@ -50,7 +50,7 @@ test('validar y limpiar la lista de secciones (importador)', () => {
 test('enlaces antiguos → sección nueva', () => {
   const V = seccionesDe(null, 'eee');
   assert.equal(vistaNueva('tablon', { visibles: V }), 'avisos');
-  assert.equal(vistaNueva('actividades', { visibles: V }), 'clase');
+  assert.equal(vistaNueva('actividades', { visibles: V }), 'laboratorio'); // 30/11/2026: las actividades 3D están en Laboratorio
   assert.equal(vistaNueva('laboratorio', { visibles: V }), 'laboratorio');
   assert.equal(vistaNueva('trabajo', { visibles: V }), 'teoria');
   assert.equal(vistaNueva('trabajo', { prof: true, visibles: V }), 'gestion');

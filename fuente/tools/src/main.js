@@ -417,11 +417,11 @@ function abrirActividad(asig, id) {
   const examen = !!(dx && dx.examen); if (examen) id = exId;
   const def = actividad(asig, id);
   if (!def) { history.replaceState(null, '', `#asig/${asig}/actividades`); return route(); }
-  showScreen('act'); mostrarBarraAsig(asig, 'actividades');
+  showScreen('act'); mostrarBarraAsig(asig, conSecciones(asig) ? 'laboratorio' : 'actividades');
   if (act) act.destruir();
   const a = asignatura(asig); const P = portal(); const url = examen ? enlaceExamen(def) : enlaceActividad(def);
-  const cab = `<nav class="crumbs static" aria-label="Estás en"><div><a href="#inicio">Inicio</a> › <a href="#asignaturas">Asignaturas</a> › <a href="#asig/${asig}">${esc(a.corto)}</a> › <a href="#asig/${asig}/actividades">Actividades de clase</a> › <span aria-current="page">${examen ? 'Examen: ' : ''}${esc(def.titulo)}</span></div><div class="prof">${chip()}</div></nav>`;
-  act = new Actividad3D($('#act'), def, { cabecera: cab, volver: `#asig/${asig}/actividades`, esProfesor: !!P?.esProfesor, examen, tarea: enlaceActividad(def),
+  const cab = `<nav class="crumbs static" aria-label="Estás en"><div><a href="#inicio">Inicio</a> › <a href="#asignaturas">Asignaturas</a> › <a href="#asig/${asig}">${esc(a.corto)}</a> › <a href="#asig/${asig}/${conSecciones(asig) ? 'laboratorio' : 'actividades'}">${conSecciones(asig) ? 'Laboratorio' : 'Actividades de clase'}</a> › <span aria-current="page">${examen ? 'Examen: ' : ''}${esc(def.titulo)}</span></div><div class="prof">${chip()}</div></nav>`;
+  act = new Actividad3D($('#act'), def, { cabecera: cab, volver: `#asig/${asig}/${conSecciones(asig) ? 'laboratorio' : 'actividades'}`, esProfesor: !!P?.esProfesor, examen, tarea: enlaceActividad(def),
     asignacion: () => P?.aula?.asignacionActividad?.(url) || null,
     entregar: (itemId, texto) => P.aula.entregarActividad(itemId, texto) });
   window.__act = act;
@@ -713,7 +713,7 @@ else {
     if (curScreen === 'biblio') refrescarBiblioteca($('#biblio'), cursoProf());
     if (curScreen === 'cover') $('#cover').innerHTML = coverHTML();
     // estado de las actividades asignadas (entregada, nota…)
-    if (curScreen === 'asig' && (asigActual?.tab === 'actividades' || asigActual?.tab === 'clase')) pintarAsig(asigActual);
+    if (curScreen === 'asig' && (asigActual?.tab === 'actividades' || asigActual?.tab === 'clase' || asigActual?.tab === 'laboratorio')) pintarAsig(asigActual);
     // v5 · contadores de las secciones; si la sección abierta deja de existir (oculta / desactivada), se recoloca
     if (curScreen === 'asig' && asigActual) {
       const firma = pestañas(asigActual.id).map((x) => x[0] + ':' + x[2]).join('|');
