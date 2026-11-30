@@ -300,3 +300,13 @@ a.vv-prc:hover { transform: translateY(-2px); box-shadow: var(--sh2, var(--sh1))
 .vv-salto svg { width: 16px; height: 16px; vertical-align: -3px; color: #d97706; }
 .vv-pasos > li.pend .cx-sh b { color: #8a8a8e; }
 .vv-salto ul { margin: 4px 0 0 18px; padding: 0; }
+/* 30/11/2026 · pieza en 3D al pulsarla: menú corto del visor y «Más opciones» plegado en el panel */
+.vv-vis-bt { gap: 6px; } .vv-vis-bt button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 12px; border-radius: 999px; }
+.vv-vis-bt button .ic { width: 16px; height: 16px; }
+.vv-vis-bt .vv-vis-x { background: #DE0714 !important; color: #fff !important; }
+.vv-vis-top { backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4); background: rgba(255, 255, 255, .78); }
+.vv-pz-ver { display: flex; align-items: center; gap: 6px; color: #506C88; } .vv-pz-ver .ic { width: 15px; height: 15px; flex: none; }
+.vv-mas { margin-top: 6px; border-radius: 10px; background: rgba(80, 108, 136, .07); }
+.vv-mas summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; padding: 7px 10px; font-size: 13px; font-weight: 600; color: #506C88; }
+.vv-mas summary::-webkit-details-marker { display: none; } .vv-mas summary .ic { width: 15px; height: 15px; }
+.vv-mas .vv-fila { padding: 0 10px 8px; }

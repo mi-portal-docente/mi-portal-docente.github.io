@@ -295,8 +295,8 @@ const M = {
   // cortocircuito, fuga) se marca hecho y se explica qué pasaría. Solo añade la marca del paso (mismo formato pr:acc).
   hazloAccionPr(a) {
     const A = this.prAcc || (this.prAcc = {});
-    const TXT = { abrir_interruptor: 'Hecho: en el visor 3D, con «Despiece», se ve el interruptor por dentro: bornes con sus bocas, contactos y tecla. Pruébalo tú: botón 3D y «Despiece».',
-      abrir_enchufe: 'Hecho: en el visor 3D, con «Despiece», se ve la base por dentro: bornes L, N y tierra, cada uno con dos bocas. Pruébalo tú: botón 3D y «Despiece».',
+    const TXT = { abrir_interruptor: 'Hecho: en 3D, con «Por dentro», se ve el interruptor desmontado: bornes con sus bocas, contactos y tecla. Pruébalo tú: pulsa el interruptor y luego «Por dentro».',
+      abrir_enchufe: 'Hecho: en 3D, con «Por dentro», se ve la base desmontada: bornes L, N y tierra, cada uno con dos bocas. Pruébalo tú: pulsa la base y luego «Por dentro».',
       red: 'Hecho: se ha dado tensión. Mira cómo se enciende la luz o llega tensión a la base.',
       test: 'Hecho: con tensión, se ha pulsado el botón T y el diferencial ha saltado: funciona. Después el simulador lo rearma con su palanca, como harías tú.',
       sobrecarga: 'Hecho: si conectas más potencia de la que aguanta el circuito, el PIA salta al cabo de un tiempo (disparo térmico, sobrecarga).',

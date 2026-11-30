@@ -109,7 +109,7 @@ const M = {
     const extra = this.kind === 'proymontar' ? this.inspectorHTML() + this.simHTML() : this.sel && this.ro && this.sel.k === 'parte' ? this.inspLeccion() : '';
     S.innerHTML = `<div class="tabs">${T.map(([k, n]) => `<button data-tab="${k}" class="${this.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div><div class="panel">${extra}${this.proyTab(P, this.tab)}</div>`;
   },
-  inspLeccion() { const p = partePorId(this.m, this.sel.id); if (!p) return ''; return `<div class="vv-insp"><b>${esc(p.nombre || TIPOS[p.type].corto)}</b> <button class="vv-btn small" data-v="ver3d">🔍 Ver de cerca (bornes)</button></div>`; },
+  inspLeccion() { const p = partePorId(this.m, this.sel.id); if (!p) return ''; return `<div class="vv-insp"><b>${esc(p.nombre || TIPOS[p.type].corto)}</b> <span class="vv-small">· se abre en 3D al pulsarla</span></div>`; },
   proyTab(P, tab) {
     if (tab === 'pasos') return this.pasoHTML(P);
     if (tab === 'ficha') return this.fichaProyHTML(P);
@@ -184,7 +184,7 @@ const M = {
   montarHTML(P) {
     if (this.ro && this.rev) return this.revisionProyHTML();
     const R = this.pchk; const g = progreso()[P.n] || {};
-    let h = `<h3>Móntalo tú · ${esc(P.title)}</h3><p class="small">Las cajas, los mecanismos y los tubos ya están colocados. Tira los cables de borne a borne (pulsa un borne dorado y luego otro) con el <b>color</b> y la <b>sección</b> del plano. Mira cada pieza por detrás con «🔍 Ver en 3D» para ver su marcado.</p>
+    let h = `<h3>Móntalo tú · ${esc(P.title)}</h3><p class="small">Las cajas, los mecanismos y los tubos ya están colocados. Tira los cables de borne a borne (pulsa un borne dorado y luego otro) con el <b>color</b> y la <b>sección</b> del plano. Pulsa cada pieza para verla en 3D y mírala por detrás para ver su marcado.</p>
       <ol class="small"><li>Elige el color y la sección en la paleta (izquierda).</li><li>Cablea siguiendo la pestaña <b>Esquema</b>.</li><li>${this.realista ? 'Pela (🧤) y aprieta (🪛 con la punta correcta) cada borne.' : 'Con «Montaje realista» desactivado, las puntas se preparan solas.'}</li><li>Pulsa <b>Comprobar</b>: se prueba como en la realidad, en todas las posiciones de los mandos.</li><li>Enchufa la manguera (⚡) y acciona los mecanismos.</li></ol>
       <div class="vv-fila"><button class="vv-btn primary" data-pv="comprobar">✔ Comprobar mi montaje</button><button class="vv-btn small" data-pv="reiniciar">↺ Empezar de nuevo</button><a class="vv-btn small" href="#eee/vivienda/p${P.n}">← Volver a la lección</a></div>`;
     if (R) {

@@ -428,7 +428,7 @@ export class ViviendaLab {
     if (this.vistaActiva === 'casa') { if (this.casa.scene && this.casa.onDown(e, this.renderer.domElement)) coger(); return; }
     if (this.vistaActiva === 'montaje') return;
     const q = this.punto(e); if (!q) return;
-    if (this.ro) { const p = this.parteEn(q); if (p && this.red) { coger(); this.accionar(p); } else if (p) { coger(); this.sel = { k: 'parte', id: p.id }; this.construir(); this.lado(); } return; }
+    if (this.ro) { const p = this.parteEn(q); if (p && this.red) { coger(); this.accionar(p); } else if (p) { coger(); this.sel = { k: 'parte', id: p.id }; this.construir(); this.lado(); this.abrirDetalle(p.id); } return; }
     if (this.colocar) { coger(); this.poner(this.colocar, q); return; }
     const b = this.tool === 'tubo' ? null : this.borneEn(q, e);
     if (this.tool !== 'mover' && this.tool !== 'tubo') { if (this.usarHerramienta(this.tool, q, b)) coger(); return; }
@@ -438,7 +438,7 @@ export class ViviendaLab {
     if (p) {
       coger();
       if (this.red && (['interruptor', 'conmutador', 'pulsador', 'cruzamiento'].includes(p.type) || TIPOS[p.type].modulo)) { this.accionar(p); return; }
-      this.sel = { k: 'parte', id: p.id };
+      this.sel = { k: 'parte', id: p.id }; this._abrir = p.id; // 30/11/2026: al soltar sin arrastrar, la pieza se abre en 3D
       if (!this.red && !TIPOS[p.type].modulo && p.type !== 'manguera') this.arr = { id: p.id, dx: q.x - p.x, dy: q.y - p.y, movido: false };
       this.construir(); this.lado(); return;
     }
@@ -470,7 +470,9 @@ export class ViviendaLab {
   }
   onUp(e) {
     if (this.vistaActiva === 'casa') { this.casa.onUp(e); return; }
-    if (this.arr) { const mov = this.arr.movido; this.arr = null; if (mov) this.cambio(); return; }
+    const ab = this._abrir; this._abrir = null;
+    if (this.arr) { const mov = this.arr.movido; this.arr = null; if (mov) this.cambio(); else if (ab) this.abrirDetalle(ab); return; }
+    if (ab) { this.abrirDetalle(ab); return; }
     if (this.arrCable && this.cableIni && this.renderer && e.target === this.renderer.domElement) {
       this.arrCable = false; const q = this.punto(e); const b = q && this.borneEn(q, e);
       if (b && !(b.p === this.cableIni.p && b.t === this.cableIni.t)) { this.nuevoCable(this.cableIni, b); this.cableIni = null; this.tmp.clear(); this.construir(); }
@@ -636,13 +638,13 @@ export class ViviendaLab {
     if (this.vistaActiva === 'montaje') { P.innerHTML = this.montaje.paletaHTML(); return; }
     if (this.vistaActiva === 'casa') { P.innerHTML = this.casa.paletaHTML(); return; }
     if (this.kind === 'proyecto') { P.innerHTML = ''; return; }
-    if (this.ro) { P.innerHTML = '<p class="vv-small">Revisión: solo lectura. Pulsa una pieza y abre «🔍 Ver en 3D».</p>'; return; }
+    if (this.ro) { P.innerHTML = '<p class="vv-small">Revisión: solo lectura. Pulsa una pieza para verla en 3D.</p>'; return; }
     if (this.esMontaje()) { P.innerHTML = `<div class="vv-cab"><b>Cable</b> <span class="vv-small">(pulsa un borne y luego otro)</span>
       <div class="vv-cols">${Object.entries(COLORES).map(([k, c]) => `<button data-color="${k}" class="${this.color === k ? 'on' : ''}" title="${c.n} · ${c.clase}" style="--c:${c.hex}${c.raya ? `;--r:${c.raya}` : ''}"><span></span>${c.n}<i>${esc(c.clase)}</i></button>`).join('')}</div>
       <div class="vv-secs">${SECCIONES.map((s) => `<button data-sec="${s}" class="${this.sec === s ? 'on' : ''}" title="Hasta ${PROTEGE[s]} A">${fmtSec(s)}</button>`).join('')}</div></div>
       <p class="vv-small">Alumbrado (C1): <b>1,5 mm²</b>. Enchufes (C2) y cuadro: <b>2,5 mm²</b>.</p>
       <h4>Montaje</h4><label class="vv-chk"><input type="checkbox" data-realista ${this.realista ? 'checked' : ''}> Montaje realista: pelar y apretar cada borne con la punta correcta</label>
-      <p class="vv-small">Pulsa una pieza y luego «🔍 Ver en 3D» para ver sus bornes por detrás. <kbd>Supr</kbd> borra el cable seleccionado.</p>`; return; }
+      <p class="vv-small">Pulsa una pieza para verla en 3D con sus bornes. <kbd>Supr</kbd> borra el cable seleccionado.</p>`; return; }
     const cats = [...new Set(PALETA.map((t) => TIPOS[t].cat))]; const D = dims(this.m);
     P.innerHTML = `<div class="vv-cab"><b>Cable</b> <span class="vv-small">(pulsa un borne y luego otro)</span>
       <div class="vv-cols">${Object.entries(COLORES).map(([k, c]) => `<button data-color="${k}" class="${this.color === k ? 'on' : ''}" title="${c.n} · ${c.clase}" style="--c:${c.hex}${c.raya ? `;--r:${c.raya}` : ''}"><span></span>${c.n}<i>${esc(c.clase)}</i></button>`).join('')}</div>
@@ -702,7 +704,8 @@ export class ViviendaLab {
         <table class="vv-mat vv-fichas"><thead><tr><th>Pos.</th><th>Ficha</th><th>Cables</th></tr></thead><tbody>${pos.map((_, i) => { const t = 'B' + (i + 1); const f = FICHAS[p.fichas?.[t]]; const us = usados(t); const mal = us.some((c) => { const o = P.get(c.id); return (c.a.p === p.id && c.a.t === t && o?.a !== 'ok') || (c.b.p === p.id && c.b.t === t && o?.b !== 'ok'); });
           return `<tr class="${mal ? 'ko' : ''}"><td>${i + 1}</td><td><select data-ficha="${t}" ${dis} aria-label="Ficha ${i + 1}"><option value="">— vacía —</option>${Object.entries(FICHAS).map(([k, x]) => `<option value="${k}" ${p.fichas?.[t] === k ? 'selected' : ''}>${esc(x.corto)} (${x.vias} vías)</option>`).join('')}</select></td><td>${us.map((c) => `<span class="vv-dot" title="${esc(COLORES[c.color].n)} ${fmtSec(c.sec)}" style="background:${c.color === 'tierra' ? 'linear-gradient(90deg,#3fae2a 50%,#f2d21b 50%)' : COLORES[c.color].hex}"></span>`).join('')} ${us.length}/${f ? f.vias : 0}</td></tr>`; }).join('')}</tbody></table>
         <p class="vv-small">Palanca: 0,2–4 mm², 32 A. Inserción: solo cable rígido de 0,5–2,5 mm². Regleta: un cable por lado. Cada ficha une los cables de <b>un solo</b> conductor (las fases juntas, los neutros juntos…).</p>`; }
-    h += `<div class="vv-fila">${['interruptor', 'conmutador', 'cruzamiento', 'pulsador', 'minutero', 'enchufe', 'enchufe2', 'bombilla', 'caja', 'cuadro', 'manguera'].includes(p.type) || T.modulo ? '<button class="vv-btn small" data-v="ver3d">🔍 Ver en 3D</button>' : ''}${!ro && !T.modulo && p.type !== 'manguera' ? `<input data-nombre value="${esc(p.nombre)}" maxlength="30" aria-label="Nombre">` : ''}${ro ? '' : '<button class="vv-btn small peligro" data-v="borrar">🗑 Borrar</button>'}</div>`;
+    h += `<p class="vv-small vv-pz-ver">${ic('rotate-cw')} Pulsa la pieza en el tablero y se abre en 3D: por delante, por detrás y por dentro.</p>`;
+    if (!ro) h += `<details class="vv-mas"><summary>${ic('settings')} Más opciones</summary><div class="vv-fila">${!T.modulo && p.type !== 'manguera' ? `<input data-nombre value="${esc(p.nombre)}" maxlength="30" aria-label="Nombre">` : ''}<button class="vv-btn small peligro" data-v="borrar">${ic('trash')} Borrar</button></div></details>`;
     if (this.realista && !T.modulo && p.type !== 'manguera') h += `<p class="vv-small">${p.fijado ? '🔩 Fijada al tablero.' : '⚠ Sin fijar: atorníllala con el taladro (🔩).'}</p>`;
     return h + '</section>';
   }
@@ -800,6 +803,14 @@ export class ViviendaLab {
   toast(t, ms = 3200) { const el = this.$('#vvToast'); if (!el) return; el.innerHTML = t; el.hidden = false; clearTimeout(this._tt2); this._tt2 = setTimeout(() => { el.hidden = true; }, ms); }
 
   // ------------------------------------------------------------------ visor de detalle (girar, despiece, bornes)
+  // Al pulsar una pieza se abre siempre su vista 3D realista (ya no hay vista plana ni botón «Ver en 3D»).
+  // El visor crea su WebGL la primera vez (carga diferida); si el equipo no tiene WebGL, se avisa y no se rompe nada.
+  abrirDetalle(id) {
+    if (!id || this.visor?.abierto || this.vistaActiva !== 'tablero') return false;
+    let ok = false; try { ok = this.ver3D(id); } catch (e) { ok = false; }
+    if (ok === false && partePorId(this.m, id)) this.toast('Este equipo no puede mostrar la pieza en 3D (WebGL desactivado). Tienes sus datos en el panel de la derecha.', 5000);
+    return ok;
+  }
   ver3D(id = this.sel?.id) {
     const p = partePorId(this.m, id); if (!p) return false; const m = this.m; const T = TIPOS[p.type];
     const cabl = (t) => m.cables.filter((c) => (c.a.p === p.id && c.a.t === t) || (c.b.p === p.id && c.b.t === t));

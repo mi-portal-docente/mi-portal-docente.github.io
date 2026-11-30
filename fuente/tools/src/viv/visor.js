@@ -15,12 +15,13 @@ const DESPIECE_X = { caja: -7, mecanismo: 0, marco: 8.5, tecla: 15 };
 export class Visor {
   constructor(host) {
     this.host = host; this.el = document.createElement('div'); this.el.className = 'vv-visor'; this.el.hidden = true;
+    // 30/11/2026 · menú simplificado: girar (delante/detrás), por dentro (despiece) y volver al tablero. Los cables se ven siempre.
     this.el.innerHTML = `<div class="vv-vis-top"><b id="vvVisT"></b><div class="vv-vis-bt">
-      <button data-vis="girar" title="Girar 180° para ver los bornes por detrás">${ic('rotate-cw')} Ver por detrás</button><button data-vis="despiece" title="Separar caja, mecanismo, marco y tecla">${ic('layers')} Despiece</button>
-      <button data-vis="cables" title="Mostrar u ocultar los cables">${ic('cable')} Cables</button><button data-vis="cerrar" title="Cerrar (Esc)" aria-label="Cerrar">${ic('x')}</button></div></div>
+      <button data-vis="girar" title="Girar la pieza para ver los bornes por detrás">${ic('rotate-cw')} Ver por detrás</button><button data-vis="despiece" title="Separar las partes para ver cómo es por dentro">${ic('layers')} Por dentro</button>
+      <button data-vis="cerrar" class="vv-vis-x" title="Volver al tablero (Esc)">${ic('x')} Volver al tablero</button></div></div>
       <div class="vv-vis-gl"></div><div class="vv-vis-lb"></div><div class="vv-vis-info" id="vvVisI"></div>`;
     host.appendChild(this.el);
-    this.el.addEventListener('click', (e) => { const b = e.target.closest('[data-vis]'); if (!b) return; const v = b.dataset.vis; if (v === 'cerrar') this.cerrar(); if (v === 'girar') this.girar(); if (v === 'despiece') this.despiece(); if (v === 'cables') { this.verCables = !this.verCables; this.ponerCables(); b.classList.toggle('on', this.verCables); } });
+    this.el.addEventListener('click', (e) => { const b = e.target.closest('[data-vis]'); if (!b) return; const v = b.dataset.vis; if (v === 'cerrar') this.cerrar(); if (v === 'girar') this.girar(); if (v === 'despiece') { this.despiece(); b.classList.toggle('on', !!this.expObj); b.innerHTML = ic('layers') + (this.expObj ? ' Montada' : ' Por dentro'); } });
     this.verCables = true;
   }
   get abierto() { return !this.el.hidden; }
@@ -40,7 +41,7 @@ export class Visor {
     if (!this.init()) return false;
     this.o = o; this.el.hidden = false; this.el.querySelector('#vvVisT').textContent = o.titulo || '';
     this.el.querySelector('#vvVisI').innerHTML = o.info || '';
-    this.el.querySelectorAll('[data-vis=girar],[data-vis=despiece]').forEach((b) => { b.hidden = !o.objeto.userData.partes || Object.keys(o.objeto.userData.partes).length < 2; });
+    this.el.querySelectorAll('[data-vis=girar],[data-vis=despiece]').forEach((b) => { b.hidden = !o.objeto.userData.partes || Object.keys(o.objeto.userData.partes).length < 2; }); const bd = this.el.querySelector('[data-vis=despiece]'); if (bd) { bd.classList.remove('on'); bd.innerHTML = ic('layers') + ' Por dentro'; }
     o.objeto.traverse((q) => { if (q.isMesh && !q.material?.transparent && !q.material?.isMeshBasicMaterial) { q.castShadow = true; q.receiveShadow = true; } }); // sombras propias: relieve de bornes, garras y bastidor
     this.raiz.clear(); this.raiz.add(o.objeto); this.raiz.add(this.cab); this.raiz.rotation.set(0, o.detras ? Math.PI : 0, 0); this.giro = o.detras ? Math.PI : 0; this.textoGirar(); this.exp = 0; this.expObj = 0;
     this.raiz.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(o.foco || o.objeto); const c = bb.getCenter(new THREE.Vector3()); const r = bb.getSize(new THREE.Vector3()).length() * (o.foco ? 1.6 : 1);
