@@ -1562,3 +1562,15 @@ misma clase puede estar en EEE pero no en Proyecto).
 - Pruebas: eee_t3_test (13/13), firebase/test/eee-integrados.test.mjs (emulador, 3/3), e2e/eee_integrados_e2e.mjs
   (profesor sin importar → alumno ve y entrega → cuaderno), eee_t3_e2e, act_examen_e2e, viv_test (94/94), viv_practicas_e2e.
   acceso_test falla en «Circuitos: 31 tarjetas» (hay 32 desde la práctica libre de colores, c42fa46); ya fallaba antes, no tocado.
+
+## v5-20261201a (t224u/t225u) · Instalación de vivienda: el tablero ya se ve con el 3D detallado, sin pulsar
+- Mecanismos del tablero (interruptor, conmutador, cruzamiento, pulsador, enchufes, minutero): se ven terminados desde el
+  principio, con marco y tecla o tapa Schuko (como en la ventana 3D). Se abren solos para cablear (sin marco ni tecla, con sus
+  bornes dorados): al pasar el puntero por encima, al elegir la pieza, mientras se tira un cable y con pelacables,
+  destornillador, polímetro o buscapolos. Con tensión siguen cerrados (se accionan). «Poner tapas» = todo cerrado (como antes).
+  Los bornes se pueden pulsar igual (borneEn no cambia), así que cableado, Hazlo por mí, orden y puntuación no cambian.
+- Más detalle en los modelos del tablero (opción `detalle` de modelos3d.js, aditiva): caja de superficie con troqueles,
+  torretas con tornillo y junta; marco con canto; bombilla con casquillo E27 de latón a la vista y ampolla A60 (pera).
+- Vista inicial algo inclinada (≈12°) para que se vea el relieve; nitidez según calidad() (hasta 2×, 1,25× en equipos modestos).
+- Sin WebGL: igual que antes (aviso en el tablero; no había dibujo plano alternativo).
+- E2E nuevo viv_tablero_detalle_e2e.mjs; capturas antes/después en /workspace/capturas-cuadro/v5-20261201a/.

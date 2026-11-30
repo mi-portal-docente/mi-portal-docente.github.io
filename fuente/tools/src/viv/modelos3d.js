@@ -320,8 +320,13 @@ export function mecanismo3D(tipo, o = {}) {
     const s2 = o.tablero ? S - 0.6 : S; const W = s2 + dx; const PM = o.tablero ? pbr(0xdedcd5, { roughness: 0.7 }) : PLAST_MATE();
     { const fondo = new THREE.Mesh(geo(`fondoCaja${W}|${s2}`, () => new THREE.ExtrudeGeometry(rectRedondo(W - 0.1, s2 - 0.1, 0.65), { depth: e - 0.1, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 2, curveSegments: 12 })), PM); fondo.position.z = 0.05; fondo.receiveShadow = true; cj.add(fondo);
       const pared = placaHueco(W - 0.2, s2 - 0.2, D - 0.2, { w: W - 2 * e - 0.2, h: s2 - 2 * e - 0.2, rr: 0.4 }, 0.7, PM, 0, cj); void pared; // paredes con las esquinas redondeadas y el canto biselado, como una caja inyectada
-      if (!o.tablero) caja(W - 1.4, 0.1, 0.12, PM, 0, -s2 / 2 + 0.02, D - 1.3, cj); } // junta de la tapa
+      if (!o.tablero || o.detalle) caja(W - 1.4, 0.1, 0.12, PM, 0, -s2 / 2 + 0.02, D - 1.3, cj); } // junta de la tapa
     if (!o.tablero) { const k = cil(0.85, 0.05, MAT.gris(), 0, S / 2 + 0.01, 2.1, cj, 18); k.rotation.x = 0; }
+    if (o.tablero && o.detalle) { // en el tablero, con detalle: troqueles para el tubo, tornillos de fijación en las esquinas y canto de la tapa
+      for (const [x, y, rx] of [[0, -s2 / 2 + 0.02, 0], [-W / 2 + 0.02, 0, 1], [W / 2 - 0.02, 0, 1]]) { const k = new THREE.Mesh(gCyl(0.8, 0.04, 20), pbr(0xcfccc4, { roughness: 0.7 })); k.rotation.set(0, 0, rx ? Math.PI / 2 : 0); k.position.set(x, y, 2.1); cj.add(k); }
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const cx = sx * (W / 2 - 0.85), cy = sy * (s2 / 2 - 0.85); cil(0.42, D - 0.6, PM, cx, cy, e, cj, 14); tornilloFrente(cx, cy, D - 0.55, cj, 0.2); } // torretas de las esquinas con su tornillo
+      caja(W - 0.3, 0.06, 0.06, pbr(0xc9c6bd, { roughness: 0.6 }), 0, s2 / 2 - 0.2, D - 0.04, cj); // arista superior
+    }
     if (!o.tablero) { // detalle de la caja de superficie real: torretas de los tornillos a 60 mm, troqueles, agujeros de fijación y nervios
       for (let i = 0; i < (doble ? 2 : 1); i++) { const cx = -dx / 2 + i * dx;
         for (const sx of [-3.0, 3.0]) { cil(0.42, D - 0.5, PM, cx + sx, 0, e, cj, 16); cil(0.16, 0.05, HUECO(), cx + sx, 0, D - 0.48, cj, 10); } // torretas M3,5
@@ -369,6 +374,7 @@ export function mecanismo3D(tipo, o = {}) {
   const z0 = o.tablero ? D : 3.6;
   const mr = part('marco'); placaHueco(8.4 + dx, 8.4, 0.55, { w: 4.7 + dx, h: 4.7, rr: 0.35 }, 0.7, PLAST(), z0, mr);
   if (!o.tablero) for (const [x, y, w, h] of [[0, 2.55, 2.2, 0.25], [0, -2.55, 2.2, 0.25], [-2.55 - dx / 2, 0, 0.25, 1.6], [2.55 + dx / 2, 0, 0.25, 1.6]]) { caja(w, h, 0.45, PLAST_MATE(), x, y, z0 - 0.42, mr); caja(w, h * 0.6, 0.12, PLAST_MATE(), x + (w < 1 ? -Math.sign(x) * 0.12 : 0), y + (w > 1 ? -Math.sign(y) * 0.12 : 0), z0 - 0.45, mr); } // pestañas de enganche del marco al bastidor
+  if (o.tablero && o.detalle) { caja(8.0 + dx, 0.05, 0.08, pbr(0xe4e2dc, { roughness: 0.45 }), 0, -4.12, z0 + 0.5, mr); caja(8.0 + dx, 0.05, 0.08, pbr(0xffffff, { roughness: 0.2 }), 0, 4.12, z0 + 0.5, mr); } // brillo y sombra del canto del marco
   if (o.tablero && !esEnch && tipo !== 'minutero') { const fondo = caja(4.7 + dx, 4.7, 0.1, HUECO(), 0, 0, z0, mr); void fondo; } // holgura oscura entre el marco y la tecla
   if (doble) caja(2.5, 4.6, 0.8, PLAST(), 0, 0, z0, mr);
   const tc2 = part('tecla');
@@ -421,8 +427,14 @@ export function bombilla3D(luz = 0, o = {}) {
     rotulo('centro = L', 2.6, 0.55, -3.2, 3.2, 1.62, base, { color: '#7a4a22', w: 200, h: 44, font: 'bold 32px system-ui, sans-serif' });
   }
   if (!o.tablero) for (const [t, [bx, by]] of Object.entries(BORNES_MEC.bombilla)) { tornillo(bx, by, 1.6, base, 0.3, 'plano'); rotulo(t, 0.8, 0.6, bx, by - 0.9, 1.62, base, { color: t === 'N' ? '#1f5fd6' : '#7a4a22' }); G.userData.bornes[t] = { grupo: 'portalamparas', pos: new THREE.Vector3(bx, by, 1.9) }; }
+  if (o.tablero && o.detalle) { // casquillo E27 a la vista entre el portalámparas y la ampolla
+    for (let k = 0; k < 4; k++) cil(1.42, 0.24, LATON(), 0, 0, 3.8 + k * 0.36, base, 28);
+    cil(1.33, 1.5, LATON(), 0, 0, 3.8, base, 28); cil(1.5, 0.12, MAT.grisOsc(), 0, 0, 3.72, base, 28);
+    rotulo('E27', 1.4, 0.55, 0, -2.95, 1.62, base, { color: '#6b7278', w: 128, h: 44, font: 'bold 30px system-ui, sans-serif' });
+  }
   const bm = new THREE.MeshStandardMaterial({ color: luz > 0.05 ? 0xfff1a8 : 0xf2efe6, emissive: 0xffd34d, emissiveIntensity: luz * 1.6, roughness: 0.25, transparent: true, opacity: 0.93 });
-  const b = new THREE.Mesh(geo('bulbo', () => new THREE.SphereGeometry(3.1, 24, 16)), bm); b.position.set(0, 0, o.tablero ? 6.3 : 10.5); b.castShadow = true; b.name = 'bombilla'; G.add(b); G.userData.partes.bombilla = b;
+  const pera = o.tablero && o.detalle; // ampolla A60 (globo y cuello) apoyada en el casquillo
+  const b = new THREE.Mesh(pera ? geo('bulboPera', () => { const pts = []; for (let i = 0; i <= 24; i++) { const t = i / 24; const a = -Math.PI / 2 + t * Math.PI; pts.push(new THREE.Vector2(Math.max(0.01, 2.9 * Math.cos(a)), 2.9 * Math.sin(a))); } const cuello = [new THREE.Vector2(1.38, -4.6), new THREE.Vector2(1.5, -4.1), new THREE.Vector2(2.1, -3.2)]; const g = new THREE.LatheGeometry([...cuello, ...pts.filter((v) => v.y > -2.6)], 32); g.rotateX(Math.PI / 2); return g; }) : geo('bulbo', () => new THREE.SphereGeometry(3.1, 24, 16)), bm); b.position.set(0, 0, pera ? 9.21 : o.tablero ? 6.3 : 10.5); if (pera) b.scale.setScalar(0.85); b.castShadow = true; b.name = 'bombilla'; G.add(b); G.userData.partes.bombilla = b;
   return G;
 }
 
