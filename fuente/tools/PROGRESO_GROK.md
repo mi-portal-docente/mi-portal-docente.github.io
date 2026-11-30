@@ -1484,3 +1484,15 @@ misma clase puede estar en EEE pero no en Proyecto).
 - Ahora sale en todos. En «red» y «test» el simulador da tensión o pulsa T de verdad (y rearma el ID tras 1,5 s); el resto
   marca el paso y explica qué pasaría. Solo añade la marca del paso en pr:acc (mismo formato); ids y nota sin cambios.
 - E2E nuevo viv_hazlo_e2e.mjs: las 11 guiadas de principio a fin solo con «Hazlo por mí» y «Comprobar» en verde.
+
+## v5-20261130f (t218u/t219u) · guiada paso a paso, pelar/apretar y juego de montaje
+- Juego de montaje: un clic durante la animación ya no se pierde (termina la animación y se atiende); la animación se
+  cierra sola aunque el PC no pinte (setTimeout de respaldo). Era la causa del fallo intermitente de viv_test.
+- Guiadas vb1–vb4 y vp1–vp7 en orden estricto: una acción (tensión, T, fuga, sobrecarga, corto, desmontar) de un paso
+  posterior no se marca y avisa «Te has saltado el paso N: …» con el paso resaltado. Los cables de pasos posteriores se
+  quedan puestos pero no cuentan hasta llegar (como ya hacía estadoPasos); ahora además se avisa.
+  No se desmarca nada guardado en pr:acc. Autónoma y evaluación como siempre.
+- Montaje realista (guiada): un paso de cables no se da por hecho si falta pelar (o el pelado es corto/largo) o apretar
+  algún borne; aviso «No has pelado el cable en …» / «No has apretado el borne …». «Hazlo por mí» pela y aprieta los del paso.
+  Nota: un montaje guardado con cables sin pelar ahora muestra ese paso pendiente con el aviso (Comprobar ya lo suspendía).
+- E2E nuevo viv_orden_e2e.mjs (salto de paso, T fuera de turno, sin pelar, sin apretar).

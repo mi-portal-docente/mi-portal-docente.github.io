@@ -1,8 +1,8 @@
 // Prácticas del tablero una a una (lista como la de Circuitos, guiada y autónoma, candados del profesor) sobre ViviendaLab.
 // Se instala con instalarPracticas(ViviendaLab). Los datos y la corrección están en practicas.js.
-import { PRACTICAS, practica, modeloInicial, modeloSolucion, estadoPasos, cableHecho, comprobarPractica, textoCable, APARATOS, CIRCUITOS_VIV, ACCIONES, proyDe, conReserva, TIPOS } from './practicas.js';
+import { PRACTICAS, practica, modeloInicial, modeloSolucion, estadoPasos, cableHecho, cableDe, comprobarPractica, textoCable, APARATOS, CIRCUITOS_VIV, ACCIONES, proyDe, conReserva, TIPOS } from './practicas.js';
 import { vivAbierta, alternarViv } from '../circ/guiadas.js';
-import { sanear, varianteMarcas } from './modelo.js';
+import { sanear, varianteMarcas, prepararExtremos } from './modelo.js';
 import { planoSVG, tablaCables } from './proyectos.js';
 import { ic } from '../ui/iconos.js';
 import { leeViv, guardaViv } from './almacen.js';
@@ -119,17 +119,39 @@ const M = {
   notarAcciones() {
     if (this.kind !== 'practica' || !this.red || !this.res) return; const A = this.prAcc || (this.prAcc = {}); const D = this.res.disparos || []; const antes = JSON.stringify(A);
     const luz = (this.res.bombillas || []).some((b) => b.luz > 0.3) || (this.res.enchufes || []).some((e) => e.v > 200);
-    if (!D.length && luz) A.red = true;
-    if (D.some((d) => d.por === 'test')) A.test = true;
-    if (D.some((d) => d.por === 'sobrecarga')) A.sobrecarga = true;
-    if (D.some((d) => d.por === 'corto')) A.corto = true;
-    if (D.some((d) => d.por === 'fuga') && !this.test) A.fuga = true;
+    const vistas = []; if (!D.length && luz) vistas.push('red'); if (D.some((d) => d.por === 'test')) vistas.push('test');
+    if (D.some((d) => d.por === 'sobrecarga')) vistas.push('sobrecarga'); if (D.some((d) => d.por === 'corto')) vistas.push('corto');
+    if (D.some((d) => d.por === 'fuga') && !this.test) vistas.push('fuga');
+    for (const a of vistas) if (this.enTurnoPr(a)) A[a] = true;
     if (JSON.stringify(A) !== antes) guarda('pr:acc:' + this.modo, A);
   },
   // abrir o desmontar una pieza en el visor 3D (pasos «Desmonta el interruptor», «Desmonta la base»)
   notarVisor(clave) {
-    if (this.kind !== 'practica' || !clave) return; const A = this.prAcc || (this.prAcc = {}); if (A[clave]) return;
+    if (this.kind !== 'practica' || !clave) return; const A = this.prAcc || (this.prAcc = {}); if (A[clave]) return; if (!this.enTurnoPr(clave)) { try { this.lado(); } catch (e) { /* sin panel */ } return; }
     A[clave] = true; guarda('pr:acc:' + this.modo, A); try { this.stepbar(); this.lado(); } catch (e) { /* sin panel */ }
+  },
+  // Guiada paso a paso: una acción (dar tensión, T, fuga…) solo cuenta si es la del paso actual o de uno ya hecho.
+  // Si es de un paso posterior, no se marca y se avisa del paso que falta. En la autónoma y la evaluación, como siempre.
+  // estado de los pasos; en la guiada con montaje realista también pide pelar y apretar cada extremo
+  estadoPr() { return estadoPasos(this.pr, this.m, this.prAcc, { puntas: !!this.realista && this.guiadaEstricta() }); },
+  guiadaEstricta() { return this.kind === 'practica' && !this.prAuto && !this.prEval && !!this.pr; },
+  enTurnoPr(a) {
+    if (!this.guiadaEstricta()) return true; const Pr = this.pr; const j = Pr.pasos.findIndex((s) => s.accion === a); if (j < 0) return true;
+    const E = this.estadoPr(); const k = E.findIndex((x) => !x.ok); if (k < 0 || j <= k) return true;
+    this.avisoSaltoPr(k, j); return false;
+  },
+  // cables o fichas de un paso posterior: se quedan puestos, pero ese paso no se pone en verde hasta llegar a él
+  vigilarOrdenPr() {
+    if (!this.guiadaEstricta()) { this._prOrden = null; return; } const Pr = this.pr; const E = this.estadoPr(); const k = E.findIndex((x) => !x.ok);
+    const hechoDe = (i) => { const s = Pr.pasos[i]; return s.cables ? s.cables.length - (E[i].faltan.length - (E[i].avisos?.length || 0)) : E[i].okSolo ? 1 : 0; };
+    const ahora = Pr.pasos.map((_, i) => hechoDe(i)); const prev = this._prOrden?.modo === this.modo ? this._prOrden.n : null; this._prOrden = { modo: this.modo, n: ahora };
+    if (this.prAviso && (k < 0 || k !== this.prAviso.k)) this.prAviso = null;
+    const pa = k >= 0 ? E[k].avisos || [] : []; const kp = pa.join('|'); if (kp && kp !== this._prPunta && prev) this.toast(esc(pa[0]) + (pa.length > 1 ? ` (y ${pa.length - 1} más)` : '') + '. El paso no se da por hecho hasta corregirlo.', 6000); this._prPunta = kp;
+    if (!prev || k < 0) return; for (let j = k + 1; j < ahora.length; j++) if (ahora[j] > prev[j] && Pr.pasos[j].accion == null) { this.avisoSaltoPr(k, j); break; }
+  },
+  avisoSaltoPr(k, j) {
+    const Pr = this.pr; const nuevo = !this.prAviso || this.prAviso.k !== k || this.prAviso.j !== j; this.prAviso = { k, j };
+    if (nuevo) this.toast(`Te has saltado el paso ${k + 1}: «${esc(Pr.pasos[k].t)}». Hazlo primero. ${Pr.pasos[j].accion ? `Lo del paso ${j + 1} todavía no cuenta: repítelo cuando llegues a él.` : `Lo del paso ${j + 1} se queda puesto y contará cuando llegues a él.`}`, 6000);
   },
   // ------------------------------------------------------------ panel lateral
   practicaLado() {
@@ -146,7 +168,7 @@ const M = {
   },
   materialPrHTML(G) { return `<table class="cx-tbl">${(G?.material || []).map(([m, n]) => `<tr><td>${esc(m)}</td><td class="c">${esc(String(n))}</td></tr>`).join('')}</table>`; },
   guiaPrHTML(Pr) {
-    const G = guiaDe(Pr.id) || {}; const E = estadoPasos(Pr, this.m, this.prAcc); const k = E.findIndex((x) => !x.ok); const todos = k < 0;
+    const G = guiaDe(Pr.id) || {}; const E = this.estadoPr(); const k = E.findIndex((x) => !x.ok); const todos = k < 0;
     const hechos = E.filter((x) => x.ok).length, total = E.length; const ini = hechos === 0;
     let h = `<div class="cx-panel vv-cxguia">${this.cabeceraPrHTML(Pr)}
       <div class="cx-prog" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${hechos}"><div style="width:${Math.round((100 * hechos) / total)}%"></div><span>${hechos} / ${total} pasos</span></div>
@@ -155,11 +177,14 @@ const M = {
       <details class="vv-gd-mat"><summary>${ic('toolbox')} Material</summary>${this.materialPrHTML(G)}</details>
       <details class="vv-gd-rebt"><summary>${ic('book-open-check')} Normativa (REBT)</summary><p><b>${esc(Pr.norma)}</b>. ${esc(Pr.intro)}</p><p class="cx-small">Reglamento Electrotécnico para Baja Tensión (RD 842/2002) y sus ITC. Más detalle en la pestaña «REBT».</p></details>
       <h4>Pasos</h4><ol class="cx-steps vv-pasos">`;
-    Pr.pasos.forEach((s, i) => { const e = E[i]; const act = i === k; const cls = e.ok ? 'done ok' : act ? 'cur act' : 'todo pend';
+    const av = this.prAviso && this.prAviso.k === k ? this.prAviso : null;
+    Pr.pasos.forEach((s, i) => { const e = E[i]; const act = i === k; const cls = (e.ok ? 'done ok' : act ? 'cur act' : 'todo pend') + (act && av ? ' saltado' : '');
       h += `<li class="${cls}"><div class="cx-sh"><span class="cx-sn">${e.ok ? ic('check') : i + 1}</span><b>${esc(s.t)}</b></div>`;
       if (act) {
+        if (av) h += `<div class="vv-salto" role="alert">${ic('triangle-exclamation-point')} <b>Te has saltado el paso ${k + 1}.</b> Has hecho algo del paso ${av.j + 1} («${esc(Pr.pasos[av.j].t)}»): ${Pr.pasos[av.j].accion ? 'todavía no cuenta; termina este paso y luego repítelo' : 'se queda puesto, pero primero termina este paso'}.</div>`;
         h += `<div class="cx-sb"><p>${esc(s.txt)}</p>${G.por?.[i] ? `<p class="vv-porque"><b>Por qué:</b> ${esc(G.por[i])}</p>` : ''}`;
-        if (e.faltan.length) h += `<div class="cx-where">${ic('map-pin')} Te falta:<ul class="vv-faltan">${e.faltan.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
+        if (e.avisos?.length) h += `<div class="vv-salto vv-punta" role="alert">${ic('triangle-exclamation-point')} <b>Revisa:</b><ul>${e.avisos.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
+        const solo = e.faltan.filter((t) => !e.avisos?.includes(t)); if (solo.length) h += `<div class="cx-where">${ic('map-pin')} Te falta:<ul class="vv-faltan">${solo.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
         if (s.accion) h += `<p class="vv-acc">${ic(ICONO_ACC[s.accion] || 'zap')} Se comprueba solo: <b>${esc(ACCIONES[s.accion])}</b>.</p>`;
         if (s.cables || s.fichas || s.accion) h += `<div class="cx-ibtns"><button class="cx-btn small" data-pr="hazlo" title="Lo hace el simulador por ti">${ic('sparkles')} Hazlo por mí</button></div>`;
         h += '</div>';
@@ -259,11 +284,11 @@ const M = {
   // «Hazlo por mí» (como en Circuitos): pone los cables o los conectores del paso actual, sacados de la solución
   respPr(i, v) { const st = this.prQ; if (!st) return; st.a[i] = v; if (st.res) st.res[i] = null; guarda('pr:q:' + st.id, st.a); },
   hazloPr() {
-    const Pr = this.pr; const E = estadoPasos(Pr, this.m, this.prAcc); const k = E.findIndex((x) => !x.ok); const s = Pr.pasos[k]; if (!s) return;
+    const Pr = this.pr; const E = this.estadoPr(); const k = E.findIndex((x) => !x.ok); const s = Pr.pasos[k]; if (!s) return;
     if (s.accion && !s.cables && !s.fichas) return this.hazloAccionPr(s.accion);
     const sol = modeloSolucion(Pr); this.guardarUndo();
     if (s.fichas) { const a = this.m.parts.find((p) => p.id === s.fichas), b = sol.parts.find((p) => p.id === s.fichas); if (a && b) a.fichas = JSON.parse(JSON.stringify(b.fichas || {})); }
-    for (const id of s.cables || []) { const c = sol.cables.find((x) => x.id === id); if (!c || cableHecho(this.m, c)) continue; const n = JSON.parse(JSON.stringify(c)); if (this.m.cables.some((x) => x.id === n.id)) n.id = n.id + '_' + Date.now().toString(36); this.m.cables.push(n); }
+    for (const id of s.cables || []) { const c = sol.cables.find((x) => x.id === id); const w = c && cableDe(this.m, c); if (w) prepararExtremos(this.m, w); if (!c || cableHecho(this.m, c)) continue; const n = JSON.parse(JSON.stringify(c)); if (this.m.cables.some((x) => x.id === n.id)) n.id = n.id + '_' + Date.now().toString(36); this.m.cables.push(n); }
     this.m = sanear(this.m); this._dimKey = null; this.cambio();
   },
   // «Hazlo por mí» en los pasos de acción: da tensión o pulsa T de verdad; el resto (desmontar en el visor, sobrecarga,
@@ -284,7 +309,7 @@ const M = {
     // tras la prueba con T, el simulador rearma el diferencial (como harías tú con su palanca) para seguir
     if (a === 'test') { const Pr = this.pr; setTimeout(() => { if (this.kind !== 'practica' || this.pr !== Pr) return; this.test = false; this.m.parts.forEach((p) => { if (antes.has(p.id)) p.on = true; }); this.cambio(!this.ro); }, 1500); }
   },
-  solucionPr() { if (this.kind !== 'practica') return false; this.guardarUndo(); this.m = modeloSolucion(this.pr); this.red = false; this.prchk = null; this._dimKey = null; this.cambio(); return true; },
+  solucionPr() { if (this.kind !== 'practica') return false; this.guardarUndo(); this._prOrden = null; this.prAviso = null; this.m = modeloSolucion(this.pr); this.red = false; this.prchk = null; this._dimKey = null; this.cambio(); return true; },
   onClickPractica(t) {
     const b = t.closest('[data-pr]'); if (!b) return false; const v = b.dataset.pr;
     if (this.prEval) { if (this.onClickEval(v)) return true; if (v === 'hazlo' || v === 'comprobar' || v === 'entregar' || this.ro) return true; }

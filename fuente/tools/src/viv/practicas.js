@@ -4,6 +4,7 @@
 // Los montajes de partida y las soluciones salen de los proyectos (proyectos.js), así que no se repite nada.
 // Sin dependencias del navegador: se prueba con node (tools/viv_practicas_test.mjs).
 import { proyecto, solucion, comprobarProyecto } from './proyectos.js';
+import { puntas as estadoPuntas } from './sim.js';
 import { sanear, clone, partePorId, nombreBorne, COLORES, fmtSec, TIPOS } from './modelo.js';
 
 // Los circuitos de la electrificación básica (ITC-BT-25, tabla 1)
@@ -166,15 +167,27 @@ export function cableHecho(m, c) {
 // Texto de un cable de la solución: «Marrón 1,5 mm²: C1 · L → CE1 · B1»
 export function textoCable(m, c) { return `${COLORES[c.color]?.n || c.color} ${fmtSec(c.sec)}: ${nombreBorne(m, c.a)} → ${nombreBorne(m, c.b)}`; }
 // Estado de los pasos de la guiada. hechosAcc: { red, test, sobrecarga, corto, fuga } vistos en el simulador.
-export function estadoPasos(Pr, m, hechosAcc = {}) {
+// Cable del alumno que corresponde a un cable de la solución (mismos bornes, color y sección)
+export function cableDe(m, c) {
+  return m.cables.find((w) => ((igual(w.a, c.a) && igual(w.b, c.b)) || (igual(w.a, c.b) && igual(w.b, c.a))) && mismoColor(w.color, c.color) && +w.sec === +c.sec);
+}
+// Montaje realista: el cable puesto también tiene que estar pelado a su medida y apretado en cada borne
+const AVISO_PUNTA = { sinPelar: (b) => `No has pelado el cable en ${b}: pélalo con el pelacables`, corto: (b) => `Pelado corto en ${b}: el aislante entra en el borne y no hace contacto`,
+  largo: (b) => `Pelado largo en ${b}: queda cobre a la vista`, flojo: (b) => `No has apretado el borne ${b}: apriétalo con el destornillador y su punta`,
+  pasado: (b) => `Borne ${b} apretado con el taladro: se pasa el par; aprieta a mano` };
+// opts.puntas (guiada en montaje realista): un paso de cables no está hecho si falta pelar o apretar algún extremo
+export function estadoPasos(Pr, m, hechosAcc = {}, opts = {}) {
   const sol = modeloSolucion(Pr); const porId = new Map(sol.cables.map((c) => [c.id, c]));
+  const P = opts.puntas ? estadoPuntas(m) : null;
   let antes = true;
   return Pr.pasos.map((s, i) => {
-    let ok = false, faltan = [];
-    if (s.cables) { const cs = s.cables.map((id) => porId.get(id)).filter(Boolean); faltan = cs.filter((c) => !cableHecho(m, c)).map((c) => textoCable(sol, c)); ok = !faltan.length; }
+    let ok = false, faltan = []; const avisos = [];
+    if (s.cables) { const cs = s.cables.map((id) => porId.get(id)).filter(Boolean); faltan = cs.filter((c) => !cableHecho(m, c)).map((c) => textoCable(sol, c));
+      if (P) for (const c of cs) { const w = cableDe(m, c); const e = w && P.get(w.id); if (!e) continue; for (const l of ['a', 'b']) if (AVISO_PUNTA[e[l]]) avisos.push(AVISO_PUNTA[e[l]](nombreBorne(m, w[l]))); }
+      faltan = faltan.concat(avisos); ok = !faltan.length; }
     else if (s.fichas) { const p = partePorId(m, s.fichas); ok = !!p && (Pr.fichasPos || ['B1', 'B2', 'B3']).every((b) => p.fichas?.[b]); }
     else if (s.accion) ok = !!hechosAcc[s.accion];
-    const r = { i, ok: ok && antes, okSolo: ok, faltan }; if (!ok) antes = false; return r;
+    const r = { i, ok: ok && antes, okSolo: ok, faltan, avisos }; if (!ok) antes = false; return r;
   });
 }
 // Corrección final (guiada y autónoma): funciona en todas las posiciones y cumple las normas

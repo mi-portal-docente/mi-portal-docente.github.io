@@ -185,15 +185,17 @@ export class Montaje {
   }
 
   // ------------------------------------------------------------ juego
+  // si llega un clic mientras se anima el paso anterior, se termina ya esa animación y se atiende el clic (no se pierde)
+  acabarAnim() { const A = this.anim; if (!A) return; try { A.paso(1); } catch (e) { /* sin pieza */ } A.fin(); }
   elegir(id) {
-    if (this.anim || this.acabado || this.lab.ro) return;
+    this.acabarAnim(); if (this.anim || this.acabado || this.lab.ro) return;
     const P = this.paso; if (!P) return; this.sel = id;
     if (id !== P.herr) { this.fallo(P, `❌ ${NOMBRE_HERR[id] || id} no es la herramienta de este paso. ${PISTA[P.herr] || ''}`); return; }
     if (P.punta || P.mm) { this.msg = { t: P.punta ? `Bien: ${NOMBRE_HERR[id]}. Ahora elige la punta.` : `Bien: el pelacables. Ahora ajusta el tope de longitud.`, cls: 'info' }; this.lab.lado(); this.lab.barra(); return; }
     this.acierto(P);
   }
-  elegirPunta(k) { const P = this.paso; if (!P?.punta || this.sel !== 'destornillador' || this.anim) return; this.punta = k; if (!P.punta.includes(k)) return this.fallo(P, `❌ La punta ${PUNTAS[k]?.n || k} no encaja: baila y estropea la cabeza del tornillo.`); this.acierto(P); }
-  elegirMM(v) { const P = this.paso; if (!P?.mm || this.sel !== 'pelacables' || this.anim) return; this.mm = +v; if (+v !== P.mm) return this.fallo(P, +v < P.mm ? `❌ ${v} mm es poco: el aislante entraría en el borne y no haría buen contacto.` : `❌ ${v} mm es demasiado: quedaría cobre a la vista fuera del borne.`); this.acierto(P); }
+  elegirPunta(k) { this.acabarAnim(); const P = this.paso; if (!P?.punta || this.sel !== 'destornillador' || this.anim) return; this.punta = k; if (!P.punta.includes(k)) return this.fallo(P, `❌ La punta ${PUNTAS[k]?.n || k} no encaja: baila y estropea la cabeza del tornillo.`); this.acierto(P); }
+  elegirMM(v) { this.acabarAnim(); const P = this.paso; if (!P?.mm || this.sel !== 'pelacables' || this.anim) return; this.mm = +v; if (+v !== P.mm) return this.fallo(P, +v < P.mm ? `❌ ${v} mm es poco: el aislante entraría en el borne y no haría buen contacto.` : `❌ ${v} mm es demasiado: quedaría cobre a la vista fuera del borne.`); this.acierto(P); }
   fallo(P, t) { this.errores++; this.log.push({ p: P.id, h: this.sel === 'destornillador' && P.punta ? 'destornillador ' + this.punta : this.sel === 'pelacables' && P.mm ? 'pelacables ' + this.mm + ' mm' : this.sel, ok: false }); this.msg = { t, cls: 'ko' }; this.guardar(); this.sacudir(); this.lab.lado(); this.lab.barra(); }
   acierto(P) {
     this.log.push({ p: P.id, h: this.sel, ok: true }); this.msg = null;
@@ -224,7 +226,8 @@ export class Montaje {
       else { o.rotation.set(-Math.PI / 2, 0, 0); base.add(V(0, 3, 4)); paso = (k) => { o.position.y = base.y + (k < 0.3 ? (1 - k / 0.3) * 8 : 0); o.userData.cerrar?.(k > 0.35 && k < 0.8 ? 1 : 0); o.userData.abrir?.(k > 0.35 && k < 0.8 ? 0.03 : 0.3); }; }
       o.position.copy(base);
     }
-    this.anim = { paso: (k) => { if (o) paso(k); }, t0, dur, fin: () => { this.actor.clear(); this.anim = null; fin(); } };
+    const A = { paso: (k) => { if (o) paso(k); }, t0, dur, fin: () => { if (this.anim !== A) return; this.actor.clear(); this.anim = null; fin(); } }; this.anim = A;
+    setTimeout(() => { if (this.anim === A) { A.paso(1); A.fin(); } }, dur + 400); // aunque el PC vaya lento y no pinte, el paso se termina
     this.ir([p.x + f.d * 0.25, p.y + f.d * 0.2, p.z + f.d * 0.9], [p.x, p.y, p.z], 0.6);
   }
   frame(dt) {
