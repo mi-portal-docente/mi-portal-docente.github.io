@@ -55,6 +55,28 @@ await clic(await scr(info.caja, 6, 5));
 { const s = await pg.evaluate((id) => window.__viv.pantallaParte(id, 0, 0), info.bom.p); await clic(s); }
 ok((await nCab()) === 3 && !(await visorAbierto()), 'con un cable en curso, pinchar la pieza conecta a su borne y nunca abre el detalle'); await cerrar();
 await vacio(); await zoom(info.int.p, 22); await pg.screenshot({ path: OUT + 'cable_conectado.png' }); await zoom(info.caja.p, 16); await pg.screenshot({ path: OUT + 'cable_conectado_ficha.png' }); await volver();
+// 3b) (v5-20261201f) empezar desde el INTERRUPTOR con clic desviado: destinos resaltados, botón «Cancelar», la boca de la ficha se resalta y el clic desviado mete el cable sin ampliar
+{ const camA = await pg.evaluate(() => window.__viv.camera.position.toArray().join()); const n0 = await nCab();
+  await clic(await scr({ p: info.int.p, t: '2' }, 16, 12));
+  ok(await pg.evaluate(() => window.__viv.cableIni?.p) === info.int.p && !(await visorAbierto()), 'clic desviado junto al tornillo del interruptor: empieza el cable y no amplía');
+  const nD = await pg.evaluate(() => { let n = 0; window.__viv.scene.traverse((o) => { if (o.name === 'aroDestino') n++; }); return n; });
+  ok(nD > 5, 'empezando en el interruptor también se resaltan los destinos (' + nD + ')');
+  ok(await pg.isVisible('#vvCancel'), 'con un cable empezado se ve el botón «Cancelar cable (Esc)»');
+  await zoom(info.caja.p, 16); const s = await scr({ p: info.caja.p, t: info.caja.t }, 10, 8); await pg.mouse.move(s.x, s.y, { steps: 3 }); await wait(600);
+  const st = await pg.evaluate(() => document.querySelector('#vvStatus').textContent);
+  ok(/boca resaltada/.test(st), 'la barra dice «pulsa la boca resaltada para meter el cable» (' + st.slice(0, 70) + ')');
+  await pg.screenshot({ path: OUT + 'boca_resaltada.png' }); await pg.mouse.down(); await pg.mouse.up(); await wait(900);
+  ok((await nCab()) === n0 + 1 && !(await visorAbierto()), 'el clic desviado mete el cable en la boca de la ficha sin ampliar ni abrir el detalle');
+  ok(!(await pg.isVisible('#vvCancel')), 'al conectar desaparece el botón «Cancelar»');
+  await vacio(); await wait(400); await pg.screenshot({ path: OUT + 'cable_en_boca.png' }); await volver();
+  ok((await pg.evaluate(() => window.__viv.camera.position.toArray().join())) === camA, 'la vista no se ha ampliado sola'); }
+// 3c) bornes del portalámparas visibles sobre el cuerpo, y el botón «Cancelar» (tablet, sin Esc)
+ok((await pg.evaluate(() => { let n = 0; window.__viv.scene.traverse((o) => { if (o.name === 'bocaBombilla') n++; }); return n; })) >= 6, 'los bornes de los portalámparas se ven sobre el cuerpo');
+await zoom(info.bom.p, 14); await clic(await scr(info.bom, 8, 6));
+ok(await pg.evaluate(() => window.__viv.cableIni?.p) === info.bom.p, 'desde el borne del portalámparas también empieza el cable');
+await pg.screenshot({ path: OUT + 'bombilla_bornes.png' });
+await pg.click('#vvCancel'); await wait(400);
+ok(await pg.evaluate(() => !window.__viv.cableIni) && !(await pg.isVisible('#vvCancel')), 'el botón «Cancelar cable» para la acción'); await volver();
 // 4) Esc cancela; clic en vacío cancela
 await clic(await scr(info.mod)); await pg.keyboard.press('Escape'); await wait(300);
 ok(await pg.evaluate(() => !window.__viv.cableIni), 'Esc cancela el cable en curso');
