@@ -336,6 +336,7 @@ export function crearEditor({ db, aula, gruposDe }) {
     if (esRec) { data.para = e.para || []; data.visibleAl = publicado ? visibleAlDe(e.grupos, data.para) : []; }
     if (e.criterio && entregable && !esEx) data.criterio = e.criterio;
     if (e.contenido && M) data.contenido = e.contenido;
+    else if (e.id && st.items.get(e.id)?.contenido?.examenAct) data.contenido = { examenAct: st.items.get(e.id).contenido.examenAct }; // las oportunidades del examen de una actividad no se pierden al editar
     // v5: sección, PDF y versión interactiva (solo con las reglas nuevas; al editar no se pierden)
     if (st.reglasV5) { if (e.seccion) data.seccion = e.seccion; if (e.pdf?.archivo) data.pdf = e.pdf; if (e.interactivo?.tipo) data.interactivo = e.interactivo; }
     try {

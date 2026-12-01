@@ -1626,3 +1626,21 @@ misma clase puede estar en EEE pero no en Proyecto).
 - viv_alumno_e2e: tira los 17 cables de la solución pinchando bornes (cuadro, PIA, fichas, interruptores, bombillas, enchufe), pela y aprieta los 24 extremos, en escritorio (ratón) y tablet 1180×820 (táctil).
 - Fallo encontrado y arreglado: pelacables/destornillador/polímetro con un clic algo desviado en el tornillo del interruptor (borne 1) decían «Pulsa un borne»: ahora van al borne más cercano de la pieza.
 - Pendiente: en tablet, en la vista general las bocas de la aparamenta del cuadro (L/N) quedan a ~6 px: hay que tocar casi exacto o acercar (botón + o dos dedos); el aro resaltado indica la boca.
+## 01/12/2026 · Examen de «Cables» con oportunidades (t236u) — rama grok-examen (sin publicar)
+- Problema: el examen solo se podía hacer «una vez» en el navegador (si había entrega, no se abría), pero si el alumno recargaba
+  a mitad no había nada guardado y empezaba de nuevo (intentos ilimitados); y el profesor no podía elegir las oportunidades.
+- Ahora: **el intento se anota en el servidor al EMPEZAR** (trabajo en borrador con `datos.examen.empezados`), así recargar o cerrar
+  a mitad gasta el intento (el alumno ve «Tu intento se quedó sin entregar»). Al terminar se entrega solo y se guarda en
+  `datos.examen.intentos` ({k, f, a, t, n}); el `texto` del trabajo es el del MEJOR intento (lo lee el cuaderno para la nota sugerida).
+  Nunca se borra un intento anterior. La entrega de antes (sin `datos.examen`) cuenta como el intento 1 y pasa a la lista al empezar el 2.º.
+- Oportunidades: por defecto **1**. Profesor → tarjeta de la actividad → «Oportunidades: N» (1–10, para todos), y en su casilla del
+  cuaderno «+1 oportunidad para el nº X» (solo ese alumno). Se guardan en `items/{id}.contenido.examenAct = { intentos, extra }` (campo
+  `contenido` que ya admitían las reglas; el editor lo conserva al guardar). A quien ya tenga nota se le «devuelve» la entrega (la regla
+  de siempre para volver a entregar): su nota y su resultado se conservan.
+- Cuaderno: la casilla muestra «ha usado X de Y», los intentos con su nota y marca el mejor; «sin entregar» si recargó a mitad.
+- Archivos: `src/act/intentos.js` (nuevo, lógica pura), `act/examen.js`, `portal/aula-vistas.js` (iniciar/entregar intento),
+  `portal/aula-clase.js`, `portal/aula-panel.js`, `portal/aula-editor.js`, `portal/main.js`, `main.js`, `asig.js`.
+- **Reglas de Firestore: SIN cambios** (usa `trabajos` tipo tarea con `datos` y `items.contenido`, que ya estaban permitidos).
+  Límite conocido: las oportunidades se comprueban en el navegador (como el «un intento» de antes); las reglas no las imponen.
+- Pruebas: `intentos_test.mjs` (7), `firebase/test/examen-intentos.test.mjs` (5, emulador; añadido a `test:reglas`),
+  `e2e/act_examen_intentos_e2e.mjs` (aula real con emuladores: `bash e2e/run_examen.sh`, 23 comprobaciones), `act_examen_e2e.mjs` sigue OK.

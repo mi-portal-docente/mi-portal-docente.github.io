@@ -18,6 +18,7 @@ import { crearVistas } from './aula-vistas.js';
 import { iniciarTablasScroll } from './tablas-scroll.js';
 import { seccionesActivas, seccionesDe, seccionesVisibles, vistaNueva, pendientesPorSeccion, seccionDe } from '../lms/secciones.js';
 import { crearClase } from './aula-clase.js';
+import { intentosMax } from '../act/intentos.js';
 import { crearDirectoAlumno } from './directo.js';
 import { crearConcurso } from './concurso-ui.js';
 
@@ -131,11 +132,17 @@ const PORTAL = window.PORTAL = {
     examenActividad(url) {
       if (!aula || rol !== 'profesor') return null;
       const L = [...aula.st.items.values()].filter((x) => x.tipo === 'actividad' && !x.papelera && x.curso === aula.st.cursoSel && (x.enlaces || []).some((e) => e.u === url)).sort((a, b) => (b.actualizado || 0) - (a.actualizado || 0));
-      return L.length ? { id: L[0].id, publicado: !!L[0].publicado, n: L.length } : null;
+      return L.length ? { id: L[0].id, publicado: !!L[0].publicado, n: L.length, intentos: intentosMax(L[0].contenido, null) } : null;
     },
+    // Oportunidades del examen de una actividad (profesor): n = para todos; al + total = solo para ese alumno
+    intentosExamen(id) { const it = aula?.st.items.get(id); return it ? intentosMax(it.contenido, null) : 1; },
+    ajustarIntentosExamen(id, o, devolver) { return clase?.ajustarIntentos ? clase.ajustarIntentos(id, o, devolver) : Promise.reject(new Error('sin-clase')); },
+    entregasConNotaExamen(id) { return clase?.entregasConNota ? clase.entregasConNota(id) : Promise.resolve([]); },
     alternarExamenActividad(id) { return clase?.publicarId ? clase.publicarId(id) : Promise.reject(new Error('sin-clase')); },
     elemento(id) { return vistas?.elemento?.(id) || null; },
     entregarActividad(itemId, texto) { return vistas ? vistas.entregarActividad(itemId, texto) : Promise.reject(new Error('sin-sesion')); },
+    iniciarIntentoActividad(itemId) { return vistas ? vistas.iniciarIntentoActividad(itemId) : Promise.reject(new Error('sin-sesion')); },
+    entregarIntentoActividad(itemId, k, res, texto) { return vistas ? vistas.entregarIntentoActividad(itemId, k, res, texto) : Promise.reject(new Error('sin-sesion')); },
     // Estado de una actividad para su tarjeta (HTML corto) o null.
     actividadEstado(url) {
       if (!aula) return null;

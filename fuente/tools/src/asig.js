@@ -97,15 +97,20 @@ function examenCardHTML(x, P, prof) {
   const url = enlaceExamen(x);
   if (prof) {
     const E = P?.aula?.examenActividad?.(url); const activa = P?.aula?.activa?.();
-    const est = E ? (E.publicado ? 'Examen abierto: los alumnos pueden hacerlo (un intento).' : 'Examen cerrado: los alumnos no pueden entrar.') : 'Primero la tarea (práctica con ayudas); después, el examen: sin ayudas, un intento y con tiempo.';
+    const nI = E?.intentos || 1; const est = E ? (E.publicado ? `Examen abierto: los alumnos pueden hacerlo (${nI === 1 ? 'un intento' : nI + ' oportunidades'}).` : 'Examen cerrado: los alumnos no pueden entrar.') : 'Primero la tarea (práctica con ayudas); después, el examen: sin ayudas, un intento y con tiempo.';
     return `<div class="ac-ex"><div class="ac-ex-t">${ic('clipboard-check')} <b>Modo examen</b> <small>${esc(est)}</small></div><div class="ac-card-acts">
       <a class="btn" href="${url}">${ic('eye')} Probar el examen</a>
       ${activa && !E ? `<button class="btn" data-asignarex="${esc(x.id)}">${ic('clipboard-check')} Asignar como examen</button>` : ''}
-      ${E ? `<button class="btn ac-cand ${E.publicado ? 'ab' : 'ce'}" data-exlock="${esc(E.id)}" aria-pressed="${!E.publicado}" title="${E.publicado ? 'Pulsa para cerrar el examen' : 'Pulsa para abrir el examen'}">${ic(E.publicado ? 'lock-open' : 'lock')} ${E.publicado ? 'Cerrar examen' : 'Abrir examen'}</button><a class="btn" href="#trabajo/${esc(E.id)}">${ic('clipboard-list')} Resultados</a>` : ''}</div></div>`;
+      ${E ? `<button class="btn ac-cand ${E.publicado ? 'ab' : 'ce'}" data-exlock="${esc(E.id)}" aria-pressed="${!E.publicado}" title="${E.publicado ? 'Pulsa para cerrar el examen' : 'Pulsa para abrir el examen'}">${ic(E.publicado ? 'lock-open' : 'lock')} ${E.publicado ? 'Cerrar examen' : 'Abrir examen'}</button><a class="btn" href="#trabajo/${esc(E.id)}">${ic('clipboard-list')} Resultados</a><button class="btn" data-exintentos="${esc(E.id)}" title="Cuántas veces puede hacer el examen cada alumno">${ic('rotate-ccw')} Oportunidades: ${nI}</button>` : ''}</div></div>`;
   }
-  const a = P?.aula?.asignacionActividad?.(url);
-  const est = !a ? `${ic('lock')} Examen cerrado: tu profesor lo abrirá cuando toque.` : a.entregado ? `${ic('circle-check')} Examen entregado${a.nota != null ? ` · nota ${esc(String(a.nota).replace('.', ','))}` : ''}.` : `${ic('lock-open')} Examen abierto: un solo intento, sin ayudas.`;
-  return `<div class="ac-ex"><div class="ac-ex-t">${ic('clipboard-check')} <b>Examen</b> <small>${est}</small></div>${a && !a.entregado ? `<div class="ac-card-acts"><a class="btn primary" href="${url}">${ic('play')} Hacer el examen</a></div>` : ''}</div>`;
+  const a = P?.aula?.asignacionActividad?.(url); const I = a?.intentos; const quedan = I ? I.quedan : a && !a.entregado ? 1 : 0;
+  const nota = a?.nota != null ? ` · nota ${esc(String(a.nota).replace('.', ','))}` : '';
+  const est = !a ? `${ic('lock')} Examen cerrado: tu profesor lo abrirá cuando toque.`
+    : a.entregado && !quedan ? `${ic('circle-check')} Examen entregado${nota}.`
+    : !a.entregado && I && I.usados > 0 && !quedan ? `${ic('triangle-exclamation-point')} Examen sin entregar (se cerró a mitad): pide otra oportunidad a tu profesor.`
+    : a.entregado ? `${ic('circle-check')} Examen entregado${nota} · te ${quedan === 1 ? 'queda 1 oportunidad' : 'quedan ' + quedan + ' oportunidades'}.`
+    : `${ic('lock-open')} Examen abierto: ${I && I.max > 1 ? I.max + ' oportunidades' : 'un solo intento'}, sin ayudas.`;
+  return `<div class="ac-ex"><div class="ac-ex-t">${ic('clipboard-check')} <b>Examen</b> <small>${est}</small></div>${a && quedan > 0 ? `<div class="ac-card-acts"><a class="btn primary" href="${url}">${ic('play')} Hacer el examen</a></div>` : ''}</div>`;
 }
 function actividadesHTML(id) {
   const L = actividadesDe(id); const P = portal(); const prof = !!P?.esProfesor;
