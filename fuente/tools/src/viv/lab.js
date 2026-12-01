@@ -538,7 +538,9 @@ export class ViviendaLab {
     if (this.ro) { const p = this.parteEn(q); if (p && this.red) { coger(); this.accionar(p); } else if (p) { coger(); this.sel = { k: 'parte', id: p.id }; this.construir(); this.lado(); this.abrirDetalle(p.id); } return; }
     if (this.colocar) { coger(); this.poner(this.colocar, q); return; }
     const b = this.tool === 'tubo' ? null : this.borneEn(q, e);
-    if (this.tool !== 'mover' && this.tool !== 'tubo') { if (this.usarHerramienta(this.tool, q, b)) coger(); return; }
+    if (this.tool !== 'mover' && this.tool !== 'tubo') { let bh = b;
+      if (!bh && ['pelacables', 'destornillador', 'multimetro', 'buscapolos'].includes(this.tool)) { const p0 = this.parteEn(q, e); if (p0) { let d3 = Infinity; for (const x of bornes(p0)) { const ref = { p: p0.id, t: x.t }; const v = this.pbV(ref); if (!v) continue; const d = Math.hypot(v.x - q.x, v.y - q.y); if (d < d3) { d3 = d; bh = ref; } } if (d3 > (p0.type === 'caja' ? 1.4 : 3)) bh = null; } } /* con pelacables, destornillador o polímetro, un clic algo desviado sobre la pieza va a su borne más cercano */
+      if (this.usarHerramienta(this.tool, q, bh)) coger(); return; }
     if (b && !this.red) { coger(); if (this.cableIni && !(this.cableIni.p === b.p && this.cableIni.t === b.t)) { this.nuevoCable(this.cableIni, b); this.cableIni = null; } else { this.cableIni = b; this.arrCable = true; } this.construir(); this.estado(); return; }
     const p = this.parteEn(q, e);
     if (this.cableIni && this.tool !== 'tubo') { coger(); const b2 = !this.red && this.borneDeParte(p, e); if (b2 && !(b2.p === this.cableIni.p && b2.t === this.cableIni.t)) { this.nuevoCable(this.cableIni, b2); this.cableIni = null; this.tmp?.clear(); } else if (!p) { this.cableIni = null; this.tmp?.clear(); } this.construir(); this.estado(); return; } /* con un cable en curso nunca se abre el detalle: el clic en la pieza conecta al borne más cercano; en vacío cancela */
