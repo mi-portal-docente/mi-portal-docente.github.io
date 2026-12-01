@@ -1,5 +1,5 @@
-// e2e (30/11/2026) · Instalación de vivienda: las piezas del tablero se ven ya con el modelo 3D detallado, sin pulsarlas
-// (mecanismos terminados con marco y tecla, bombilla con casquillo E27 y ampolla), y se abren solos para cablear.
+// e2e (01/12/2026) · Instalación de vivienda: las piezas del tablero usan el MISMO modelo realista de la ventana 3D, sin pulsarlas
+// (mecanismos vistos por detrás con sus bornes y marcado; con tensión, terminados con marco y tecla).
 //   PORTAL_BASE=http://127.0.0.1:8777/index.html OUT=dir node viv_tablero_detalle_e2e.mjs
 import { chromium } from 'playwright-core';
 import { hashCodigo, leerConfig } from './set-codigo.mjs';
@@ -18,30 +18,27 @@ const visorAbierto = () => pg.evaluate(() => !document.querySelector('.vv-visor'
 const cerrar = async () => { if (await visorAbierto()) { await pg.click('[data-vis=cerrar]'); await wait(300); } };
 const clicParte = async (id, dx = 0, dy = 0) => { const s = await pg.evaluate(([id, dx, dy]) => window.__viv.pantallaParte(id, dx, dy), [id, dx, dy]); await pg.mouse.move(s.x, s.y, { steps: 2 }); await pg.mouse.down(); await pg.mouse.up(); await wait(900); };
 
-const cerrados = () => pg.evaluate(() => { let n = 0; window.__viv.scene.traverse((o) => { if (o.userData?.partes?.marco && o.userData.partes.tecla?.children.length) n++; }); return n; });
-const nBornesMec = (id) => pg.evaluate((id) => { const v = window.__viv; const c = v.pantallaParte(id); let n = 0; v.scene.traverse((o) => { if (o.isMesh && o.geometry === v.geoBorne()) { const p = o.getWorldPosition(new o.position.constructor()); const s = v.pantalla(p.x, p.y, p.z); if (Math.hypot(s.x - c.x, s.y - c.y) < 60) n++; } }); return n; }, id);
+const cerrados = () => pg.evaluate(() => { let n = 0; window.__viv.scene.traverse((o) => { if (o.userData?.partes?.marco && o.userData.partes.marco.visible && o.userData.partes.tecla?.visible) n++; }); return n; });
+const realistas = () => pg.evaluate(() => { let n = 0; window.__viv.scene.traverse((o) => { const P = o.userData?.partes; if (P?.marco && P.mecanismo && !P.marco.visible && Math.abs(P.mecanismo.rotation.y - Math.PI) < 1e-6 && P.mecanismo.getObjectByName('esquema')) n++; }); return n; });
 await pg.goto(base + '#inicio'); await wait(1200);
 await pg.evaluate(() => { location.hash = '#eee/vivienda/tablero'; }); await wait(3500);
 await pg.evaluate(() => window.__viv.cargarSolucion()); await wait(800);
 ok(await pg.evaluate(() => !!document.querySelector('#vvGL canvas') && document.querySelector('#vvGL canvas').getBoundingClientRect().width > 300), 'el tablero 3D está en pantalla');
 const mecs = await pg.evaluate(() => window.__viv.m.parts.filter((p) => ['interruptor', 'conmutador', 'cruzamiento', 'pulsador', 'enchufe', 'enchufe2', 'minutero'].includes(p.type)).map((p) => p.id));
-ok((await cerrados()) === mecs.length, `sin pulsar nada, los ${mecs.length} mecanismos se ven terminados (marco y tecla): ${await cerrados()}`);
-ok((await nBornesMec('I1')) === 0, 'interruptor cerrado: sin bornes dorados encima de la tecla');
-ok(await pg.evaluate(() => { let n = 0; window.__viv.scene.traverse((o) => { if (o.isMesh && o.geometry?.type === 'LatheGeometry' && o.name === 'bombilla') n++; }); return n; }) === 3, 'las 3 bombillas con ampolla A60 y casquillo E27 a la vista');
-ok(await pg.evaluate(() => window.__viv.renderer.getPixelRatio() >= 1), 'nitidez del tablero (pixel ratio ≥ 1)');
+ok((await realistas()) === mecs.length, `sin pulsar nada, los ${mecs.length} mecanismos se ven con el modelo realista de la ventana 3D (por detrás, con su marcado y bornes): ${await realistas()}`);
+ok(await pg.evaluate(() => { let n = 0; window.__viv.scene.traverse((o) => { if (o.name === 'rosca' && o.parent?.name === 'portalamparas') n++; }); return n; }) === 3, 'las 3 bombillas con el portalámparas realista (casquillo E27, bornes y rótulos)');
+ok(await pg.evaluate(() => { const v = window.__viv; const a = v.pantallaBorne('I1', '1'), b = v.pantallaBorne('I1', '2'); return a && b && Math.hypot(a.x - b.x, a.y - b.y) > 5; }), 'los bornes del interruptor están donde los tornillos del modelo');
 const cam = await pg.evaluate(() => { const v = window.__viv; return v.controls.target.y - v.camera.position.y; });
 ok(cam > 20, 'vista inicial algo inclinada para ver el relieve (' + Math.round(cam) + ')');
 await pg.screenshot({ path: OUT + 'tablero_sin_pulsar.png' });
-// al pasar el puntero por encima, el mecanismo se abre y se ven sus bornes
-{ const s = await pg.evaluate(() => window.__viv.pantallaParte('I1', 0, 2.5)); await pg.mouse.move(s.x, s.y, { steps: 3 }); await wait(700); }
-ok((await cerrados()) === mecs.length - 1 && (await nBornesMec('I1')) >= 2, 'al pasar por encima, el interruptor se abre y muestra sus bornes');
-await pg.screenshot({ path: OUT + 'tablero_interruptor_hover.png' });
-await pg.mouse.move(5, 5); await pg.evaluate(() => { const v = window.__viv; v._hovP = null; v.construir(); }); await wait(300);
-ok((await cerrados()) === mecs.length, 'al salir, vuelve a verse terminado');
+// con tensión: terminados (marco y tecla / tapa Schuko) con el mismo modelo
+await pg.click('#vvRed'); await wait(800);
+ok((await cerrados()) === mecs.length, 'con tensión, los mecanismos se ven terminados (marco y tecla)');
+await pg.screenshot({ path: OUT + 'tablero_con_tension.png' });
 // tirar un cable entre dos bornes de piezas cerradas sigue funcionando (desde cero)
 await pg.evaluate(() => { location.hash = '#eee/vivienda/libre'; }); await wait(3000);
 const ids = await pg.evaluate(() => { const v = window.__viv; v.poner('interruptor', { x: 40, y: 40 }); const a = v.m.parts[v.m.parts.length - 1].id; v.poner('bombilla', { x: 70, y: 40 }); const c = v.m.parts[v.m.parts.length - 1].id; v.colocar = null; v.sel = null; v._hovP = null; v.construir(); return [a, c]; });
-ok((await cerrados()) >= 1, 'un interruptor recién puesto se ve terminado');
+ok((await realistas()) >= 1, 'un interruptor recién puesto se ve con el modelo realista');
 const nCab = () => pg.evaluate(() => window.__viv.m.cables.length); const c0 = await nCab();
 const borne = async (ref) => { const s = await pg.evaluate(([p, t]) => { const v = window.__viv; const P = v.posBorne ? null : null; void P; return v.pantallaBorne ? v.pantallaBorne(p, t) : null; }, ref); return s; };
 let s1 = await borne([ids[0], 'L']);
