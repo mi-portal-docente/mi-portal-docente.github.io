@@ -13,6 +13,7 @@ import { idItem, ordenEntre, leeEnlaces, categoriaDe, tipoAdjunto, urlSegura, fm
 import { crearEditor, estadoPub, fFecha, PEND_T } from './aula-editor.js';
 import { textoHTML } from './aula-vistas.js';
 import { crearJson } from './aula-json.js';
+import { contenidoConIntentos, intentosMax } from '../act/intentos.js';
 import { crearBanco } from './aula-banco.js';
 import { crearDirectoProfe } from './directo.js';
 import { subirArchivo } from './archivos.js';
@@ -668,7 +669,23 @@ export function crearClase({ db, aula, rol, ses, estado }) {
     try { await setDoc(doc(db, 'anuncios', idItem()), { curso: st.cursoSel, asig: C.asig, texto, enlaces: leeEnlaces(fd.get('enlaces'), 10), grupos, visible: grupos, fecha: Date.now(), pub }); f.reset(); pintar(); }
     catch (e) { msg.textContent = '❌ No se ha podido publicar (' + (e?.code || 'error') + ').'; msg.className = 'pn-msg ko'; }
   }
+  // Examen de una actividad 3D: oportunidades. `n` = para todos; `al` ('grupo_nº') + `total` = solo para ese alumno.
+  // Solo escribe contenido.examenAct del elemento (nada de entregas ni notas). Quien ya tenía nota necesita que se le DEVUELVA la
+  // entrega para poder repetir (regla de Firestore de siempre): `devolver` marca como «devuelta» (la nota se conserva, no se toca).
+  async function ajustarIntentos(id, o = {}, devolver = []) {
+    const it = st.items.get(id); if (!it) throw new Error('sin-elemento');
+    const c = contenidoConIntentos(it.contenido, o);
+    const bt = writeBatch(db); bt.update(doc(db, 'items', id), { contenido: c, actualizado: Date.now() });
+    for (const tid of devolver) bt.update(doc(db, 'trabajos', tid), { estado: 'devuelto', devFecha: Date.now() });
+    await bt.commit(); return c;
+  }
+  // Entregas con nota de este examen (para devolverlas al subir las oportunidades de todos): ids de trabajo.
+  async function entregasConNota(id) {
+    const [T, N] = await Promise.all([getDocs(query(collection(db, 'trabajos'), where('item', '==', id))), getDocs(query(collection(db, 'notas'), where('item', '==', id)))]);
+    const conNota = new Set(N.docs.filter((d) => d.data().nota != null).map((d) => d.id));
+    return T.docs.filter((d) => conNota.has(d.id) && d.data().tipo === 'tarea' && (d.data().estado || 'entregado') === 'entregado').map((d) => d.id);
+  }
   window.addEventListener('portal-aula', () => { if (C.el?.isConnected && !C.drag) pintar(); });
-  return { render, pintar, importar, reutilizar, importarSemilla, json, editar: (id) => { const it = st.items.get(id); if (it && editor) editor.abrir(it); }, editor,
+  return { render, ajustarIntentos, entregasConNota, intentosDe: (id, al) => { const it = st.items.get(id); return it ? intentosMax(it.contenido, al) : 1; }, pintar, importar, reutilizar, importarSemilla, json, editar: (id) => { const it = st.items.get(id); if (it && editor) editor.abrir(it); }, editor,
     publicarId: (id) => { const it = st.items.get(id); return it ? publicar(it) : Promise.resolve(); }, adjuntosHTML, datosAlumno, get vista() { return C.vista; } };
 }

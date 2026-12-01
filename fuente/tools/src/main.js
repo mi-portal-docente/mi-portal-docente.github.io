@@ -423,7 +423,8 @@ function abrirActividad(asig, id) {
   const cab = `<nav class="crumbs static" aria-label="Estás en"><div><a href="#inicio">Inicio</a> › <a href="#asignaturas">Asignaturas</a> › <a href="#asig/${asig}">${esc(a.corto)}</a> › <a href="#asig/${asig}/${conSecciones(asig) ? 'laboratorio' : 'actividades'}">${conSecciones(asig) ? 'Laboratorio' : 'Actividades de clase'}</a> › <span aria-current="page">${examen ? 'Examen: ' : ''}${esc(def.titulo)}</span></div><div class="prof">${chip()}</div></nav>`;
   act = new Actividad3D($('#act'), def, { cabecera: cab, volver: `#asig/${asig}/${conSecciones(asig) ? 'laboratorio' : 'actividades'}`, esProfesor: !!P?.esProfesor, examen, tarea: enlaceActividad(def),
     asignacion: () => P?.aula?.asignacionActividad?.(url) || null,
-    entregar: (itemId, texto) => P.aula.entregarActividad(itemId, texto) });
+    entregar: (itemId, texto) => P.aula.entregarActividad(itemId, texto),
+    iniciar: (itemId) => P.aula.iniciarIntentoActividad(itemId), entregarIntento: (itemId, k, res, texto) => P.aula.entregarIntentoActividad(itemId, k, res, texto) });
   window.__act = act;
 }
 
@@ -745,6 +746,21 @@ else {
     const def = actividad(asigActual.id, b.dataset.asignarex); if (!def?.examen) return;
     portal()?.aula?.asignarActividad?.({ asig: def.asig, titulo: `Examen: ${def.titulo}`, enlace: enlaceExamen(def), tituloEnlace: `Examen: ${def.titulo} (actividad 3D)`, estado: 'borrador', categoria: 'examenes',
       texto: `Examen de la actividad «${def.titulo}». Sin ayudas ni pistas, con tiempo y un solo intento: al terminar se entrega solo y la nota automática llega al cuaderno.\n\nSe guarda cerrado (borrador): ábrelo con el candado de la tarjeta de la actividad, o publicándolo, cuando toque hacer el examen.` });
+  });
+  // Oportunidades del examen (para todos los alumnos). Subirlas no toca ninguna entrega ni nota; a quien ya tenga nota se le
+  // «devuelve» la entrega (la regla de siempre para volver a entregar) y la nota se conserva. Por alumno: en su casilla del cuaderno.
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest?.('[data-exintentos]'); if (!b) return; e.preventDefault(); const A = portal()?.aula; if (!A?.ajustarIntentosExamen) return;
+    const id = b.dataset.exintentos; const ahora = A.intentosExamen?.(id) || 1;
+    const r = window.prompt(`¿Cuántas oportunidades tiene cada alumno para hacer el examen? (1 a 10)\nAhora: ${ahora}. Cuenta la mejor nota. Para un solo alumno: Panel → Cuaderno → su casilla → «+1 oportunidad».`, String(ahora));
+    if (r == null) return; const n = Math.floor(Number(String(r).replace(',', '.'))); if (!(n >= 1 && n <= 10)) { alert('Escribe un número entero entre 1 y 10.'); return; }
+    if (n === ahora) return; b.disabled = true;
+    try {
+      let dev = [];
+      if (n > ahora) { dev = await A.entregasConNotaExamen(id); if (dev.length && !window.confirm(`${dev.length} alumno(s) ya tienen nota. Para que puedan repetir se les devolverá la entrega (su nota y su resultado se conservan). ¿Seguir?`)) return; }
+      await A.ajustarIntentosExamen(id, { n }, dev);
+    } catch (er) { alert('No se han podido cambiar las oportunidades: ' + (er?.message || 'revisa la conexión.')); }
+    finally { b.disabled = false; if (curScreen === 'asig' && asigActual) pintarAsig(asigActual); }
   });
   document.addEventListener('click', async (e) => {
     const b = e.target.closest?.('[data-exlock]'); if (!b) return; e.preventDefault(); b.disabled = true;

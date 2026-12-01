@@ -6,6 +6,7 @@ import { bajasEn } from '../lms/matricula.js';
 import { enlacesVivosHTML, slotCopias, rellenarCopias } from './copias-ui.js';
 import { elegirYAbrirVisor } from './evidencias.js';
 import { leerResultado } from '../act/resultado.js';
+import { resumenIntentos, entregasExamen, mejorIntento, contenidoConIntentos } from '../act/intentos.js';
 import { esc, nombreArchivo } from './util.js';
 import { ic } from './ico.js';
 import { BIBLIOTECA, asignatura, TIPOS, CATEGORIAS, ETAPAS } from '../lms/biblioteca.js';
@@ -239,6 +240,7 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
     }).join('');
     return `<table class="pn-t ap-tabla"><thead>${head}</thead><tbody>${body}</tbody></table>`;
   }
+  const esExamenActividad = (it) => it.tipo === 'actividad' && (it.enlaces || []).some((e) => /\/actividades\/[^/]+-examen$/.test(e.u || ''));
   async function cargarExamenProfe(id) {
     if (A.cargaEx.has(id)) return A.cargaEx.get(id);
     const r = await aula.examen(id, { claves: true }); A.cargaEx.set(id, r); return r;
@@ -259,6 +261,11 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
     else h += `<div class="pn-small">${tr.estado === 'en_curso' ? '⏳ Examen empezado, sin entregar' : '📥 Entregado'} · ${fFecha(tr.fecha)}${it.fechaEntrega && tr.fecha > it.fechaEntrega ? ' · <b>con retraso</b>' : ''}</div>`;
     const det = nt?.detalle || {};
     let auto = null;
+    if (esExamenActividad(it)) { // examen de una actividad 3D: intentos de este alumno y «+1 oportunidad»
+      const alId = `${g.id}_${ab.n}`; const R = resumenIntentos(it.contenido, alId, tr); const L = entregasExamen(tr); const mj = mejorIntento(L);
+      h += `<div class="pn-inf ap-ex"><b>Oportunidades:</b> ha usado ${R.usados} de ${R.max}${R.sinEntregar ? ` · <b>${R.sinEntregar} sin entregar</b> (se cerró o recargó a mitad)` : ''}.${L.length ? `<ul class="pn-small">${L.map((x) => `<li>Intento ${esc(x.k)}: ${esc(x.a)}/${esc(x.t)} · nota ${esc(fmtNota(x.n))}${mj && mj.k === x.k && L.length > 1 ? ' · <b>la mejor (la que cuenta)</b>' : ''}</li>`).join('')}</ul>` : ''}
+        <div class="pn-acts"><button class="btn small" type="button" data-ap="masIntento">${ic('rotate-ccw')} +1 oportunidad para el nº ${pad(ab.n)}</button></div></div>`;
+    }
     if (it.tipo === 'examen') {
       const ex = A.cargaEx.get(it.id);
       if (!ex) { h += '<p class="pn-small">Cargando el examen…</p>'; cargarExamenProfe(it.id).then(() => pintarDetalle()).catch(() => { }); }
@@ -626,6 +633,16 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
         const bt = writeBatch(db); bt.update(doc(db, 'trabajos', id), { estado: 'devuelto', devFecha: Date.now() });
         if ((await getDoc(doc(db, 'notas', id))).exists()) bt.update(doc(db, 'notas', id), { nota: null, publicada: false, fecha: Date.now() });
         await bt.commit(); A.vers?.delete(id); pintarDetalle();
+      }
+      // Examen de una actividad 3D: una oportunidad más para este alumno. No toca su entrega ni su nota; si ya tenía nota,
+      // se le «devuelve» la entrega (la regla de siempre para poder volver a entregar) y la nota se conserva.
+      if (acc === 'masIntento') {
+        const g = grupoSel(); const it = st.items.get(A.abierta.k); if (!it || !esExamenActividad(it)) return; const id = idTrabajo(it.id, g.id, A.abierta.n); const alId = `${g.id}_${A.abierta.n}`;
+        const tr = A.trabajos.get(id); const R = resumenIntentos(it.contenido, alId, tr); const conNota = A.notas.get(id)?.nota != null; const devolver = !!tr && (tr.estado || 'entregado') === 'entregado' && conNota;
+        if (!(await confirmar(`¿Dar una oportunidad más al nº ${pad(A.abierta.n)}? Pasará de ${R.max} a ${R.max + 1}.${devolver ? '\n\nYa tiene nota: se le devolverá la entrega para que pueda repetir. Su nota y su resultado anterior se conservan.' : ''}`, { aceptar: '+1 oportunidad' }))) return;
+        const bt = writeBatch(db); bt.update(doc(db, 'items', it.id), { contenido: contenidoConIntentos(it.contenido, { al: alId, total: R.max + 1 }), actualizado: Date.now() });
+        if (devolver) bt.update(doc(db, 'trabajos', id), { estado: 'devuelto', devFecha: Date.now() });
+        await bt.commit(); pintarDetalle();
       }
       if (acc === 'pinReset') { const g = grupoSel(); if (await confirmar(`¿Reiniciar el PIN del nº ${pad(A.abierta.n)} de ${g.nombre}?\n\nLa próxima vez que entre con ese número podrá elegir un PIN nuevo.`)) { await deleteDoc(doc(db, 'pines', `${g.id}_${A.abierta.n}`)); alert('✔ PIN reiniciado.'); } }
       if (acc === 'pinesGrupo') {

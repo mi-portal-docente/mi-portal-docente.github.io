@@ -3,7 +3,8 @@
 // Sirven al alumno (con su grupo + nº + PIN) y al profesor (vista previa).
 import { carasHTML } from './caras-ui.js';
 import { seccionesActivas } from '../lms/secciones.js';
-import { doc, setDoc, updateDoc, serverTimestamp, arrayUnion } from 'firebase/firestore';
+import { doc, setDoc, updateDoc, getDoc, serverTimestamp, arrayUnion } from 'firebase/firestore';
+import { resumenIntentos, datosAlEmpezar, datosAlEntregar, entregasExamen } from '../act/intentos.js';
 import { esc } from './util.js';
 import { ic } from './ico.js';
 import { asignatura, TIPOS } from '../lms/biblioteca.js';
@@ -407,7 +408,28 @@ export function crearVistas({ db, aula, rol, ses, uid }) {
     if (rol !== 'alumno') return null; const t = Date.now();
     const it = [...st.items.values()].filter((x) => x.tipo === 'actividad' && x.publicado && !(x.pub && x.pub > t) && (x.enlaces || []).some((e) => e.u === url)).sort((a, b) => (b.pub || b.actualizado || 0) - (a.pub || a.actualizado || 0))[0];
     if (!it) return null; const tr = st.trabajos.get(it.id); const n = st.notas.get(it.id);
-    return { itemId: it.id, titulo: it.titulo, fechaEntrega: it.fechaEntrega || null, entregado: !!tr, texto: tr?.texto || '', nota: n && n.nota != null ? fmtNota(n.nota) : null };
+    // «entregado»: un borrador (p. ej. el intento de examen que se ha abierto pero no se ha terminado) no es una entrega.
+    return { itemId: it.id, titulo: it.titulo, fechaEntrega: it.fechaEntrega || null, entregado: !!tr && tr.estado !== 'borrador', texto: tr?.texto || '', nota: n && n.nota != null ? fmtNota(n.nota) : null,
+      intentos: resumenIntentos(it.contenido, al, tr), resultados: entregasExamen(tr) };
+  }
+  // Lee su propio trabajo en el servidor. Las reglas no dejan al alumno leer un documento que todavía no existe (permission-denied): eso es «sin trabajo».
+  async function leerTrabajo(ref) { try { const snap = await getDoc(ref); return snap.exists() ? snap.data() : null; } catch (e) { if (e?.code === 'permission-denied') return null; throw e; } }
+  // Examen con oportunidades: ABRE el intento (se anota antes de empezar, con el servidor: recargar la página a mitad gasta el intento).
+  // Falla con code «sin-intentos» si ya no quedan; con «permission-denied» si el profesor ya calificó y no le ha devuelto la entrega.
+  async function iniciarIntentoActividad(itemId) {
+    const it = st.items.get(itemId); if (!it || rol !== 'alumno') throw new Error('sin-tarea');
+    const ref = doc(db, 'trabajos', idTrabajo(it.id, ses.grupo, ses.numero)); const tr = await leerTrabajo(ref);
+    const r = resumenIntentos(it.contenido, al, tr); if (r.quedan < 1) { const e = new Error('sin-intentos'); e.code = 'sin-intentos'; throw e; }
+    const d = datosAlEmpezar(tr); // «devuelto» → «borrador» (la regla de Firestore solo admite borrador o entregado; con devFecha puede volver a entregar aunque tenga nota)
+    await setDoc(ref, { item: it.id, curso: it.curso, asig: it.asig, al, grupo: ses.grupo, numero: ses.numero, uid: uid(), tipo: 'tarea', texto: String(tr?.texto || ''), enlaces: [], fecha: serverTimestamp(), estado: tr?.estado === 'entregado' ? 'entregado' : 'borrador', datos: d }, { merge: true });
+    return { k: d.examen.empezados, max: r.max };
+  }
+  // Entrega el resultado del intento k: lo añade a datos.examen.intentos (nunca borra los anteriores) y deja como texto el del mejor.
+  async function entregarIntentoActividad(itemId, k, res, textoIntento) {
+    const it = st.items.get(itemId); if (!it || rol !== 'alumno') throw new Error('sin-tarea');
+    const ref = doc(db, 'trabajos', idTrabajo(it.id, ses.grupo, ses.numero)); const tr = await leerTrabajo(ref);
+    const x = datosAlEntregar(tr, k, { ...res, f: Date.now() }, String(textoIntento).slice(0, 9000));
+    await setDoc(ref, { item: it.id, curso: it.curso, asig: it.asig, al, grupo: ses.grupo, numero: ses.numero, uid: uid(), tipo: 'tarea', texto: x.texto, enlaces: [], fecha: serverTimestamp(), estado: 'entregado', datos: x.datos }, { merge: true });
   }
   async function entregarActividad(itemId, texto, extra) {
     const it = st.items.get(itemId); if (!it || rol !== 'alumno') throw new Error('sin-tarea');
@@ -502,5 +524,5 @@ export function crearVistas({ db, aula, rol, ses, uid }) {
     if (rol === 'alumno' && (!it.publicado || (it.pub && it.pub > Date.now()))) return { noExiste: true };
     return { it, rol, trabajo: st.trabajos.get(id) || null, nota: st.notas.get(id) || null };
   }
-  return { renderItem, estado, examenEnCurso: () => ex.id, asignacionActividad, entregarActividad, elemento, renderCalendario, renderMisTrabajos };
+  return { renderItem, estado, examenEnCurso: () => ex.id, asignacionActividad, entregarActividad, iniciarIntentoActividad, entregarIntentoActividad, elemento, renderCalendario, renderMisTrabajos };
 }

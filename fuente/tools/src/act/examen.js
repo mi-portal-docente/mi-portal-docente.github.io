@@ -20,21 +20,28 @@ export function instalarExamen(C) {
   Object.assign(P, {
     limiteExamen() { return this.def.niveles.reduce((a, n) => a + (n.tiempo || 120), 0); },
     estadoExamen() { // 'prof' | 'cerrado' | 'hecho' | 'abierto'
-      if (this.opts.esProfesor) return 'prof'; const a = this.opts.asignacion?.(); if (!a) return 'cerrado'; if (a.entregado || this._exEnviado) return 'hecho'; return 'abierto';
+      if (this.opts.esProfesor) return 'prof'; const a = this.opts.asignacion?.(); if (!a) return 'cerrado';
+      const I = a.intentos; if (I) return I.quedan > 0 ? 'abierto' : 'hecho'; // oportunidades (el profesor elige cuántas; por defecto 1)
+      return a.entregado || this._exEnviado ? 'hecho' : 'abierto';
     },
     pintar() {
       if (!ex(this)) return orig.pintar.call(this);
       const s = this.estado; const d = this.def; const L = this.$('#acLado'); if (!L) return; const total = d.niveles.reduce((a, n) => a + n.rondas.length, 0);
       const cab = `<h2 class="ax-tit">${ic('clipboard-check')} Examen: ${esc(d.titulo)}</h2>`;
       if (s.fase === 'intro') {
-        const e = this.estadoExamen(); const a = this.opts.asignacion?.();
+        const e = this.estadoExamen(); const a = this.opts.asignacion?.(); const I = a?.intentos;
         const reglas = `<ul class="ax-reglas"><li>${ic('list-checks')} ${total} preguntas de ${d.niveles.length} niveles (${d.niveles.map((n) => esc(n.n)).join(', ')}).</li>
           <li>${ic('timer')} Tiempo total: <b>${mmss(this.limiteExamen())}</b>. Si se acaba, se entrega lo que lleves.</li>
           <li>${ic('eye-off')} Sin ayudas: no verás si aciertas ni la explicación hasta el final.</li>
-          <li>${ic('lock')} Un solo intento: al terminar se entrega solo y no se puede repetir.</li></ul>`;
+          <li>${ic('lock')} ${I && I.max > 1 ? `Tienes <b>${I.max} oportunidades</b> (te ${I.quedan === 1 ? 'queda 1' : 'quedan ' + I.quedan}): cuenta la mejor nota. Cada intento se entrega solo al terminar.` : 'Un solo intento: al terminar se entrega solo y no se puede repetir.'}</li>
+          <li>${ic('triangle-exclamation-point')} Si recargas la página o sales a mitad, ese intento se da por gastado: no cierres la pestaña hasta terminar.</li></ul>`;
         if (e === 'cerrado') { L.innerHTML = `${cab}<div class="ax-aviso">${ic('lock')} <b>Examen cerrado.</b> Tu profesor lo abrirá cuando toque. Mientras tanto, practica con la tarea (la actividad normal).</div>${reglas}<div class="ac-acts"><a class="btn" href="${esc(this.opts.tarea || this.opts.volver || '#asignaturas')}">${ic('arrow-left')} Ir a la tarea</a></div>`; return; }
-        if (e === 'hecho') { const r = leerResultado(a?.texto); L.innerHTML = `${cab}<div class="ax-aviso ok">${ic('circle-check')} <b>Ya has hecho este examen.</b> ${r ? `Aciertos: <b>${r.aciertos}/${r.total}</b> · nota automática <b>${fN(r.nota)}</b>.` : ''}${a?.nota != null ? ` Nota del profesor: <b>${esc(fN(a.nota))}</b>.` : ''}</div><div class="ac-acts"><a class="btn" href="${esc(this.opts.volver || '#asignaturas')}">${ic('arrow-left')} Actividades</a></div>`; return; }
-        L.innerHTML = `${cab}<p>${esc(d.intro)}</p>${reglas}${e === 'prof' ? '<p class="ac-small">Vista del profesor: puedes probarlo; tu resultado no se guarda. El alumno solo puede hacerlo cuando abres el candado del examen en la tarjeta de la actividad.</p>' : `<p class="ac-small">Examen: <b>${esc(a?.titulo || '')}</b></p>`}
+        if (e === 'hecho') {
+          const r = leerResultado(a?.texto); const R = a?.resultados || []; const sin = I && I.entregados === 0 && I.usados > 0;
+          const lista = R.length > 1 ? `<ol class="ac-repaso ax-repaso">${R.map((x) => `<li>${ic('check')} Intento ${esc(x.k)}: ${esc(x.a)}/${esc(x.t)} · nota ${fN(x.n)}</li>`).join('')}</ol>` : '';
+          L.innerHTML = `${cab}${sin ? `<div class="ax-aviso ko">${ic('triangle-exclamation-point')} <b>Tu intento se quedó sin entregar</b> (se cerró o se recargó la página a mitad). Si tu profesor te da otra oportunidad, podrás repetirlo.</div>`
+            : `<div class="ax-aviso ok">${ic('circle-check')} <b>${I && I.max > 1 ? 'Has usado tus ' + I.max + ' oportunidades.' : 'Ya has hecho este examen.'}</b> ${r ? `${R.length > 1 ? 'Mejor resultado' : 'Aciertos'}: <b>${r.aciertos}/${r.total}</b> · nota automática <b>${fN(r.nota)}</b>.` : ''}${a?.nota != null ? ` Nota del profesor: <b>${esc(fN(a.nota))}</b>.` : ''}</div>${lista}`}<div class="ac-acts"><a class="btn" href="${esc(this.opts.volver || '#asignaturas')}">${ic('arrow-left')} Actividades</a></div>`; return; }
+        L.innerHTML = `${cab}<p>${esc(d.intro)}</p>${reglas}${e === 'prof' ? '<p class="ac-small">Vista del profesor: puedes probarlo; tu resultado no se guarda. El alumno solo puede hacerlo cuando abres el candado del examen en la tarjeta de la actividad.</p>' : `<p class="ac-small">Examen: <b>${esc(a?.titulo || '')}</b>${I && I.max > 1 ? ` · intento <b>${I.usados + 1} de ${I.max}</b>` : ''}</p>${this._exAviso ? `<div class="ax-aviso ko">${ic('triangle-exclamation-point')} ${this._exAviso}</div>` : ''}`}
           <div class="ac-acts"><button class="btn primary" data-ac="empezar">${ic('play')} Empezar el examen</button></div>`; return;
       }
       if (s.fase === 'fin') {
@@ -42,7 +49,7 @@ export function instalarExamen(C) {
         L.innerHTML = `${cab}<div class="ax-fin"><div class="ac-nota"><b>${s.aciertos}</b> de ${s.rondas.length} aciertos · Nota <b>${fN(n)}</b></div>${s.porTiempo ? `<p class="ac-small">${ic('timer')} Se acabó el tiempo: las preguntas sin contestar cuentan como fallo.</p>` : ''}</div>
           <ol class="ac-repaso ax-repaso">${s.detalle.map((x) => `<li class="${x.ok ? 'ok' : 'ko'}">${ic(x.ok ? 'check' : 'x')} ${esc(x.q)}${x.sin ? ' <small>(sin contestar)</small>' : ''}</li>`).join('')}</ol>
           <div class="ax-envio" id="axEnvio">${env}</div>
-          <div class="ac-acts">${this._exError ? `<button class="btn primary" data-ac="exreenviar">${ic('send')} Volver a enviar</button>` : ''}<a class="btn" href="${esc(this.opts.volver || '#asignaturas')}">${ic('arrow-left')} Actividades</a></div>`; return;
+          <div class="ac-acts">${this._exError ? `<button class="btn primary" data-ac="exreenviar">${ic('send')} Volver a enviar</button>` : ''}${this._exEnviado && this.opts.asignacion?.()?.intentos?.quedan > 0 ? `<button class="btn" data-ac="exotro">${ic('rotate-ccw')} Hacer otro intento (te quedan ${this.opts.asignacion().intentos.quedan})</button>` : ''}<a class="btn" href="${esc(this.opts.volver || '#asignaturas')}">${ic('arrow-left')} Actividades</a></div>`; return;
       }
       const R = this.ronda(); const r = s.resp; const lista = [...this.objs.values()]; const N = d.niveles[R.nivel];
       let cuerpo = '';
@@ -62,9 +69,19 @@ export function instalarExamen(C) {
       const k = `${s.i}|${queda}`; if (h._k === k) return; h._k = k;
       h.innerHTML = `<span class="aj-niv">${ic('clipboard-check')} Examen</span><span class="aj-r">${s.i + 1}/${s.rondas.length}</span><span class="aj-t ${queda < 60 ? 'tarde' : ''}">${ic('timer')} ${mmss(queda)}</span>`;
     },
-    empezar() {
+    async empezar() {
       if (!ex(this)) return orig.empezar.call(this);
       const e = this.estadoExamen(); if (e === 'cerrado' || e === 'hecho') { this.pintar(); return; }
+      if (this._exIniciando) return; this._exAviso = ''; this._exK = 1;
+      const a = this.opts.asignacion?.();
+      if (!this.opts.esProfesor && a && this.opts.iniciar) { // se anota el intento ANTES de empezar (así recargar a mitad lo gasta)
+        this._exIniciando = true;
+        try { const r = await this.opts.iniciar(a.itemId); this._exK = r?.k || 1; }
+        catch (er) {
+          this._exAviso = er?.code === 'sin-intentos' ? 'Ya no te quedan oportunidades.' : er?.code === 'permission-denied' ? 'Tu profesor ya ha calificado este examen: pídele que te devuelva la entrega para poder repetirlo.' : `No se ha podido empezar (${esc(er?.code || er?.message || 'error')}). Revisa la conexión y vuelve a pulsar «Empezar el examen».`;
+          this.pintar(); return;
+        } finally { this._exIniciando = false; }
+      }
       orig.empezar.call(this); this.estado.tIni = performance.now(); this.estado.limite = this.limiteExamen(); this._exMsg = ''; this._exError = false; this.pintar();
     },
     // en el examen, cada respuesta pasa a la siguiente pregunta sin decir si está bien
@@ -83,13 +100,15 @@ export function instalarExamen(C) {
       const s = this.estado; if (this._exEnviando) return; const a = this.opts.asignacion?.();
       if (this.opts.esProfesor || !a) { this._exMsg = `<p class="ac-small">${ic('info')} Prueba del profesor: el resultado no se guarda.</p>`; this.pintar(); return; }
       this._exEnviando = true; this._exError = false; this._exMsg = `<p class="ac-small">${ic('hourglass')} Enviando al profesor…</p>`; this.pintar();
-      const txt = 'Examen (un intento, sin ayudas) · ' + textoResultado({ ...this.def, titulo: 'Examen: ' + this.def.titulo }, s.aciertos, s.rondas.length, s.detalle);
-      try { await this.opts.entregar(a.itemId, txt); this._exEnviado = true; this._exMsg = `<div class="ax-aviso ok">${ic('circle-check')} <b>Examen entregado.</b> Tu profesor ya tiene tu resultado.</div>`; }
+      const I = a.intentos; const k = this._exK || 1;
+      const txt = (I && I.max > 1 ? `Examen (sin ayudas) · Intento ${k} de ${I.max} · ` : 'Examen (un intento, sin ayudas) · ') + textoResultado({ ...this.def, titulo: 'Examen: ' + this.def.titulo }, s.aciertos, s.rondas.length, s.detalle);
+      try { if (this.opts.entregarIntento) await this.opts.entregarIntento(a.itemId, k, { aciertos: s.aciertos, total: s.rondas.length }, txt); else await this.opts.entregar(a.itemId, txt); this._exEnviado = true; this._exMsg = `<div class="ax-aviso ok">${ic('circle-check')} <b>Examen entregado.</b> Tu profesor ya tiene tu resultado.</div>`; }
       catch (e) { this._exError = true; this._exMsg = `<div class="ax-aviso ko">${ic('triangle-exclamation-point')} No se ha podido entregar (${esc(e?.code || e?.message || 'error')}). Pulsa «Volver a enviar».</div>`; }
       finally { this._exEnviando = false; this.pintar(); }
     },
     onClick(e) {
       const b = e.target.closest('[data-ac]'); if (ex(this) && b && b.dataset.ac === 'exreenviar') { this.enviarExamen(); return; }
+      if (ex(this) && b && b.dataset.ac === 'exotro') { this._exEnviado = false; this._exMsg = ''; this._exError = false; this.estado = { fase: 'intro' }; this.pintar(); return; }
       if (ex(this) && b && b.dataset.ac === 'sig') return; // no hay «Siguiente»: se pasa solo
       return orig.onClick.call(this, e);
     },
