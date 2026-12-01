@@ -1574,3 +1574,17 @@ misma clase puede estar en EEE pero no en Proyecto).
 - Vista inicial algo inclinada (≈12°) para que se vea el relieve; nitidez según calidad() (hasta 2×, 1,25× en equipos modestos).
 - Sin WebGL: igual que antes (aviso en el tablero; no había dibujo plano alternativo).
 - E2E nuevo viv_tablero_detalle_e2e.mjs; capturas antes/después en /workspace/capturas-cuadro/v5-20261201a/.
+
+## v5-20261201b (t226u) · Instalación de vivienda: el tablero usa el MISMO modelo realista de la ventana 3D
+- 201a ponía en el tablero una variante simplificada (`tablero`/`detalle`) que no era la de la ventana. Ahora el tablero llama
+  a los mismos constructores que el visor: mecanismo3D(tipo, { on, pos, empotrar }) y bombilla3D(luz), sin variantes. Cuadro,
+  IGA, ID, PIAs y cajas ya eran los mismos (cuadro3D, modulo3D, cajaEmpalme3D).
+- Sin tensión (desde el principio, sin pulsar): mecanismo realista visto por detrás dentro de su caja, como en la ventana 3D
+  (cuerpo con CE, 10 AX 250 V~, UNE-EN 60669-1, esquema y marcas L/↓, regletas con dos bocas por borne, tornillos, garras y
+  bastidor); portalámparas E27 con casquillo, bornes y rótulos, sin la ampolla. Los cables entran por las bocas del modelo
+  (1.º cable por la 1.ª boca, puente por la 2.ª).
+- Con tensión: terminados (marco y tecla o tapa Schuko, ampolla puesta) con el mismo modelo; polímetro y buscapolos lo abren.
+  «Poner tapas»: siempre terminados.
+- Solo presentación: los bornes se dibujan y se pulsan donde están en el modelo (lab.pbV, borneReal). posBorne, rutas,
+  longitudes, comprobaciones, puntuación, ids y progreso no cambian.
+- viv_tablero_detalle_e2e.mjs adaptado. Capturas en /workspace/capturas-cuadro/v5-20261201b/.
