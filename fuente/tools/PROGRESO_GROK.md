@@ -1598,3 +1598,15 @@ misma clase puede estar en EEE pero no en Proyecto).
 - No cambian posBorne, rutaCable/recorridoCable de modelo.js, longitudes, comprobaciones, puntuación, ids ni progreso.
 - Cajas de empalme y cuadro: sin cambios (sus recorridos ya iban por dentro, peinados por el canal en el cuadro).
 - Capturas en /workspace/capturas-cuadro/v5-20261201c/.
+
+## v5-20261201d (t228u) · Cables bajo el tornillo y entrando en las fichas de empalme
+- Mecanismos (tablero y ventana 3D): el cable llega tumbado sobre la trasera, entra por su boca y la punta pelada acaba bajo la
+  cabeza del tornillo (apretado), por dentro del cuerpo. Portalámparas: la punta acaba bajo la cabeza del tornillo del borne.
+- Cajas de empalme (lab.rutaFicha): el cable entra por el cono de la pared, va por el canal central (carril y altura propios,
+  bajo, sin tapar las bocas) o por el pasillo lateral, y entra de frente en la boca de su vía (una vía por cable, en el orden
+  de los cables): cobre dentro de la ficha y aislante en la entrada. Regleta: 1.º cable por un lado, 2.º por el otro.
+  Las fichas de la fila de abajo se dibujan giradas 180° (bocas al canal) en cajaEmpalme3D (también en la ventana 3D).
+  El borne dorado de la ficha, más pequeño, para que se vean las bocas.
+- Solo dibujo: posBorne, rutas y longitudes de modelo.js, comprobaciones, puntuación, ids y progreso sin cambios.
+- Capturas en /workspace/capturas-cuadro/v5-20261201d/ (tablero_ficha_cerca, tablero_caja_cerca, tablero_interruptor_borne,
+  tablero_enchufe_cerca, ventana3d_interruptor…).

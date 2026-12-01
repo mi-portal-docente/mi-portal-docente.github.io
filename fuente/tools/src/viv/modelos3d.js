@@ -487,7 +487,7 @@ export function cajaEmpalme3D(tam, fichas = {}, posiciones = [], o = {}) {
   for (const s2 of [-1, 1]) for (const k of [-0.25, 0.25]) { caja(0.12, 0.5, D - 0.8, gris, k * W, s2 * (W / 2 - e - 0.25), 0.2, G); caja(0.5, 0.12, D - 0.8, gris, s2 * (W / 2 - e - 0.25), k * W, 0.2, G); } // nervios interiores
   if (o.tapa) { const t = caja(W + 0.2, W + 0.2, 0.4, mat(0xc9ced2, { transparent: true, opacity: 0.35, depthWrite: false }), 0, 0, D, G); t.name = 'tapa';
     for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) tornillo(sx * (W / 2 - 0.9), sy * (W / 2 - 0.9), D + 0.4, t.parent, 0.3, 'pz'); }
-  posiciones.forEach(([px, py], i) => { const t = 'B' + (i + 1); const tp = fichas[t]; if (!tp) return; const f = ficha3D(tp); f.position.set(px, py, e); G.add(f); });
+  posiciones.forEach(([px, py], i) => { const t = 'B' + (i + 1); const tp = fichas[t]; if (!tp) return; const f = ficha3D(tp); f.position.set(px, py, e); if (py < 0) f.rotation.z = Math.PI; G.add(f); }); // las de abajo, giradas: todas las bocas miran al canal central
   G.userData.D = D; return G;
 }
 

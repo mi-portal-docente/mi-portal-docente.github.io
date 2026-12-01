@@ -332,7 +332,7 @@ export class ViviendaLab {
         const hov = this.hover && this.hover.p === p.id && this.hover.t === b.t; const mb = malBorne.get(k); const mA = this.tool === 'multimetro' && this.multi.a && this.multi.a.p === p.id && this.multi.a.t === b.t;
         const col = ini ? 0x19c37d : hov ? 0x3aa0ff : mA ? 0xd01a1a : mb === 'ko' ? 0xe23b3b : mb === 'aviso' ? 0xff9a1f : 0xc9a45a;
         const s = new THREE.Mesh(this.geoBorne(), M(col, { metalness: 0.7, roughness: 0.3, emissive: ini || hov || mb ? col : 0x000000, emissiveIntensity: 0.35 }));
-        s.userData.compartida = true; const z = zBorne(m, ref); s.position.set(pb.x, pb.y, z); G.add(s);
+        s.userData.compartida = true; const z = zBorne(m, ref); s.position.set(pb.x, pb.y, z); if (p.type === 'caja' && FICHAS[p.fichas?.[b.t]]) s.scale.setScalar(0.5); G.add(s); // en la ficha, pequeño: se ven las bocas y los cables entrando
         const cz = new THREE.Mesh(this.geoCruz(), M(0x3a2e12, { roughness: 0.8 })); s.add(cz);
         if (esMecanismo(p) || p.type === 'bombilla') { // las bocas reales del borne (2 en los mecanismos: entrada y salida/puente); la ocupada se ve con el cobre dentro
           const nOc = m.cables.filter((w) => (w.a.p === p.id && w.a.t === b.t) || (w.b.p === p.id && w.b.t === b.t)).length; const nb = BOCAS(p);
@@ -358,9 +358,11 @@ export class ViviendaLab {
         else Pp = [a, new THREE.Vector3(a.x, a.y + (a.y > b.y ? 1 : -1) * 0.2, a.z + 0.9), new THREE.Vector3((a.x + b.x) / 2, (a.y + b.y) / 2, Math.max(a.z, b.z) + 1.3), new THREE.Vector3(b.x, b.y, b.z + 0.9), b];
       }
       void off;
-      for (const lado of ['a', 'b']) { const ref = c[lado]; const P0 = partePorId(m, ref.p); if (!esRealista(P0)) continue; // entra por su boca del modelo realista
+      for (const lado of ['a', 'b']) { const ref = c[lado]; const P0 = partePorId(m, ref.p);
+        if (P0?.type === 'caja' && FICHAS[P0.fichas?.[ref.t]]) { const seq = lado === 'a' ? Pp.slice().reverse() : Pp.slice(); const r2 = this.rutaFicha(P0, seq, ref, c, lado); if (r2) Pp = lado === 'a' ? r2.reverse() : r2; continue; }
+        if (!esRealista(P0)) continue; // entra por su boca del modelo realista
         const n = m.cables.filter((w) => (w.a.p === ref.p && w.a.t === ref.t) || (w.b.p === ref.p && w.b.t === ref.t)).indexOf(c); const v = this.pbV(ref, Math.min(1, Math.max(0, n)));
-        if (!v) continue; const seq = lado === 'a' ? Pp.slice().reverse() : Pp.slice(); const r2 = this.rutaBoca(P0, seq, v); Pp = lado === 'a' ? r2.reverse() : r2; }
+        if (!v) continue; const seq = lado === 'a' ? Pp.slice().reverse() : Pp.slice(); const r2 = this.rutaBoca(P0, seq, v, this.pbV(ref, 2)); Pp = lado === 'a' ? r2.reverse() : r2; }
       const Q = Pp.filter((v, i) => i === 0 || v.distanceTo(Pp[i - 1]) > 0.01); if (Q.length < 2) continue; // sin puntos repetidos (evita NaN)
       const curva = new THREE.CatmullRomCurve3(Q, false, 'centripetal', 0.2); const rr = radioCable(c.sec || 1.5);
       const sel = this.sel?.k === 'cable' && this.sel.id === c.id; const mal = this.chk?.cables?.has(c.id);
@@ -429,7 +431,7 @@ export class ViviendaLab {
   // Recorrido visible del cable dentro de la pieza realista (solo dibujo): sale del tubo por la pared de la caja, va por el
   // pasillo entre el mecanismo y la pared, rodea el cuerpo y entra en su boca desde fuera (nunca cruza el cuerpo, el bastidor
   // ni las paredes). El carril depende de lo lejos que esté la boca de la entrada: el más lejano va por fuera y no se cruzan.
-  rutaBoca(P0, seq, v) {
+  rutaBoca(P0, seq, v, vs) {
     const c0 = posParte(this.m, P0); const V = (x, y, z) => new THREE.Vector3(c0.x + x, c0.y + y, z); const fin = new THREE.Vector3(v.x, v.y, v.z);
     // punto donde el recorrido (tubo) llega al borde de la pieza: el cable sigue dentro del tubo hasta ahí
     const corte = (dentro) => { let j = seq.length - 1; while (j > 0 && dentro(seq[j])) j--; const A = seq[j], B = seq[Math.min(seq.length - 1, j + 1)]; let lo = 0, hi = 1;
@@ -437,7 +439,7 @@ export class ViviendaLab {
     if (P0.type === 'bombilla') { // sale del tubo en el borde de la base, sube a la base y entra por debajo del cuerpo hasta su borne
       const { j, O } = corte((q) => Math.hypot(q.x - c0.x, q.y - c0.y) < 4.25); const bx = v.x - c0.x; const a = Math.atan2(O.y - c0.y, O.x - c0.x);
       const ux = Math.cos(a), uy = Math.sin(a); const tx = -uy, ty = ux; const lat = (bx >= 0 ? 1 : -1) * 0.45 * Math.sign(tx * 1 + ty * 0 || 1);
-      return [...seq.slice(0, j + 1), O, V(ux * 3.95 + tx * lat, uy * 3.95 + ty * lat, Math.max(O.z, 1.0)), V(ux * 3.3 + tx * lat * 1.6, uy * 3.3 + ty * lat * 1.6, 1.85), V(bx * 1.15 + ux * 2.0, v.y - c0.y + uy * 2.0, 1.85), fin]; }
+      return [...seq.slice(0, j + 1), O, V(ux * 3.95 + tx * lat, uy * 3.95 + ty * lat, Math.max(O.z, 1.0)), V(ux * 3.3 + tx * lat * 1.6, uy * 3.3 + ty * lat * 1.6, 1.85), V(bx * 1.15 + ux * 2.0, v.y - c0.y + uy * 2.0, 1.85), V(v.x - c0.x, v.y - c0.y, 1.7)]; } // termina bajo la cabeza del tornillo
     const dxm = P0.type === 'enchufe2' ? 7.1 : 0; const hx = (8.4 + dxm) / 2 - 0.3, hy = 3.9, XC = hx - 0.22, cl = (a, lo, hi) => Math.max(lo, Math.min(hi, a));
     const { j, O } = corte((q) => Math.abs(q.x - c0.x) < hx + 0.35 && Math.abs(q.y - c0.y) < hy + 0.35); const ox = O.x - c0.x, oy = O.y - c0.y; const lat = Math.abs(ox) / hx > Math.abs(oy) / hy; // entra por un lado (izq./der.) o por arriba/abajo
     const zc = cl(O.z, 1.2, 2.4); const bx = v.x - c0.x, sg = v.sg || 1, sx = Math.abs(bx) > 0.05 ? Math.sign(bx) : 1;
@@ -448,7 +450,35 @@ export class ViviendaLab {
     else { x0 = sx * XC; R.push(V(E.x - c0.x, Math.sign(oy) * (hy - 0.45), zc), V(x0, Math.sign(oy) * (hy - 0.45), zc)); }
     const L = cl(2.7 + 0.12 * Math.abs(bx - x0), 2.7, hy - 0.4); // carril: más lejos de la entrada → más por fuera
     R.push(V(x0, sg * L, zc)); // por el pasillo lateral (o desde la entrada) hasta su carril
-    R.push(V(bx, sg * L, zc + 0.3), V(bx, sg * 2.55, v.z + 0.65), V(bx, sg * 1.75, v.z + 0.55), fin);
+    // llega tumbado sobre la trasera, entra por su boca y la punta pelada acaba bajo la cabeza del tornillo (apretado)
+    R.push(V(bx, sg * L, zc + 0.3), V(bx, sg * 2.62, v.z + 0.3), V(bx, sg * 2.0, v.z + 0.1), fin);
+    if (vs) R.push(new THREE.Vector3(fin.x + (vs.x - fin.x) * 0.25, fin.y + (vs.y - fin.y) * 0.25, v.z - 0.7), new THREE.Vector3((fin.x + vs.x) / 2, (fin.y + vs.y) / 2, v.z - 0.95), new THREE.Vector3(vs.x, vs.y, Z_MEC - 1.45));
+    return R;
+  }
+  // Caja de empalme (solo dibujo): el cable entra por el cono de la pared, va por el canal central (a su altura, sin pisar
+  // otros cables) o por el pasillo lateral, y entra de frente en su boca de la ficha: el cobre pelado dentro, el aislante en
+  // la entrada. Cada cable de la ficha va a su vía (orden de los cables). Las fichas de abajo miran al canal (giradas 180°).
+  rutaFicha(P0, seq, ref, c, lado) {
+    const m = this.m; const c0 = posParte(m, P0); const tam = tamCaja(P0); const C = CAJAS[tam] || CAJAS[100]; const h = C.w / 2, hi = h - 0.35;
+    const pos = posicionesCaja(tam); const k = +ref.t.slice(1) - 1; const pp = pos[k]; const F = FICHAS[P0.fichas?.[ref.t]]; if (!pp || !F) return null;
+    const V = (x, y, z) => new THREE.Vector3(c0.x + x, c0.y + y, z); const cl = (a, lo, hi2) => Math.max(lo, Math.min(hi2, a));
+    const deF = m.cables.filter((w) => (w.a.p === ref.p && w.a.t === ref.t) || (w.b.p === ref.p && w.b.t === ref.t)); const n = Math.max(0, deF.indexOf(c));
+    const s = pp[1] < 0 ? -1 : 1; const pv = F.ancho / F.vias; const E0 = 0.35; // fila de arriba: bocas abajo; fila de abajo (girada): bocas arriba
+    let via = Math.min(F.vias - 1, n), lejos = false; if (F.kind === 'regleta') { lejos = n % 2 === 1; via = 0; }
+    const xl = F.kind === 'regleta' ? 0 : -F.ancho / 2 + pv * (via + 0.5); const hd = F.kind === 'palanca' ? 0.93 : F.kind === 'insercion' ? 0.64 : 0.86; const hz = E0 + (F.kind === 'regleta' ? 0.42 : 0.3);
+    const fx = pp[0] + s * xl; const dirIn = lejos ? -s : s; const hy = pp[1] - dirIn * hd; // boca y sentido hacia dentro de la ficha
+    const ideal = idealPelado(m, ref) / 10; const ent = V(fx, hy, hz); const tip = V(fx, hy + dirIn * Math.min(ideal, hd * 1.6), hz);
+    // corte con la caja y entrada por la pared
+    let j = seq.length - 1; const dentro = (q) => Math.abs(q.x - c0.x) < h + 0.3 && Math.abs(q.y - c0.y) < h + 0.3; while (j > 0 && dentro(seq[j])) j--;
+    const A = seq[j], B = seq[Math.min(seq.length - 1, j + 1)]; let lo = 0, hi2 = 1; for (let t = 0; t < 20; t++) { const mid = (lo + hi2) / 2; if (dentro(A.clone().lerp(B, mid))) hi2 = mid; else lo = mid; }
+    const O = A.clone().lerp(B, lo); const ox = O.x - c0.x, oy = O.y - c0.y; const lat = Math.abs(ox) >= Math.abs(oy);
+    const idx = Math.max(0, m.cables.filter((w) => w.a.p === P0.id || w.b.p === P0.id).indexOf(c)); const zl = 0.85 + 0.17 * (idx % 5); // altura propia de cada cable en el canal (bajo, sin tapar las bocas)
+    const yC = s * (0.32 - 0.07 * (idx % 4)); const R = [...seq.slice(0, j + 1), O]; /* carril del canal: los de la fila de arriba por arriba y los de abajo por abajo */
+    const xCor = (fx >= 0 ? 1 : -1) * (hi - 0.35);
+    if (lat) { R.push(V(Math.sign(ox) * (hi - 0.05), cl(oy, -0.6, 0.6), zl), V(Math.sign(ox) * (hi - 0.6), yC, zl)); }
+    else { const sy = Math.sign(oy); R.push(V(cl(ox, -0.6, 0.6), sy * (hi - 0.05), zl + 0.6), V(cl(ox, -0.6, 0.6), sy * (hi - 0.45), zl + 0.6), V(xCor, sy * (hi - 0.45), zl + 0.6), V(xCor, yC, zl)); }
+    if (!lejos) R.push(V(fx, yC, zl), V(fx, hy - dirIn * 0.55, hz + 0.08), ent, tip);
+    else { const xs = pp[0] + (fx >= pp[0] ? 1 : -1) * (F.ancho / 2 + 0.45); const yb = hy - dirIn * 0.55; R.push(V(xs, yC, zl), V(xs, yb, hz + 0.3), V(fx, yb, hz + 0.08), ent, tip); }
     return R;
   }
   // posición en pantalla/3D de un borne tal como se ve (boca: 0/1 = bocas de entrada y salida, 2 = tornillo)

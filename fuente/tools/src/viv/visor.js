@@ -77,7 +77,8 @@ export class Visor {
       const dentro = new THREE.Vector3(0, 0, b.grupo === 'mecanismo' ? 1 : -1);
       const ini = c.desde ? c.desde.clone() : new THREE.Vector3((i % 3 - 1) * 0.8, 9, b.grupo === 'mecanismo' ? -1.5 : 2);
       const ideal = (c.ideal ?? 10) / 10, pel = Math.max(0, c.pel ?? ideal * 10);
-      const punta = fin.clone().addScaledVector(dentro, ideal); const fuera = fin.clone().addScaledVector(dentro, -2.2);
+      let punta = fin.clone().addScaledVector(dentro, ideal);
+      if (b.grupo === 'mecanismo' && b.pos2) { const sx = nb === 2 ? -0.32 : 0.32; const bl = nb === 2 ? b.pos2 : b.pos; punta = new THREE.Vector3(bl.x + sx, Math.sign(bl.y || 1) * 1.0, 1.45); punta = this.raiz.worldToLocal(this.ancla(b.grupo, punta)); } /* la punta pelada acaba bajo la cabeza del tornillo */ const fuera = fin.clone().addScaledVector(dentro, -2.2);
       // 01/12/2026 · sin cruzar el cuerpo: los de la fila de arriba bajan rectos a su boca; los de abajo rodean el mecanismo por su lado
       let via;
       if (b.grupo === 'mecanismo' && !c.desde) { const sx = Math.abs(fin.x) > 0.05 ? Math.sign(fin.x) : 1; const zf = fuera.z; ini.x = fin.y >= 0 ? fin.x : sx * 3.4;
