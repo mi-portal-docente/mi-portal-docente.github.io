@@ -1588,3 +1588,13 @@ misma clase puede estar en EEE pero no en Proyecto).
 - Solo presentación: los bornes se dibujan y se pulsan donde están en el modelo (lab.pbV, borneReal). posBorne, rutas,
   longitudes, comprobaciones, puntuación, ids y progreso no cambian.
 - viv_tablero_detalle_e2e.mjs adaptado. Capturas en /workspace/capturas-cuadro/v5-20261201b/.
+
+## v5-20261201c (t227u) · Instalación de vivienda: los cables no se cruzan ni atraviesan piezas
+- Tablero (lab.rutaBoca, solo dibujo): dentro de cada mecanismo realista el cable sigue en el tubo hasta la pared de la caja,
+  la pasa por el troquel, va por el pasillo entre el mecanismo y la pared (el de carril más exterior, más pegado a la pared),
+  rodea el cuerpo y entra en su boca desde fuera. Carril según lo lejos que esté la boca de la entrada: no se cruzan.
+  Portalámparas: sale del tubo en el borde de la base, sube a la base y entra por debajo del cuerpo hasta su borne.
+- Ventana 3D (visor.ponerCables): los cables de la fila de arriba bajan rectos a su boca; los de abajo rodean el mecanismo.
+- No cambian posBorne, rutaCable/recorridoCable de modelo.js, longitudes, comprobaciones, puntuación, ids ni progreso.
+- Cajas de empalme y cuadro: sin cambios (sus recorridos ya iban por dentro, peinados por el canal en el cuadro).
+- Capturas en /workspace/capturas-cuadro/v5-20261201c/.
