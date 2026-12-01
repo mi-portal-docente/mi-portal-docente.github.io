@@ -321,9 +321,9 @@ export class ViviendaLab {
         for (const b of bornes(p)) { const ref = { p: p.id, t: b.t }; const k = p.id + ':' + b.t; const v = this.pbV(ref); if (!v) continue;
           const ini = this.cableIni && this.cableIni.p === p.id && this.cableIni.t === b.t; const hov = this.hover && this.hover.p === p.id && this.hover.t === b.t;
           const mA = this.tool === 'multimetro' && this.multi.a && this.multi.a.p === p.id && this.multi.a.t === b.t; const mb = malBorne.get(k);
-          const col = ini ? 0x19c37d : hov ? 0x3aa0ff : mA ? 0xd01a1a : mb === 'ko' ? 0xe23b3b : mb === 'aviso' ? 0xff9a1f : 0;
+          const des = this.cableIni && !ini; const col = ini ? 0x19c37d : hov ? 0x3aa0ff : mA ? 0xd01a1a : mb === 'ko' ? 0xe23b3b : mb === 'aviso' ? 0xff9a1f : des ? 0x22d3ee : 0;
           if (!col) continue; if (!this._gAro) { this._gAro = new THREE.TorusGeometry(0.5, 0.09, 8, 28); this._gAro.userData.compartida = true; }
-          const a = new THREE.Mesh(this._gAro, M(col, { emissive: col, emissiveIntensity: 0.6 })); a.position.set(v.x, v.y, v.z + 0.15); a.userData.compartida = true; a.name = 'aroBorne'; G.add(a); }
+          const a = new THREE.Mesh(this._gAro, M(col, { emissive: col, emissiveIntensity: 0.6, depthTest: false, transparent: true })); a.position.set(v.x, v.y, v.z + 0.15); a.userData.compartida = true; a.name = des && !hov ? 'aroDestino' : 'aroBorne'; a.renderOrder = 20; G.add(a); } /* el aro se ve por encima del modelo: el tornillo queda dentro */
         continue;
       }
       for (const b of bornes(p)) {
@@ -332,7 +332,8 @@ export class ViviendaLab {
         const hov = this.hover && this.hover.p === p.id && this.hover.t === b.t; const mb = malBorne.get(k); const mA = this.tool === 'multimetro' && this.multi.a && this.multi.a.p === p.id && this.multi.a.t === b.t;
         const col = ini ? 0x19c37d : hov ? 0x3aa0ff : mA ? 0xd01a1a : mb === 'ko' ? 0xe23b3b : mb === 'aviso' ? 0xff9a1f : 0xc9a45a;
         const s = new THREE.Mesh(this.geoBorne(), M(col, { metalness: 0.7, roughness: 0.3, emissive: ini || hov || mb ? col : 0x000000, emissiveIntensity: 0.35 }));
-        s.userData.compartida = true; const z = zBorne(m, ref); s.position.set(pb.x, pb.y, z); if (p.type === 'caja' && FICHAS[p.fichas?.[b.t]]) s.scale.setScalar(0.5); G.add(s); // en la ficha, pequeño: se ven las bocas y los cables entrando
+        s.userData.compartida = true; const z = zBorne(m, ref); s.position.set(pb.x, pb.y, z); if (p.type === 'caja' && FICHAS[p.fichas?.[b.t]]) s.scale.setScalar(0.5); G.add(s);
+        if (this.cableIni && !ini) { if (!this._gAro) { this._gAro = new THREE.TorusGeometry(0.5, 0.09, 8, 28); this._gAro.userData.compartida = true; } const a = new THREE.Mesh(this._gAro, M(hov ? 0x3aa0ff : 0x22d3ee, { emissive: hov ? 0x3aa0ff : 0x22d3ee, emissiveIntensity: 0.6, depthTest: false, transparent: true })); a.position.set(pb.x, pb.y, z + 0.25); if (p.type === 'caja' && FICHAS[p.fichas?.[b.t]]) a.scale.setScalar(0.6); a.userData.compartida = true; a.name = 'aroDestino'; a.renderOrder = 20; G.add(a); } // en la ficha, pequeño: se ven las bocas y los cables entrando
         const cz = new THREE.Mesh(this.geoCruz(), M(0x3a2e12, { roughness: 0.8 })); s.add(cz);
         if (esMecanismo(p) || p.type === 'bombilla') { // las bocas reales del borne (2 en los mecanismos: entrada y salida/puente); la ocupada se ve con el cobre dentro
           const nOc = m.cables.filter((w) => (w.a.p === p.id && w.a.t === b.t) || (w.b.p === p.id && w.b.t === b.t)).length; const nb = BOCAS(p);
@@ -495,11 +496,16 @@ export class ViviendaLab {
   }
   borneEn(q, e) {
     let best = null, bd;
-    if (e && this.renderer) { bd = 12; for (const p of this.m.parts) if (!(this.tapas && esMecanismo(p))) for (const b of bornes(p)) { const ref = { p: p.id, t: b.t }; const pb = this.pbV(ref); if (!pb) continue; const s = this.pantalla(pb.x, pb.y, pb.z); const d = Math.hypot(s.x - e.clientX, s.y - e.clientY); if (d < bd) { bd = d; best = ref; } }
+    if (e && this.renderer) { bd = (this.cableIni ? 34 : 22) + (e.pointerType === 'touch' ? 12 : 0); const rC = this.cableIni ? 0 : 10; /* sin cable en curso, las fichas de la caja piden un clic más preciso (el borde de la caja abre su detalle) */ for (const p of this.m.parts) if (!(this.tapas && esMecanismo(p))) for (const b of bornes(p)) { const ref = { p: p.id, t: b.t }; const pb = this.pbV(ref); if (!pb) continue; const s = this.pantalla(pb.x, pb.y, pb.z); const d = Math.hypot(s.x - e.clientX, s.y - e.clientY) + (rC && p.type === 'caja' ? rC : 0); if (d < bd) { bd = d; best = ref; } }
       // los bornes están dentro del mecanismo: si el clic cae más cerca del centro de la pieza que del borne, se elige la pieza
-      if (best) { const P = partePorId(this.m, best.p); if (esRealista(P)) { const c = posParte(this.m, P); const s = this.pantalla(c.x, c.y, this.pbV(best).z); if (Math.hypot(s.x - e.clientX, s.y - e.clientY) < bd) return null; } }
+      if (best && !this.cableIni) { const P = partePorId(this.m, best.p); if (esRealista(P)) { const c = posParte(this.m, P); const pb = this.pbV(best); const s = this.pantalla(c.x, c.y, pb.z); const sb = this.pantalla(pb.x, pb.y, pb.z); const dc = Math.hypot(s.x - e.clientX, s.y - e.clientY); if (dc < bd && dc < 0.5 * Math.hypot(s.x - sb.x, s.y - sb.y)) return null; } } /* solo el centro del cuerpo abre el detalle; cerca del tornillo manda el borne */
       return best; }
     bd = 1.5; for (const p of this.m.parts) for (const b of bornes(p)) { const pb = posBorne(this.m, { p: p.id, t: b.t }); if (!pb) continue; const d = Math.hypot(pb.x - q.x, pb.y - q.y); if (d < bd) { bd = d; best = { p: p.id, t: b.t }; } }
+    return best;
+  }
+  borneDeParte(p, e) { /* con un cable en curso, pulsar una pieza = su borne más cercano al clic */
+    let best = null, bd = Infinity; if (!p || !e || !this.renderer || (this.tapas && esMecanismo(p))) return null;
+    for (const b of bornes(p)) { const ref = { p: p.id, t: b.t }; const pb = this.pbV(ref); if (!pb) continue; const s = this.pantalla(pb.x, pb.y, pb.z); const d = Math.hypot(s.x - e.clientX, s.y - e.clientY); if (d < bd) { bd = d; best = ref; } }
     return best;
   }
   parteEn(q, e) {
@@ -533,6 +539,7 @@ export class ViviendaLab {
     if (this.tool !== 'mover' && this.tool !== 'tubo') { if (this.usarHerramienta(this.tool, q, b)) coger(); return; }
     if (b && !this.red) { coger(); if (this.cableIni && !(this.cableIni.p === b.p && this.cableIni.t === b.t)) { this.nuevoCable(this.cableIni, b); this.cableIni = null; } else { this.cableIni = b; this.arrCable = true; } this.construir(); this.estado(); return; }
     const p = this.parteEn(q, e);
+    if (this.cableIni && this.tool !== 'tubo') { coger(); const b2 = !this.red && this.borneDeParte(p, e); if (b2 && !(b2.p === this.cableIni.p && b2.t === this.cableIni.t)) { this.nuevoCable(this.cableIni, b2); this.cableIni = null; this.tmp?.clear(); } else if (!p) { this.cableIni = null; this.tmp?.clear(); } this.construir(); this.estado(); return; } /* con un cable en curso nunca se abre el detalle: el clic en la pieza conecta al borne más cercano; en vacío cancela */
     if (this.tool === 'tubo' && p && !this.red) { coger(); const g = grupo(this.m, p); if (!this.tuboIni) { this.tuboIni = g; this.toast('Tubo: ahora pulsa la pieza de destino.'); } else if (g !== this.tuboIni) { this.nuevoTubo(this.tuboIni, g); this.tuboIni = null; } this.estado(); return; }
     if (p) {
       coger();
@@ -897,7 +904,7 @@ export class ViviendaLab {
     if (html) { el.innerHTML = html; return; }
     const H = BARRA.find((x) => x[0] === this.tool);
     el.innerHTML = this.colocar ? `Pulsa en el tablero para colocar: <b>${esc(TIPOS[this.colocar].nombre)}</b> · <kbd>Esc</kbd> para terminar`
-      : this.cableIni ? `Cable ${esc(COLORES[this.color].n.toLowerCase())} de ${fmtSec(this.sec)} desde <b>${esc(nombreBorne(this.m, this.cableIni))}</b>: pulsa el otro borne`
+      : this.cableIni ? `Cable ${esc(COLORES[this.color].n.toLowerCase())} de ${fmtSec(this.sec)} desde <b>${esc(nombreBorne(this.m, this.cableIni))}</b>: pulsa el tornillo o el agujero de destino (resaltados en azul claro) · Esc o clic en vacío para cancelar`
       : this.tuboIni ? 'Tubo: pulsa la pieza de destino' : this.ro ? 'Revisión · solo lectura' : this.tool === 'tubo' ? `Tubo Ø${this.dTubo}: pulsa la pieza de origen` : this.tool !== 'mover' && H ? `${H[1]} ${esc(H[3])}${this.tool === 'destornillador' ? ` · punta <b>${esc(PUNTAS[this.punta].n)}</b>` : ''}` : 'Pulsa un borne (tornillo del mecanismo) para tirar un cable · arrastra las piezas para moverlas';
   }
   toast(t, ms = 3200) { const el = this.$('#vvToast'); if (!el) return; el.innerHTML = t; el.hidden = false; clearTimeout(this._tt2); this._tt2 = setTimeout(() => { el.hidden = true; }, ms); }
@@ -906,7 +913,7 @@ export class ViviendaLab {
   // Al pulsar una pieza se abre siempre su vista 3D realista (ya no hay vista plana ni botón «Ver en 3D»).
   // El visor crea su WebGL la primera vez (carga diferida); si el equipo no tiene WebGL, se avisa y no se rompe nada.
   abrirDetalle(id) {
-    if (!id || this.visor?.abierto || this.vistaActiva !== 'tablero') return false;
+    if (!id || this.cableIni || this.visor?.abierto || this.vistaActiva !== 'tablero') return false;
     let ok = false; try { ok = this.ver3D(id); } catch (e) { ok = false; }
     if (ok === false && partePorId(this.m, id)) this.toast('Este equipo no puede mostrar la pieza en 3D (WebGL desactivado). Tienes sus datos en el panel de la derecha.', 5000);
     return ok;
@@ -1126,7 +1133,7 @@ export class ViviendaLab {
     if (t.matches('[data-tamtab]')) { const [w, h] = t.value.split('x').map(Number); mod(() => { m.tablero = { w, h }; m.parts.forEach((q) => { if (q.x != null) { q.x = Math.min(q.x, w - 4); q.y = Math.min(q.y, h - 4); } }); }); this.vista(); }
   }
   onKey(e) {
-    if (!this.modo || !this.host.offsetParent || e.target.closest?.('input, textarea, select')) return;
+    if (!this.modo || !this.host.getClientRects().length || e.target.closest?.('input, textarea, select')) return;
     if (this.kind === 'proyecto' && !this.visor?.abierto && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { this.irPaso(this.paso + (e.key === 'ArrowRight' ? 1 : -1)); return; }
     if (e.key === 'Escape') { if (this.visor?.abierto) { this.visor.cerrar(); return; } this.colocar = null; this.cableIni = null; this.tuboIni = null; this.casa.colocar = null; this.casa.tuboIni = null; this.casa.mandoIni = null; this.tmp?.clear(); this.paleta(); this.construir(); this.estado(); }
     if ((e.key === 'Delete' || e.key === 'Backspace') && (this.vistaActiva === 'casa' ? this.casa.sel : this.sel)) { e.preventDefault(); this.borrarSel(); }

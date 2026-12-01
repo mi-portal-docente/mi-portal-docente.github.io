@@ -1610,3 +1610,9 @@ misma clase puede estar en EEE pero no en Proyecto).
 - Solo dibujo: posBorne, rutas y longitudes de modelo.js, comprobaciones, puntuación, ids y progreso sin cambios.
 - Capturas en /workspace/capturas-cuadro/v5-20261201d/ (tablero_ficha_cerca, tablero_caja_cerca, tablero_interruptor_borne,
   tablero_enchufe_cerca, ventana3d_interruptor…).
+
+## v5-20261201e (t229u) · Arreglo urgente: conectar cables en el tablero detallado
+- Fallo: con los modelos realistas siempre visibles, el radio de clic de los bornes era de 12 px y, en los mecanismos, si el clic caía más cerca del centro de la pieza que del tornillo se elegía la pieza → se abría el detalle 3D en vez de conectar (interruptor, fichas de empalme). Además Esc no funcionaba (host con offsetParent nulo).
+- Arreglo (lab.js, solo interacción/dibujo): radio 22 px (34 px con cable en curso, +12 táctil); el detalle solo se abre pinchando el centro del cuerpo; con un cable en curso nunca se abre: pinchar una pieza conecta a su borne más cercano y pinchar en vacío o Esc cancela. Los bornes/agujeros de destino se resaltan con aros azul claro visibles por encima del modelo.
+- e2e nuevo viv_conectar_e2e.mjs: PIA → tornillo del interruptor, interruptor → agujero de ficha, ficha → cuerpo de la bombilla, Esc, y clic en el cuerpo abre el detalle. Clics desplazados ~16 px como un alumno (contra la live v5-20261201d falla).
+- Capturas: /workspace/capturas-cuadro/v5-20261201e/.
