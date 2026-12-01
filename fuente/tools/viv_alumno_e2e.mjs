@@ -22,7 +22,7 @@ for (const modo of (process.env.MODOS || 'escritorio,tablet').split(',')) {
   await pg.evaluate(() => { location.hash = '#eee/vivienda/tablero'; }); await wait(3500);
   const sol = await pg.evaluate(() => { const v = window.__viv; v.cargarSolucion(); const cs = v.m.cables.map((c) => ({ a: c.a, b: c.b, color: c.color, sec: c.sec })); v.m.cables = []; v.cableIni = null; v.construir(); return cs; });
   await wait(600);
-  const off = async (r) => { const t = await pg.evaluate((p) => window.__viv.m.parts.find((x) => x.id === p)?.type, r.p); return !tab && ['interruptor', 'conmutador', 'bombilla'].includes(t) ? [7, 5] : [3, 2]; }; /* en tablet, con la vista general las bocas quedan a ~10 px: el dedo debe caer cerca (o acercar con dos dedos) */ /* en la vista general, las bocas de fichas y aparamenta están juntas: el resalte indica cuál */
+  const off = async (r) => { const t = await pg.evaluate((p) => window.__viv.m.parts.find((x) => x.id === p)?.type, r.p); return !tab && ['interruptor', 'conmutador', 'bombilla'].includes(t) ? [7, 5] : tab && !['caja', 'interruptor', 'conmutador', 'bombilla', 'enchufe'].includes(t) ? [1, 1] : [3, 2]; }; /* en tablet, con la vista general las bocas quedan a ~10 px: el dedo debe caer cerca (o acercar con dos dedos) */ /* en la vista general, las bocas de fichas y aparamenta están juntas: el resalte indica cuál */
   const malos = [];
   for (const c of sol) {
     await pg.evaluate(([col, sec]) => { const v = window.__viv; v.color = col; v.sec = sec; }, [c.color, c.sec]);
