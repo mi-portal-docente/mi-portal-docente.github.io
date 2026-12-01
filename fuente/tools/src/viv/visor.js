@@ -78,8 +78,12 @@ export class Visor {
       const ini = c.desde ? c.desde.clone() : new THREE.Vector3((i % 3 - 1) * 0.8, 9, b.grupo === 'mecanismo' ? -1.5 : 2);
       const ideal = (c.ideal ?? 10) / 10, pel = Math.max(0, c.pel ?? ideal * 10);
       const punta = fin.clone().addScaledVector(dentro, ideal); const fuera = fin.clone().addScaledVector(dentro, -2.2);
-      const mid = fuera.clone().lerp(ini, 0.5).addScaledVector(dentro, -1.2);
-      const g = conductor({ sec: c.sec || 1.5, color: c.color || (c.tierra ? 'tierra' : 'marron'), tipo: 'K', pelado: [0, pel], recorrido: [ini, mid, fuera, fin.clone().addScaledVector(dentro, -0.4), punta] });
+      // 01/12/2026 · sin cruzar el cuerpo: los de la fila de arriba bajan rectos a su boca; los de abajo rodean el mecanismo por su lado
+      let via;
+      if (b.grupo === 'mecanismo' && !c.desde) { const sx = Math.abs(fin.x) > 0.05 ? Math.sign(fin.x) : 1; const zf = fuera.z; ini.x = fin.y >= 0 ? fin.x : sx * 3.4;
+        via = fin.y >= 0 ? [ini, new THREE.Vector3(fin.x, fin.y + 1.6, zf)] : [ini, new THREE.Vector3(sx * 3.4, 2.4, zf), new THREE.Vector3(sx * 3.4, fin.y - 1.5, zf), new THREE.Vector3(fin.x, fin.y - 1.5, zf)]; }
+      else via = [ini, fuera.clone().lerp(ini, 0.5).addScaledVector(dentro, -1.2)];
+      const g = conductor({ sec: c.sec || 1.5, color: c.color || (c.tierra ? 'tierra' : 'marron'), tipo: 'K', pelado: [0, pel], recorrido: [...via, fuera, fin.clone().addScaledVector(dentro, -0.4), punta] });
       g.userData.estado = c.estado || 'ok'; this.cab.add(g);
     });
   }

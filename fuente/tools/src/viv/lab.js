@@ -360,8 +360,7 @@ export class ViviendaLab {
       void off;
       for (const lado of ['a', 'b']) { const ref = c[lado]; const P0 = partePorId(m, ref.p); if (!esRealista(P0)) continue; // entra por su boca del modelo realista
         const n = m.cables.filter((w) => (w.a.p === ref.p && w.a.t === ref.t) || (w.b.p === ref.p && w.b.t === ref.t)).indexOf(c); const v = this.pbV(ref, Math.min(1, Math.max(0, n)));
-        if (!v) continue; const fin = new THREE.Vector3(v.x, v.y, v.z); const ap = P0.type === 'bombilla' ? new THREE.Vector3(v.x, v.y - 1.2, v.z + 0.8) : new THREE.Vector3(v.x, v.y + v.sg * 1.3, v.z + 0.4);
-        if (lado === 'a') { Pp[0] = fin; Pp.splice(1, 0, ap); } else { Pp[Pp.length - 1] = fin; Pp.splice(Pp.length - 1, 0, ap); } }
+        if (!v) continue; const seq = lado === 'a' ? Pp.slice().reverse() : Pp.slice(); const r2 = this.rutaBoca(P0, seq, v); Pp = lado === 'a' ? r2.reverse() : r2; }
       const Q = Pp.filter((v, i) => i === 0 || v.distanceTo(Pp[i - 1]) > 0.01); if (Q.length < 2) continue; // sin puntos repetidos (evita NaN)
       const curva = new THREE.CatmullRomCurve3(Q, false, 'centripetal', 0.2); const rr = radioCable(c.sec || 1.5);
       const sel = this.sel?.k === 'cable' && this.sel.id === c.id; const mal = this.chk?.cables?.has(c.id);
@@ -427,6 +426,31 @@ export class ViviendaLab {
   // Mecanismos y portalámparas con el modelo realista de la ventana 3D. Sin tensión se ven abiertos para cablear (mecanismo visto
   // por detrás con sus bornes, sin ampolla); con tensión, terminados (marco y tecla o tapa Schuko, bombilla puesta) salvo con
   // polímetro o buscapolos. Con «Poner tapas», siempre terminados.
+  // Recorrido visible del cable dentro de la pieza realista (solo dibujo): sale del tubo por la pared de la caja, va por el
+  // pasillo entre el mecanismo y la pared, rodea el cuerpo y entra en su boca desde fuera (nunca cruza el cuerpo, el bastidor
+  // ni las paredes). El carril depende de lo lejos que esté la boca de la entrada: el más lejano va por fuera y no se cruzan.
+  rutaBoca(P0, seq, v) {
+    const c0 = posParte(this.m, P0); const V = (x, y, z) => new THREE.Vector3(c0.x + x, c0.y + y, z); const fin = new THREE.Vector3(v.x, v.y, v.z);
+    // punto donde el recorrido (tubo) llega al borde de la pieza: el cable sigue dentro del tubo hasta ahí
+    const corte = (dentro) => { let j = seq.length - 1; while (j > 0 && dentro(seq[j])) j--; const A = seq[j], B = seq[Math.min(seq.length - 1, j + 1)]; let lo = 0, hi = 1;
+      for (let k = 0; k < 20; k++) { const mid = (lo + hi) / 2; if (dentro(A.clone().lerp(B, mid))) hi = mid; else lo = mid; } return { j, O: A.clone().lerp(B, lo) }; };
+    if (P0.type === 'bombilla') { // sale del tubo en el borde de la base, sube a la base y entra por debajo del cuerpo hasta su borne
+      const { j, O } = corte((q) => Math.hypot(q.x - c0.x, q.y - c0.y) < 4.25); const bx = v.x - c0.x; const a = Math.atan2(O.y - c0.y, O.x - c0.x);
+      const ux = Math.cos(a), uy = Math.sin(a); const tx = -uy, ty = ux; const lat = (bx >= 0 ? 1 : -1) * 0.45 * Math.sign(tx * 1 + ty * 0 || 1);
+      return [...seq.slice(0, j + 1), O, V(ux * 3.95 + tx * lat, uy * 3.95 + ty * lat, Math.max(O.z, 1.0)), V(ux * 3.3 + tx * lat * 1.6, uy * 3.3 + ty * lat * 1.6, 1.85), V(bx * 1.15 + ux * 2.0, v.y - c0.y + uy * 2.0, 1.85), fin]; }
+    const dxm = P0.type === 'enchufe2' ? 7.1 : 0; const hx = (8.4 + dxm) / 2 - 0.3, hy = 3.9, XC = hx - 0.22, cl = (a, lo, hi) => Math.max(lo, Math.min(hi, a));
+    const { j, O } = corte((q) => Math.abs(q.x - c0.x) < hx + 0.35 && Math.abs(q.y - c0.y) < hy + 0.35); const ox = O.x - c0.x, oy = O.y - c0.y; const lat = Math.abs(ox) / hx > Math.abs(oy) / hy; // entra por un lado (izq./der.) o por arriba/abajo
+    const zc = cl(O.z, 1.2, 2.4); const bx = v.x - c0.x, sg = v.sg || 1, sx = Math.abs(bx) > 0.05 ? Math.sign(bx) : 1;
+    const E = lat ? V(Math.sign(ox) * (hx - 0.05), cl(oy, -hy + 0.6, hy - 0.6), zc) : V(cl(ox, -hx + 0.6, hx - 0.6), Math.sign(oy) * (hy - 0.05), zc); // pasa la pared por el troquel del tubo
+    const R = [...seq.slice(0, j + 1), O, E]; let x0;
+    if (lat) { const Lp = cl(2.7 + 0.12 * Math.abs(bx - Math.sign(ox) * XC), 2.7, hy - 0.4); x0 = Math.sign(ox) * (hx - 0.16 - 0.16 * cl((hy - 0.4 - Lp) / 0.8, 0, 1)); R.push(V(x0, E.y - c0.y, zc)); } // pasillo junto a la pared: el de carril más exterior, más pegado a la pared
+    else if (Math.sign(oy) === sg) x0 = E.x - c0.x;
+    else { x0 = sx * XC; R.push(V(E.x - c0.x, Math.sign(oy) * (hy - 0.45), zc), V(x0, Math.sign(oy) * (hy - 0.45), zc)); }
+    const L = cl(2.7 + 0.12 * Math.abs(bx - x0), 2.7, hy - 0.4); // carril: más lejos de la entrada → más por fuera
+    R.push(V(x0, sg * L, zc)); // por el pasillo lateral (o desde la entrada) hasta su carril
+    R.push(V(bx, sg * L, zc + 0.3), V(bx, sg * 2.55, v.z + 0.65), V(bx, sg * 1.75, v.z + 0.55), fin);
+    return R;
+  }
   // posición en pantalla/3D de un borne tal como se ve (boca: 0/1 = bocas de entrada y salida, 2 = tornillo)
   pbV(ref, boca = 2) {
     const m = this.m; const p = partePorId(m, ref.p); const pb = posBorne(m, ref); if (!pb) return null;
