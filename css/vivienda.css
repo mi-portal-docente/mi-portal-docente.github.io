@@ -310,3 +310,5 @@ a.vv-prc:hover { transform: translateY(-2px); box-shadow: var(--sh2, var(--sh1))
 .vv-mas summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; padding: 7px 10px; font-size: 13px; font-weight: 600; color: #506C88; }
 .vv-mas summary::-webkit-details-marker { display: none; } .vv-mas summary .ic { width: 15px; height: 15px; }
 .vv-mas .vv-fila { padding: 0 10px 8px; }
+.vv-cancelar { position: absolute; left: 50%; bottom: 52px; transform: translateX(-50%); z-index: 6; background: #d23b3b; color: #fff; border: 0; border-radius: 22px; padding: 10px 18px; font-size: 15px; font-weight: 600; box-shadow: 0 3px 10px rgba(0,0,0,.25); cursor: pointer; }
+.vv-cancelar[hidden] { display: none; }

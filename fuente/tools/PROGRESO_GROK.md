@@ -1616,3 +1616,8 @@ misma clase puede estar en EEE pero no en Proyecto).
 - Arreglo (lab.js, solo interacción/dibujo): radio 22 px (34 px con cable en curso, +12 táctil); el detalle solo se abre pinchando el centro del cuerpo; con un cable en curso nunca se abre: pinchar una pieza conecta a su borne más cercano y pinchar en vacío o Esc cancela. Los bornes/agujeros de destino se resaltan con aros azul claro visibles por encima del modelo.
 - e2e nuevo viv_conectar_e2e.mjs: PIA → tornillo del interruptor, interruptor → agujero de ficha, ficha → cuerpo de la bombilla, Esc, y clic en el cuerpo abre el detalle. Clics desplazados ~16 px como un alumno (contra la live v5-20261201d falla).
 - Capturas: /workspace/capturas-cuadro/v5-20261201e/.
+
+## v5-20261201f (t231u) · Meter el cable en la boca sin que se amplíe
+- Causa: con las bocas pequeñas en la vista general, un clic algo desviado no caía en el radio del borne y se tomaba como clic en la pieza → se abría (ampliaba) su detalle 3D; desde el interruptor el centro de la pieza «ganaba» al tornillo. Los bornes del portalámparas quedaban bajo el cuerpo.
+- Arreglo (lab.js, solo interacción/dibujo): clic cerca de una boca (distancia en el tablero, < 3 cm y más cerca que el centro; fichas < 1,4 cm) empieza el cable; al pasar por una pieza se resaltan sus bocas; con cable en curso se resalta la boca donde entrará y la barra dice «pulsa la boca resaltada para meter el cable»; botón visible «✕ Cancelar cable (Esc)» (tablet); bornes del portalámparas dibujados sobre el cuerpo.
+- e2e viv_conectar ampliado (interruptor→ficha con clic desviado, sin ampliar, botón Cancelar, bornes del portalámparas). Capturas en /workspace/capturas-cuadro/v5-20261201f/.
