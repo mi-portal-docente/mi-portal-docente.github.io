@@ -94,6 +94,7 @@ const PORTAL = window.PORTAL = {
   // Concurso de laboratorios (alumno de un grupo con EEE): clasificación anónima. null para el profesor o sin sesión.
   get concurso() { return concurso; },
   estadoEntrega(practica) { return entregas.get(practica) || null; },
+  alId() { return rol === 'alumno' && ses ? idAl(ses.grupo, ses.numero) : null; },
   entregasLab() { return [...entregas.values()]; },
   entregar,
   calificar(id, nota, comentario) { return panel ? panel.calificar(id, nota, comentario) : Promise.reject(new Error('no-profesor')); },

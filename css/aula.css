@@ -507,3 +507,8 @@ html[data-theme="dark"] .ap-resp li.med { background: rgba(255,159,10,.16); }
   .ap-tabla-calif thead tr.ap-cols th { min-width: 108px; font-size: 11.5px; }
   .ap-tabla-wrap { max-height: min(68vh, 640px); }
 }
+
+/* Oportunidades de Evaluación de circuitos (v5-20261202d) */
+.pn-evop-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.pn-evop { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 650; color: #24303a; }
+.pn-evop select { font: inherit; font-weight: 700; padding: 4px 6px; border-radius: 8px; border: 1px solid #c9d4de; background: #fff; min-width: 52px; }

@@ -2,6 +2,7 @@
 // y muestra la nota automática ya guardada en la entrega. No escribe en Firestore ni cambia ids.
 import { leerResultado } from '../act/resultado.js';
 import { entregasExamen, mejorIntento } from '../act/intentos.js';
+import { notaAutoLab } from '../circ/oportunidades.js';
 import { seccionDe, esActividad3D } from '../lms/secciones.js';
 
 export const ORDEN_SECC_CALIF = { teoria: 0, clase: 1, tareas: 2, test: 3, examenes: 4, laboratorio: 5 };
@@ -66,7 +67,7 @@ export function notaDeEntrega(tr) {
 export function enriquecerCelda(v) {
   if (!v) return v;
   if (v.estado === 'nota' && v.nota != null) return v; /* la nota del profesor no se toca */
-  const r = notaDeEntrega(v.tr);
+  const r = notaDeEntrega(v.tr) || notaAutoLab(v.entrega);
   if (r && (v.estado === 'entregado' || v.estado === 'curso' || v.estado === 'devuelto')) {
     return { ...v, nota: r.nota, auto: true, aciertos: r.aciertos, total: r.total };
   }
