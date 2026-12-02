@@ -1,0 +1,152 @@
+// Oportunidades de la «Evaluación de circuitos» (niveles n1, n2…; no de las prácticas guiadas ni autónomas).
+// Funciones puras (sin DOM ni Firebase):
+//   · el profesor guarda el ajuste en un token de «apartados» del grupo (y de su código),
+//     «evop:n1=2,n3=1,n1:grupoId/5=3»: N por nivel para todos (por defecto 1, sin token);
+//     «n1:grupoId/5=3» sube el total de UN alumno (nº de lista; nunca baja de N del nivel).
+//     Así no hace falta cambiar las reglas de Firestore (apartados es una lista corta de textos).
+//   · la entrega guarda el historial en datos.comprobacion.intentos = [{ k, f, a, t, n, ok }]
+//     (claves que las reglas ya permiten). montaje / nota / aciertos son los del MEJOR intento.
+//   · una entrega anterior sin «intentos» cuenta como el intento 1 (su nota automática se conserva).
+export const PREFIJO = 'evop:';
+export const esTokenEvOp = (x) => typeof x === 'string' && x.startsWith(PREFIJO);
+export const esEvalCircuitos = (id) => typeof id === 'string' && /^n\d+$/.test(id);
+export const MAX_OPORTUNIDADES = 10;
+const entero = (x) => { const n = Math.floor(Number(x)); return Number.isFinite(n) ? n : NaN; };
+export const limitarN = (x, def = 1) => { const n = entero(x); return Number.isFinite(n) ? Math.min(MAX_OPORTUNIDADES, Math.max(1, n)) : def; };
+
+const claveExtra = (id, al) => id + ':' + al;
+const parseAl = (al) => {
+  const m = String(al || '').match(/^([A-Za-z0-9_-]{1,40})_(\d{1,2})$/);
+  return m ? { grupo: m[1], n: +m[2] } : null;
+};
+
+export function leerOportunidades(apartados) {
+  const t = (Array.isArray(apartados) ? apartados : []).find(esTokenEvOp);
+  const base = {}, extra = {};
+  if (!t) return { base, extra };
+  for (const raw of t.slice(PREFIJO.length).split(',')) {
+    const s = raw.trim(); if (!s) continue;
+    let m = s.match(/^(n\d+)=([1-9]|10)$/);
+    if (m) { base[m[1]] = +m[2]; continue; }
+    m = s.match(/^(n\d+):([A-Za-z0-9_-]{1,40})\/(\d{1,2})=([1-9]|10)$/);
+    if (m) extra[claveExtra(m[1], m[2] + '_' + (+m[3]))] = +m[4];
+  }
+  return { base, extra };
+}
+
+function serializar(base, extra) {
+  const parts = [];
+  for (const id of Object.keys(base).sort()) {
+    if (limitarN(base[id], 1) !== 1) parts.push(id + '=' + limitarN(base[id], 1));
+  }
+  for (const k of Object.keys(extra).sort()) {
+    const i = k.indexOf(':'); if (i < 0) continue;
+    const id = k.slice(0, i), al = k.slice(i + 1), p = parseAl(al);
+    if (!p || !esEvalCircuitos(id)) continue;
+    const tot = limitarN(extra[k], 0); const b = limitarN(base[id], 1);
+    if (!(tot > b)) continue;
+    parts.push(id + ':' + p.grupo + '/' + p.n + '=' + tot);
+  }
+  return parts.length ? PREFIJO + parts.join(',') : null;
+}
+
+function conToken(apartados, base, extra) {
+  const resto = (Array.isArray(apartados) ? apartados : []).filter((x) => !esTokenEvOp(x));
+  const tok = serializar(base, extra);
+  return tok ? [...resto, tok] : resto;
+}
+
+// N oportunidades de un alumno (al = 'grupo_nº') en un nivel: las del grupo, o las suyas si el profesor se las subió.
+export function oportunidadesMax(apartados, evalId, al) {
+  const { base, extra } = leerOportunidades(apartados);
+  const b = limitarN(base[evalId], 1);
+  const ex = al ? limitarN(extra[claveExtra(evalId, al)], 0) : 0;
+  return Math.max(b, ex);
+}
+
+// Escribe N para un nivel (todos los alumnos) y/o `total` para un alumno. No toca los demás tokens de apartados.
+export function escribirOportunidades(apartados, { id, n, al, total } = {}) {
+  const { base, extra } = leerOportunidades(apartados);
+  if (id && n != null) base[id] = limitarN(n, base[id] || 1);
+  if (id && al && total != null) extra[claveExtra(id, al)] = limitarN(total, oportunidadesMax(conToken(apartados, base, extra), id, al));
+  return conToken(apartados, base, extra);
+}
+
+// Al guardar el grupo (el formulario solo trae los apartados visibles) se copia el token evop que ya tenía.
+export function copiarOportunidades(destino, origen) {
+  const resto = (Array.isArray(destino) ? destino : []).filter((x) => !esTokenEvOp(x));
+  const t = (Array.isArray(origen) ? origen : []).find(esTokenEvOp);
+  return t ? [...resto, t] : resto;
+}
+
+export const mejorIntentoLab = (L) => (L || []).reduce((m, x) => (!m || (+x.n || 0) > (+m.n || 0) ? x : m), null);
+
+function aciertosDe(ent, c) {
+  const items = Array.isArray(c?.items) ? c.items : [];
+  const m = String(ent?.datos?.aciertos || '').match(/(\d+)\s*\/\s*(\d+)/);
+  const t = items.length || (m ? +m[2] : 0);
+  const a = items.length ? items.filter((x) => x.ok).length : (m ? +m[1] : 0);
+  return { a, t };
+}
+
+// Intentos entregados: el historial, o 1 si es una entrega de antes (con nota automática, sin «intentos»).
+export function intentosDeEntrega(ent) {
+  const c = ent?.datos?.comprobacion;
+  if (!c || typeof c !== 'object') return [];
+  const L = Array.isArray(c.intentos) ? c.intentos.filter((x) => x && typeof x === 'object' && Number.isFinite(+x.k)) : [];
+  if (L.length) return L.slice().sort((a, b) => a.k - b.k);
+  if (c.nota == null && c.ok == null && !c.items) return [];
+  const { a, t } = aciertosDe(ent, c);
+  return [{ k: 1, f: ent.fecha || 0, a, t, n: c.nota, ok: !!c.ok }];
+}
+
+export const intentosUsadosLab = (ent) => intentosDeEntrega(ent).length;
+
+export function notaAutoLab(ent) {
+  const m = mejorIntentoLab(intentosDeEntrega(ent));
+  if (m && m.n != null && Number.isFinite(+m.n)) return { aciertos: m.a, total: m.t, nota: +m.n };
+  return null;
+}
+
+export function resumenEval(apartados, evalId, al, ent) {
+  const max = oportunidadesMax(apartados, evalId, al);
+  const L = intentosDeEntrega(ent);
+  const usados = L.length;
+  return { max, usados, quedan: Math.max(0, max - usados), entregados: usados, mejor: mejorIntentoLab(L) };
+}
+
+// Puede volver a entregar si le quedan oportunidades y el profesor aún no ha puesto nota (la regla de Firestore no deja reescribir una entrega ya calificada).
+export function puedeReentregar(apartados, evalId, al, ent) {
+  if (ent && ent.nota != null) return false;
+  return resumenEval(apartados, evalId, al, ent).quedan > 0;
+}
+
+function itemsDe(res) {
+  return (res.circuitos || []).map((c, i) => ({ t: `Circuito ${i + 1} · ${c.titulo}: ${c.ok ? 'correcto' : 'no correcto'} (${c.bien}/${c.n} requisitos)`.slice(0, 160), ok: !!c.ok }));
+}
+
+// Datos de la entrega al enviar (o reenviar) un intento: añade el historial y deja montaje/nota/aciertos del MEJOR.
+// Nunca borra intentos anteriores. Solo usa claves ya permitidas en datos (montaje, comprobacion, aciertos, …).
+export function datosAlReentregar(entAnterior, res, montaje, aciertos) {
+  const prev = intentosDeEntrega(entAnterior);
+  const k = prev.length + 1;
+  const nuevo = { k, f: Date.now(), a: res.correctos, t: (res.circuitos || []).length, n: res.nota, ok: !!res.ok };
+  const L = [...prev, nuevo];
+  const mejor = mejorIntentoLab(L);
+  const usarNuevo = !mejor || mejor.k === k;
+  const d0 = entAnterior?.datos && typeof entAnterior.datos === 'object' ? entAnterior.datos : {};
+  const c0 = d0.comprobacion && typeof d0.comprobacion === 'object' ? d0.comprobacion : {};
+  const datos = {};
+  for (const key of ['montaje', 'respuestas', 'comprobacion', 'aciertos', 'informe', 'hecho', 'materiales']) {
+    if (key in d0) datos[key] = d0[key];
+  }
+  datos.montaje = usarNuevo || !d0.montaje ? montaje : d0.montaje;
+  datos.aciertos = usarNuevo || !d0.aciertos ? aciertos : d0.aciertos;
+  datos.comprobacion = {
+    ok: usarNuevo ? !!res.ok : !!c0.ok,
+    nota: usarNuevo ? res.nota : c0.nota,
+    items: usarNuevo ? itemsDe(res) : (Array.isArray(c0.items) ? c0.items : itemsDe(res)),
+    intentos: L,
+  };
+  return datos;
+}
