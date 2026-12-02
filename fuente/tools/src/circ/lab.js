@@ -19,6 +19,7 @@ const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const LS = 'circ:v1:';
 import { guiadaAbierta, evaluacionAbierta, alternarBloqueo } from './guiadas.js';
+import { escribirOportunidades, oportunidadesMax, resumenEval, puedeReentregar, datosAlReentregar, esEvalCircuitos } from './oportunidades.js';
 import { EVALS, evalDe, practicaDe, corregirNivel, autonomaDe, idAutonoma } from './evaluaciones.js';
 import { confirmar } from '../portal/dialogo.js';
 import { montarPracticaColores } from '../portal/colores-ui.js';
@@ -115,8 +116,14 @@ export class CircuitLab {
     $('#cxFile').onchange = (e) => { const f = e.target.files[0]; if (f) this.importFile(f); e.target.value = ''; };
     document.addEventListener('keydown', (e) => this.onKey(e));
     // candado rápido (profesor) y selector de grupo, en la lista de prácticas y de niveles
-    this.host.addEventListener('click', (e) => { const b = e.target.closest('[data-lock]'); if (!b) return; e.preventDefault(); e.stopPropagation(); this.alternarCandado(b.dataset.lock, b); }, true);
-    this.host.addEventListener('change', (e) => { const sg = e.target.closest('[data-cxgrupo]'); if (sg) { store.set('pref:grupoCand', sg.value); this.refrescarHome(); } });
+    this.host.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-lock]'); if (b) { e.preventDefault(); e.stopPropagation(); this.alternarCandado(b.dataset.lock, b); return; }
+      if (e.target.closest('.cx-evop, [data-evop]')) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+    this.host.addEventListener('change', (e) => {
+      const evop = e.target.closest('select[data-evop]'); if (evop) { e.stopPropagation(); this.cambiarOportunidades(evop.dataset.evop, evop.value, evop); return; }
+      const sg = e.target.closest('[data-cxgrupo]'); if (sg) { store.set('pref:grupoCand', sg.value); this.refrescarHome(); }
+    });
     // cambios en directo: el profesor abre o cierra (alumno) / llegan los grupos (profesor)
     window.addEventListener('portal-apartados', () => this.refrescarHome());
     window.addEventListener('portal-aula', () => { if (portal()?.rol === 'profesor') this.refrescarHome(); });
@@ -243,15 +250,18 @@ export class CircuitLab {
   evalHomeHTML() {
     const alumno = portal()?.rol === 'alumno';
     const cerr = EVALS.filter(e => !evAbierta(e.id)).length;
+    const CT = this.grupoCandado();
     return `<h2>Evaluación de circuitos <small>por niveles</small></h2>
       <p class="cx-ev-intro">Cada nivel es una prueba con varios circuitos de las prácticas guiadas. Aquí <b>no hay pasos ni pistas</b>: lees el enunciado, montas cada circuito tú solo y pulsas <b>Enviar</b>. El simulador comprueba si cada circuito cumple lo pedido y ves al momento si está bien y tu nota${alumno ? ', que queda guardada como entrega para tu profesor' : ''}.</p>
+      ${CT ? '<p class="cx-ev-intro">En cada tarjeta eliges cuántas <b>oportunidades</b> das (1 a 10; por defecto 1). Cuenta la mejor nota. También puedes dar una más a un nº desde el cuaderno de calificaciones.</p>' : ''}
       ${alumno && cerr ? `<p class="cx-bloq-aviso">${ic('lock')} Tu profesor abre los niveles cuando toca hacer la prueba. Los que tienen candado todavía están cerrados.</p>` : ''}
       <div class="cx-cards">${EVALS.map(e => { const ab = evAbierta(e.id); const tag = ab ? 'a' : 'div'; const r = store.get('evres:' + e.id); const ent = portal()?.estadoEntrega?.(e.id); const C = this.grupoCandado(); const pc = C && !this.candadoAbierto(C.g, e.id);
+        const nOp = C ? oportunidadesMax(C.g.apartados, e.id) : (alumno ? oportunidadesMax(window.PORTAL_SESION?.apartados, e.id, portal()?.alId?.()) : 1);
         const badge = !ab ? `<span class="cx-badge">${ic('lock')} Cerrado</span>` : pc ? `<span class="cx-badge" title="Cerrado para ${esc(C.g.nombre)}">Cerrado</span>` : ent?.nota != null ? `<span class="cx-badge ok">Nota ${esc(String(ent.nota).replace('.', ','))}</span>` : r ? `<span class="cx-badge ${r.ok ? 'ok' : ''}">Enviado · ${fNota(r.nota)}</span>` : '';
         return `<${tag} class="cx-card cx-evcard ${ab ? '' : 'locked'} ${pc ? 'cerrada' : ''}" ${ab ? `href="#eee/circuitos/${e.id}"` : 'aria-disabled="true"'}>
         <div class="cx-card-h"><span class="cx-num">N${e.nivel}</span><span class="cx-ic">${ic('clipboard-check')}</span>${badge}${this.candadoHTML(e.id, 'Nivel ' + e.nivel)}</div>
         <h3>Nivel ${e.nivel} · ${esc(e.title)}</h3><div class="cx-sub">${esc(e.sub)}</div>
-        <div class="cx-meta"><span>${e.circuitos.length} circuitos</span><span>⏱ ${esc(e.duration)}</span><span>Prácticas ${e.circuitos.map(c => practicaDe(c).n).join(', ')}</span></div></${tag}>`; }).join('')}</div>`;
+        <div class="cx-meta"><span>${e.circuitos.length} circuitos</span><span>⏱ ${esc(e.duration)}</span><span>Prácticas ${e.circuitos.map(c => practicaDe(c).n).join(', ')}</span>${nOp > 1 ? `<span>${nOp} oportunidades</span>` : ''}</div>${this.evopHTML(e.id)}</${tag}>`; }).join('')}</div>`;
   }
   soloOpen(view) {
     const root = this.$('.cx');
@@ -288,15 +298,24 @@ export class CircuitLab {
       <details open><summary>📐 Esquema eléctrico</summary><div class="cx-schem-wrap" title="Clic para ampliar">${pr.schem()}</div></details>
       <details><summary>🧰 Material</summary><table class="cx-tbl">${pr.material.map(([m, n]) => `<tr><td>${esc(m)}</td><td class="c">${n}</td></tr>`).join('')}</table></details>
       <p class="cx-small">Monta el circuito donde quieras de la protoboard: solo cuenta que las conexiones y los valores coincidan con el esquema y que funcione como se pide. Puedes simularlo antes de enviar. Tu montaje de cada circuito se guarda solo.</p></section>`;
+    const ap = window.PORTAL_SESION?.apartados; const al = P?.alId?.();
+    const R = P?.rol === 'alumno' ? resumenEval(ap, S.id, al, ent) : null;
+    const reintenta = P?.rol !== 'alumno' || !!(R && puedeReentregar(ap, S.id, al, ent));
     if (r) {
-      h += `<div class="cx-evres ${r.ok ? 'ok' : 'ko'}" role="status"><div class="cx-evnota"><span>Nota</span><b>${fNota(ent?.nota ?? r.nota)}</b></div><div><b>${r.correctos} de ${r.circuitos.length} circuitos correctos</b>${ent?.nota != null ? '<div class="cx-small">Nota puesta por tu profesor.</div>' : P?.rol === 'alumno' ? '<div class="cx-small">Entregada. Tu profesor la verá y puede revisarla.</div>' : '<div class="cx-small">Modo de prueba: no se guarda como entrega.</div>'}</div></div>
+      const avisoAl = ent?.nota != null ? '<div class="cx-small">Nota puesta por tu profesor.</div>'
+        : P?.rol === 'alumno' ? `<div class="cx-small">Entregada. Tu profesor la verá y puede revisarla.${R && R.max > 1 ? ` Has usado ${R.usados} de ${R.max} oportunidades; cuenta la mejor nota.` : ''}${R && R.quedan > 0 ? ` Te ${R.quedan === 1 ? 'queda 1' : 'quedan ' + R.quedan}: puedes volver a intentarlo.` : ''}</div>`
+        : '<div class="cx-small">Modo de prueba: no se guarda como entrega.</div>';
+      h += `<div class="cx-evres ${r.ok ? 'ok' : 'ko'}" role="status"><div class="cx-evnota"><span>Nota</span><b>${fNota(ent?.nota ?? r.nota)}</b></div><div><b>${r.correctos} de ${r.circuitos.length} circuitos correctos</b>${avisoAl}</div></div>
         <ul class="cx-evlist">${r.circuitos.map((x, i) => `<li class="${x.ok ? 'ok' : 'ko'}">${x.ok ? ic('circle-check') : ic('circle-x')} <b>Circuito ${i + 1}</b> · ${esc(x.titulo)}: ${x.ok ? 'correcto' : 'no correcto'} <span class="cx-small">(${x.bien}/${x.n} requisitos)</span></li>`).join('')}</ul>`;
       if (ent?.comentario) h += `<div class="cx-ent-com">💬 ${esc(ent.comentario)}</div>`;
       h += this.navFinHTML();
-      if (P?.rol !== 'alumno') h += `<div class="cx-ibtns"><button class="cx-btn" data-act="solo-otra">↺ Volver a intentarlo</button></div>`;
+      if (reintenta) h += `<div class="cx-ibtns"><button class="cx-btn" data-act="solo-otra">↺ Volver a intentarlo${R && R.quedan ? ` (te ${R.quedan === 1 ? 'queda 1' : 'quedan ' + R.quedan})` : ''}</button></div>`;
     } else {
+      const avisoEnv = R && (R.max > 1 || R.usados > 0)
+        ? `Se corrigen a la vez los ${ev.circuitos.length} circuitos. Tienes <b>${R.max} oportunidad${R.max === 1 ? '' : 'es'}</b> (te ${R.quedan === 1 ? 'queda 1' : 'quedan ' + R.quedan}) y cuenta la mejor nota.`
+        : `Se corrigen a la vez los ${ev.circuitos.length} circuitos. Después de enviar ya no se puede cambiar.`;
       h += `<div class="cx-ibtns"><button class="cx-sim" data-act="solo-enviar" ${this._entregando ? 'disabled' : ''}>${ic('send')} ${this._entregando ? 'Enviando…' : 'Enviar la prueba'}</button></div>
-        <p class="cx-small">Se corrigen a la vez los ${ev.circuitos.length} circuitos. Después de enviar ya no se puede cambiar.</p>`;
+        <p class="cx-small">${avisoEnv}</p>`;
     }
     return h;
   }
@@ -322,26 +341,40 @@ export class CircuitLab {
   async soloAccion(act, el) {
     const S = this.solo; if (!S) return;
     if (act === 'solo-k') { const k = +el.dataset.k; if (k === S.k) return; this.saveNow(); this.soloLoad(k); this.renderSide(); return; }
-    if (act === 'solo-otra') { S.res = null; store.set('evres:' + S.id, null); this.renderSide(); return; }
+    if (act === 'solo-otra') {
+      const P0 = portal();
+      if (P0?.rol === 'alumno' && S.tipo !== 'auto' && !puedeReentregar(window.PORTAL_SESION?.apartados, S.id, P0.alId?.(), P0.estadoEntrega?.(S.id))) return;
+      S.res = null; store.set('evres:' + S.id, null); this.renderSide(); return;
+    }
     if (act !== 'solo-enviar' || S.res || this._entregando) return;
     const P = portal(), alumno = P?.rol === 'alumno';
     const modelos = this.soloModelos();
     if (S.tipo === 'auto') return this.autoComprobar(modelos, P, alumno);
+    const ent0 = alumno ? P.estadoEntrega?.(S.id) : null;
+    const R0 = alumno ? resumenEval(window.PORTAL_SESION?.apartados, S.id, P.alId?.(), ent0) : null;
+    if (alumno && ent0 && !puedeReentregar(window.PORTAL_SESION?.apartados, S.id, P.alId?.(), ent0)) {
+      this.toast(ent0.nota != null ? 'Tu profesor ya ha calificado esta prueba. Pídele otra oportunidad si necesitas repetirla.' : 'Ya no te quedan oportunidades.', 6000);
+      return;
+    }
     const vacios = modelos.filter(m => !m.parts.length).length;
-    if (!(await confirmar(`¿Enviar la prueba «Nivel ${S.ev.nivel}»?${vacios ? `\n\nHay ${vacios} ${vacios === 1 ? 'circuito sin montar' : 'circuitos sin montar'}.` : ''}\n\nSe corrigen todos los circuitos y ya no podrás cambiarlos.`, { aceptar: 'Enviar' }))) return;
+    const avisoOp = R0 && (R0.max > 1 || R0.usados > 0)
+      ? `\n\nEs tu ${R0.usados + 1}.ª oportunidad (${R0.max} en total); cuenta la mejor nota.`
+      : '\n\nSe corrigen todos los circuitos y ya no podrás cambiarlos.';
+    if (!(await confirmar(`¿Enviar la prueba «Nivel ${S.ev.nivel}»?${vacios ? `\n\nHay ${vacios} ${vacios === 1 ? 'circuito sin montar' : 'circuitos sin montar'}.` : ''}${avisoOp}`, { aceptar: 'Enviar' }))) return;
     if (this.running) this.toggleSim(false);
     this.saveNow();
     const res = corregirNivel(S.ev, modelos);
     if (alumno) {
-      const datos = {
-        montaje: JSON.stringify({ app: 'laboratorio-circuitos', version: 2, evaluacion: S.id, circuitos: modelos }),
-        comprobacion: { ok: !!res.ok, nota: res.nota, items: res.circuitos.map((c, i) => ({ t: `Circuito ${i + 1} · ${c.titulo}: ${c.ok ? 'correcto' : 'no correcto'} (${c.bien}/${c.n} requisitos)`.slice(0, 160), ok: !!c.ok })) },
-        aciertos: `${res.correctos}/${res.circuitos.length} circuitos`,
-      };
+      const montaje = JSON.stringify({ app: 'laboratorio-circuitos', version: 2, evaluacion: S.id, circuitos: modelos });
+      const aciertos = `${res.correctos}/${res.circuitos.length} circuitos`;
+      const datos = datosAlReentregar(ent0, res, montaje, aciertos);
       this._entregando = true; this.renderSide();
       try { await P.entregar({ practica: S.id, tipo: 'circuitos', titulo: `Evaluación · Nivel ${S.ev.nivel}: ${S.ev.title}`.slice(0, 120), datos }); }
       catch (e) { this._entregando = false; this.renderSide(); this.toast('❌ No se ha podido enviar: ' + esc(e?.mensaje || 'revisa la conexión.'), 6000); return; }
       this._entregando = false;
+      if (datos.comprobacion?.nota != null && datos.comprobacion.nota !== res.nota) {
+        this.toast(`Se conserva tu mejor nota: ${fNota(datos.comprobacion.nota)} (este intento: ${fNota(res.nota)}).`, 5000);
+      }
     }
     S.res = res; store.set('evres:' + S.id, res);
     this.toast(res.ok ? `✅ ¡Todos los circuitos están bien! Nota: ${fNota(res.nota)}` : `Nota: ${fNota(res.nota)} · ${res.correctos} de ${res.circuitos.length} circuitos correctos`, 5000);
@@ -424,6 +457,21 @@ export class CircuitLab {
     try { await P.circ.guardarApartados(C.g.id, nuevos); this.toast(`${nombre} ${abrir ? 'abierta' : 'cerrada'} para ${esc(C.g.nombre)}.`, 2500); }
     catch (e) { this.toast('❌ No se ha podido guardar: ' + esc(e?.message || 'revisa la conexión.'), 5000); }
     finally { this._candando = false; this.refrescarHome(); }
+  }
+  evopHTML(id) {
+    const C = this.grupoCandado(); if (!C) return '';
+    const n = oportunidadesMax(C.g.apartados, id);
+    const opts = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => `<option value="${v}"${v === n ? ' selected' : ''}>${v}</option>`).join('');
+    return `<label class="cx-evop">Oportunidades <select data-evop="${esc(id)}" aria-label="Oportunidades del nivel ${esc(id)}">${opts}</select></label>`;
+  }
+  async cambiarOportunidades(id, n, sel) {
+    const C = this.grupoCandado(); const P = portal(); if (!C || !P?.circ || this._candando || !esEvalCircuitos(id)) return;
+    const nuevos = escribirOportunidades(C.g.apartados, { id, n: +n });
+    const val = oportunidadesMax(nuevos, id);
+    this._candando = true; if (sel) sel.disabled = true;
+    try { await P.circ.guardarApartados(C.g.id, nuevos); this.toast(`Oportunidades del nivel ${evalDe(id)?.nivel ?? id}: ${val} (cuenta la mejor nota).`, 2500); }
+    catch (e) { this.toast('❌ No se ha podido guardar: ' + esc(e?.message || 'revisa la conexión.'), 5000); if (sel) sel.value = String(oportunidadesMax(C.g.apartados, id)); }
+    finally { this._candando = false; if (sel) sel.disabled = false; this.refrescarHome(); }
   }
   homeHTML() {
     const done = (id) => store.get('done:' + id);

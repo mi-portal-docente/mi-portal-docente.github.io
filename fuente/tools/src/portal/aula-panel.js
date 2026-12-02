@@ -7,6 +7,7 @@ import { enlacesVivosHTML, slotCopias, rellenarCopias } from './copias-ui.js';
 import { elegirYAbrirVisor } from './evidencias.js';
 import { leerResultado } from '../act/resultado.js';
 import { resumenIntentos, entregasExamen, mejorIntento, contenidoConIntentos } from '../act/intentos.js';
+import { escribirOportunidades, resumenEval, intentosDeEntrega, mejorIntentoLab, esEvalCircuitos } from '../circ/oportunidades.js';
 import { esc, nombreArchivo } from './util.js';
 import { ic } from './ico.js';
 import { BIBLIOTECA, asignatura, TIPOS, CATEGORIAS, ETAPAS } from '../lms/biblioteca.js';
@@ -196,7 +197,7 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
     return cols;
   }
   function celda(g, c, n) {
-    if (c.lab) { const e = ps.entregas.filter((x) => x.grupo === g.id && x.numero === n && x.practica === c.lab).sort((a, b) => b.fecha - a.fecha)[0]; return e ? { nota: e.nota, pub: true, estado: e.nota == null ? 'entregado' : 'nota' } : { estado: 'nada' }; }
+    if (c.lab) { const e = ps.entregas.filter((x) => x.grupo === g.id && x.numero === n && x.practica === c.lab).sort((a, b) => b.fecha - a.fecha)[0]; if (!e) return { estado: 'nada' }; return e.nota != null ? { nota: e.nota, pub: true, estado: 'nota', entrega: e } : { estado: 'entregado', entrega: e, pub: true }; }
     const id = idTrabajo(c.k, g.id, n); const nt = A.notas.get(id); const tr = A.trabajos.get(id);
     if (tr?.estado === 'devuelto') return { estado: 'devuelto', tr, nota: nt?.nota };
     if (nt && nt.nota != null && tr?.estado !== 'borrador') return { nota: nt.nota, pub: nt.publicada, estado: 'nota', tr };
@@ -259,7 +260,15 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
     if (!ab || !g) { D.innerHTML = '<p class="pn-small">Elige una casilla del cuaderno.</p>'; return; }
     const pinB = `<button class="btn small" data-ap="pinReset" title="Si el alumno ha olvidado su PIN">🔑 Reiniciar PIN del nº ${pad(ab.n)}</button>`;
     if (ab.k.startsWith('lab:')) {
-      D.innerHTML = `<h3>${esc(g.nombre)} · nº ${pad(ab.n)}</h3><div class="pn-small">${esc(tituloPractica(ab.k.slice(4)))}</div><p>Las prácticas del laboratorio (ESP32 y Circuitos) se califican en la pestaña <a href="#panel/entregas">📥 Entregas</a>.</p><div class="pn-acts">${pinB}</div>`; return;
+      const prac = ab.k.slice(4);
+      const e = ps.entregas.filter((x) => x.grupo === g.id && x.numero === ab.n && x.practica === prac).sort((a, b) => b.fecha - a.fecha)[0];
+      let extra = '';
+      if (esEvalCircuitos(prac)) {
+        const alId = `${g.id}_${ab.n}`; const R = resumenEval(g.apartados, prac, alId, e); const L = intentosDeEntrega(e); const mj = mejorIntentoLab(L);
+        extra = `<div class="pn-inf ap-ex"><b>Oportunidades:</b> ha usado ${R.usados} de ${R.max}${L.length ? `<ul class="pn-small">${L.map((x) => `<li>Intento ${esc(x.k)}: ${esc(x.a)}/${esc(x.t)} · nota ${esc(fmtNota(x.n))}${mj && mj.k === x.k && L.length > 1 ? ' · <b>la mejor (la que cuenta)</b>' : ''}</li>`).join('')}</ul>` : e ? '' : '<div class="pn-small">Todavía no ha entregado.</div>'}
+        <div class="pn-acts"><button class="btn small" type="button" data-ap="masIntentoLab">${ic('rotate-ccw')} +1 oportunidad para el nº ${pad(ab.n)}</button></div></div>`;
+      }
+      D.innerHTML = `<h3>${esc(g.nombre)} · nº ${pad(ab.n)}</h3><div class="pn-small">${esc(tituloPractica(prac))}</div>${extra}<p>Las prácticas del laboratorio (ESP32 y Circuitos) se califican en la pestaña <a href="#panel/entregas">📥 Entregas</a>.</p><div class="pn-acts">${pinB}</div>`; return;
     }
     const it = st.items.get(ab.k); if (!it) { D.innerHTML = '<p class="pn-small">Este elemento ya no existe.</p>'; return; }
     const id = idTrabajo(it.id, g.id, ab.n); const tr = A.trabajos.get(id); const nt = A.notas.get(id);
@@ -651,6 +660,20 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
         const bt = writeBatch(db); bt.update(doc(db, 'items', it.id), { contenido: contenidoConIntentos(it.contenido, { al: alId, total: R.max + 1 }), actualizado: Date.now() });
         if (devolver) bt.update(doc(db, 'trabajos', id), { estado: 'devuelto', devFecha: Date.now() });
         await bt.commit(); pintarDetalle();
+      }
+      // Evaluación de circuitos (entrega del laboratorio): +1 al nº. Se guarda en el token evop de apartados (no toca el historial).
+      // Si el profesor ya puso nota en la entrega, hay que dejarla en blanco para que Firestore permita reenviar; la nota automática del mejor intento se conserva en datos.
+      if (acc === 'masIntentoLab') {
+        const g = grupoSel(); const prac = A.abierta?.k?.startsWith('lab:') ? A.abierta.k.slice(4) : ''; if (!g || !esEvalCircuitos(prac)) return;
+        const alId = `${g.id}_${A.abierta.n}`; const e = ps.entregas.filter((x) => x.grupo === g.id && x.numero === A.abierta.n && x.practica === prac).sort((a, b) => b.fecha - a.fecha)[0];
+        const R = resumenEval(g.apartados, prac, alId, e); const quitarNota = e && e.nota != null;
+        if (!(await confirmar(`¿Dar una oportunidad más al nº ${pad(A.abierta.n)} en esta evaluación? Pasará de ${R.max} a ${R.max + 1}.${quitarNota ? '\n\nYa tiene nota del profesor: se dejará en blanco para que pueda repetir (la regla del portal no permite reenviar una entrega calificada). La nota automática de su mejor intento se conserva.' : ''}`, { aceptar: '+1 oportunidad' }))) return;
+        const apartados = escribirOportunidades(g.apartados, { id: prac, al: alId, total: R.max + 1 });
+        const bt = writeBatch(db);
+        bt.update(doc(db, 'grupos', g.id), { apartados });
+        if (g.codigo) bt.update(doc(db, 'codigos', g.codigo), { apartados });
+        if (quitarNota) bt.update(doc(db, 'entregas', e.id), { nota: null });
+        await bt.commit(); g.apartados = apartados; pintarDetalle();
       }
       if (acc === 'pinReset') { const g = grupoSel(); if (await confirmar(`¿Reiniciar el PIN del nº ${pad(A.abierta.n)} de ${g.nombre}?\n\nLa próxima vez que entre con ese número podrá elegir un PIN nuevo.`)) { await deleteDoc(doc(db, 'pines', `${g.id}_${A.abierta.n}`)); alert('✔ PIN reiniciado.'); } }
       if (acc === 'pinesGrupo') {

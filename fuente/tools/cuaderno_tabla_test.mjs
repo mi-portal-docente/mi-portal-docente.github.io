@@ -77,4 +77,19 @@ describe('cuaderno-tabla · solo presentación', () => {
     assert.equal(intentos.nota, 9);
     assert.equal(notaDeEntrega({ texto: '' }), null);
   });
+
+  it('en una entrega del laboratorio muestra la nota automática (el mejor intento) y no pisa la del profesor', () => {
+    const entrega = { nota: null, datos: { aciertos: '1/3 circuitos', comprobacion: { ok: false, nota: 3.3, intentos: [
+      { k: 1, a: 1, t: 3, n: 3.3, ok: false }, { k: 2, a: 2, t: 3, n: 6.7, ok: false },
+    ] } } };
+    const auto = enriquecerCelda({ estado: 'entregado', entrega });
+    assert.equal(auto.auto, true);
+    assert.equal(auto.nota, 6.7);
+    assert.equal(auto.estado, 'entregado');
+    const legado = enriquecerCelda({ estado: 'entregado', entrega: { nota: null, datos: { comprobacion: { ok: false, nota: 3.3, items: [{ ok: true }, { ok: false }, { ok: false }] } } } });
+    assert.equal(legado.nota, 3.3);
+    const manual = enriquecerCelda({ estado: 'nota', nota: 5, pub: true, entrega });
+    assert.equal(manual.nota, 5);
+    assert.equal(manual.auto, undefined);
+  });
 });

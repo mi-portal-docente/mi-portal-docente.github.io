@@ -11,6 +11,7 @@ import { planMigracion, sinDuplicadas } from '../lms/entrega.js';
 import { confirmar } from './dialogo.js';
 import { PRACTICES } from '../circ/practices.js';
 import { leerGuiadas, escribirGuiadas, sinTokens, leerEvaluaciones, escribirEvaluaciones, leerViv, escribirViv, leerVivEv, escribirVivEv, leerCerradas, escribirCerradas, claveLab, claveAct, claveProy } from '../circ/guiadas.js';
+import { escribirOportunidades, copiarOportunidades, oportunidadesMax, esEvalCircuitos } from '../circ/oportunidades.js';
 import { VIV_TODAS as VIV_PR, VIV_EV, VIV_REGISTRO, progresoRegistro } from '../viv/indice.js';
 import { EVALS, idAutonoma } from '../circ/evaluaciones.js';
 import { crearClase } from './clase-ui.js';
@@ -43,7 +44,7 @@ export function crearPanel({ db, PORTAL, email, aula }) {
   const st = { grupos: new Map(), sesiones: [], entregas: [], pines: new Set(), accesos: new Map(), bloqueos: new Set(), uGrupo: '', uTodos: false, listo: { g: false, s: false, e: false }, sub: 'grupos', el: null, unsubs: [], tick: null, editando: null, abierta: null, verTodos: false, dstHecho: false, f: filtroGuardado(), alAb: new Map(), concursos: new Map(), clasif: new Map(), pg: { grupo: '', vista: 'concurso' } };
   const cat = () => window.PORTAL_CATALOGO || { practicas: [], proyectos: [], subjects: [], apartados: {} };
   const nombreGrupo = (id) => st.grupos.get(id)?.nombre || '(grupo borrado)';
-  const tituloPractica = (id, fallback) => { if (id === 'v1') return 'Vivienda · Tablero eléctrico de la SA1'; if (id === 'v2') return 'Vivienda · Modo libre'; if (id === VIV_REGISTRO) return 'Vivienda · Registro de las prácticas del tablero'; const ve = VIV_EV.find(x => x.entrega === id); if (ve) return `Evaluación de vivienda · Nivel ${ve.nivel}: ${ve.title}`; const c = cat(); const p = c.practicas.find(x => x.id === id); if (p) return `Circuitos ${p.n} · ${p.titulo}`; const q = c.proyectos.find(x => x.id === id); if (q) return `ESP32 ${q.n} · ${q.titulo}`; return fallback || id; };
+  const tituloPractica = (id, fallback) => { if (id === 'v1') return 'Vivienda · Tablero eléctrico de la SA1'; if (id === 'v2') return 'Vivienda · Modo libre'; if (id === VIV_REGISTRO) return 'Vivienda · Registro de las prácticas del tablero'; const evc = EVALS.find(x => x.id === id); if (evc) return `Evaluación de circuitos · Nivel ${evc.nivel}: ${evc.title}`; const ve = VIV_EV.find(x => x.entrega === id); if (ve) return `Evaluación de vivienda · Nivel ${ve.nivel}: ${ve.title}`; const c = cat(); const p = c.practicas.find(x => x.id === id); if (p) return `Circuitos ${p.n} · ${p.titulo}`; const q = c.proyectos.find(x => x.id === id); if (q) return `ESP32 ${q.n} · ${q.titulo}`; return fallback || id; };
   const $ = (s) => st.el && st.el.querySelector(s);
   const ap = crearAulaPanel({ db, aula, ps: st, nombreGrupo, tituloPractica });
   const TABS = ['cursos', 'grupos', 'notas', 'trabajos', 'tareas', 'test', 'examenes', 'entregas', 'progreso', 'analitica', 'conectados', 'ajustes'];
@@ -320,8 +321,8 @@ export function crearPanel({ db, PORTAL, email, aula }) {
       ${ctrl ? `<div class="pn-acts"><button type="button" class="btn" data-pn="gd-sig">${lucide('lock-open') || lucide('lock')} Desbloquear la siguiente</button><span class="pn-small">${sel.size} de ${PRACTICES.length} desbloqueadas</span></div>` : '<p class="pn-small">Ahora mismo pueden hacer todas, en el orden que quieran.</p>'}
       <div class="pn-gl ${ctrl ? '' : 'off'}">${PRACTICES.map(p => `<label class="pn-chk"><input type="checkbox" data-gd="${esc(p.id)}" ${!ctrl || sel.has(p.id) ? 'checked' : ''} ${ctrl ? '' : 'disabled'}> ${p.n}. ${esc(p.title)}</label>`).join('')}</div>
       <h4>${lucide('clipboard-check')} Evaluación de circuitos</h4>
-      <p class="pn-small">Cada nivel es una prueba sin pasos ni pistas. Cerrados hasta que los abras; al enviar, el alumno ve su nota automática y te llega como entrega (en «Entregas» puedes revisarla y cambiar la nota).</p>
-      <div class="pn-gl">${EVALS.map(e => `<label class="pn-chk"><input type="checkbox" data-gev="${esc(e.id)}" ${leerEvaluaciones(g.apartados).has(e.id) ? 'checked' : ''}> Nivel ${e.nivel} · ${esc(e.title)}</label>`).join('')}</div>
+      <p class="pn-small">Cada nivel es una prueba sin pasos ni pistas. Cerrados hasta que los abras; al enviar, el alumno ve su nota automática y te llega como entrega (en «Entregas» puedes revisarla y cambiar la nota). <b>Oportunidades</b> (1 a 10, por defecto 1): cuenta la mejor nota. También puedes dar una más a un nº desde el cuaderno.</p>
+      <div class="pn-gl pn-evops">${EVALS.map(e => `<div class="pn-evop-fila"><label class="pn-chk"><input type="checkbox" data-gev="${esc(e.id)}" ${leerEvaluaciones(g.apartados).has(e.id) ? 'checked' : ''}> Nivel ${e.nivel} · ${esc(e.title)}</label><label class="pn-evop">Oportunidades <select data-gevop="${esc(e.id)}" aria-label="Oportunidades del nivel ${e.nivel}">${[1,2,3,4,5,6,7,8,9,10].map((v) => `<option value="${v}"${v === oportunidadesMax(g.apartados, e.id) ? ' selected' : ''}>${v}</option>`).join('')}</select></label></div>`).join('')}</div>
       <h4>${lucide('house')} Prácticas de vivienda (tablero 3D)</h4>
       ${(() => { const sv = leerViv(g.apartados); const cv = !!sv; return `<label class="pn-chk"><input type="checkbox" data-gviv="modo" ${cv ? 'checked' : ''}> Las desbloqueo yo una a una</label>
       <div class="pn-gl ${cv ? '' : 'off'}">${VIV_PR.map(p => `<label class="pn-chk"><input type="checkbox" data-gviv="${esc(p.id)}" ${!cv || sv.has(p.id) ? 'checked' : ''} ${cv ? '' : 'disabled'}> ${p.n}. ${esc(p.title)}</label>`).join('')}</div>`; })()}
@@ -350,8 +351,7 @@ export function crearPanel({ db, PORTAL, email, aula }) {
       ${bloques || '<p class="pn-vacio">Este grupo no tiene laboratorios.</p>'}
       <span class="pn-msg" id="pnGdMsg" role="status"></span></section>`;
   }
-  async function guardarGuiadas(g, ids, ev) {
-    const apartados = ev === 'cerr' ? escribirCerradas(g.apartados, ids) : ev === 'viv' ? escribirViv(g.apartados, ids) : ev === 'vivev' ? escribirVivEv(g.apartados, ids) : ev ? escribirEvaluaciones(g.apartados, ids) : escribirGuiadas(g.apartados, ids);
+  async function guardarApartadosDe(g, apartados) {
     const msg = () => document.getElementById('pnGdMsg');
     try {
       const b = writeBatch(db);
@@ -359,6 +359,10 @@ export function crearPanel({ db, PORTAL, email, aula }) {
       if (g.codigo) b.update(doc(db, 'codigos', g.codigo), { apartados });
       await b.commit(); g.apartados = apartados; pintarTab();
     } catch (e) { const m = msg(); if (m) { m.textContent = 'No se ha podido guardar (' + (e?.code || e?.message || 'error') + ').'; m.className = 'pn-msg ko'; } }
+  }
+  async function guardarGuiadas(g, ids, ev) {
+    const apartados = ev === 'cerr' ? escribirCerradas(g.apartados, ids) : ev === 'viv' ? escribirViv(g.apartados, ids) : ev === 'vivev' ? escribirVivEv(g.apartados, ids) : ev ? escribirEvaluaciones(g.apartados, ids) : escribirGuiadas(g.apartados, ids);
+    return guardarApartadosDe(g, apartados);
   }
   function leerForm(f) {
     const fd = new FormData(f);
@@ -394,6 +398,7 @@ export function crearPanel({ db, PORTAL, email, aula }) {
         v.apartados = escribirViv(v.apartados, v.asignaturas.includes('eee') && leerViv(g.apartados) ? [...leerViv(g.apartados)] : null);
         v.apartados = escribirVivEv(v.apartados, v.asignaturas.includes('eee') ? [...leerVivEv(g.apartados)] : []);
         v.apartados = escribirCerradas(v.apartados, [...leerCerradas(g.apartados)]);
+        v.apartados = copiarOportunidades(v.apartados, g.apartados);
         v.apartados = conUnion(v.apartados, (g.apartados || []).find(esTokenUnion) || null);
         v.apartados = conBajas(v.apartados, g.apartados, v.asignaturas);
         b.update(doc(db, 'grupos', g.id), { nombre: v.nombre, asignaturas: v.asignaturas, apartados: v.apartados, horario: v.horario, curso: v.curso, alumnos: v.alumnos });
@@ -700,6 +705,10 @@ export function crearPanel({ db, PORTAL, email, aula }) {
       const g = st.grupos.get(t.closest('[data-grupo]')?.dataset.grupo || ''); if (!g) return;
       const sel = leerEvaluaciones(g.apartados); if (t.checked) sel.add(t.dataset.gev); else sel.delete(t.dataset.gev);
       return guardarGuiadas(g, EVALS.map(e => e.id).filter(id => sel.has(id)), true);
+    }
+    if (t.dataset.gevop && esEvalCircuitos(t.dataset.gevop)) {
+      const g = st.grupos.get(t.closest('[data-grupo]')?.dataset.grupo || ''); if (!g) return;
+      return guardarApartadosDe(g, escribirOportunidades(g.apartados, { id: t.dataset.gevop, n: +t.value }));
     }
     if (t.dataset.gviv) {
       const g = st.grupos.get(t.closest('[data-grupo]')?.dataset.grupo || ''); if (!g) return;
