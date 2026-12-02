@@ -42,4 +42,5 @@ t('Laboratorios: abrir algo que ya está abierto no cambia nada', JSON.stringify
 t('Laboratorios: sinTokens no cuenta el candado como apartado (si no, ocultaría los demás laboratorios)', JSON.stringify(sinTokens(lc2)) === '["circuitos"]');
 t('Laboratorios: guardar guiadas, vivienda o evaluación no toca el token', escribirGuiadas(lc2, ['c1']).some((x) => /^cerradas:/.test(x)) && escribirViv(lc2, ['vp1']).some((x) => /^cerradas:/.test(x)));
 t('Laboratorios: un token mal formado no cierra nada raro', leerCerradas(['cerradas:eee.a b,<x>,,eee.ok']).size === 1 && leerCerradas(['cerradas:eee.ok']).has('eee.ok'));
+t('sinTokens no cuenta las oportunidades de evaluación como apartado', JSON.stringify(sinTokens(['circuitos', 'evop:n1=2,n1:g/5=3', 'evaluacion:n1'])) === '["circuitos"]');
 console.log(`\n${ok}/${ok + fallos} pruebas de prácticas guiadas OK`); if (fallos) process.exit(1);
