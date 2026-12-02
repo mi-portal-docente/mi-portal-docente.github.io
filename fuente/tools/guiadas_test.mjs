@@ -1,5 +1,5 @@
 // Pruebas: desbloqueo de prácticas guiadas por grupo (token en «apartados»).
-import { leerGuiadas, escribirGuiadas, guiadaAbierta, sinTokens, leerEvaluaciones, escribirEvaluaciones, evaluacionAbierta, alternarBloqueo } from './src/circ/guiadas.js';
+import { leerGuiadas, escribirGuiadas, guiadaAbierta, sinTokens, leerEvaluaciones, escribirEvaluaciones, evaluacionAbierta, alternarBloqueo, leerCerradas, escribirCerradas, labAbierto, alternarCerrada, claveLab, claveAct, claveProy, escribirViv } from './src/circ/guiadas.js';
 let ok = 0, fallos = 0; const t = (n, c) => { if (c) { ok++; console.log('OK  ', n); } else { fallos++; console.log('FALLO', n); } };
 t('Sin token: todas abiertas (grupos de antes)', leerGuiadas(['circuitos', 'esp32']) === null && guiadaAbierta(['circuitos'], 'c9'));
 t('Activar el control sin ninguna: todas cerradas', guiadaAbierta(escribirGuiadas(['circuitos'], []), 'c1') === false);
@@ -29,4 +29,17 @@ t('Candado: abrir en un grupo sin control no cambia nada', JSON.stringify(altern
 const k3 = alternarBloqueo(k2, 'n2', true, IG, IE);
 t('Candado: abrir un nivel de evaluación no toca las guiadas', evaluacionAbierta(k3, 'n2') && !evaluacionAbierta(k3, 'n1') && k3.includes('guiadas:c1,c2,c3'));
 t('Candado: cerrar el último nivel quita su token', JSON.stringify(alternarBloqueo(k3, 'n2', false, IG, IE)) === JSON.stringify(k2));
+// candados de laboratorios, actividades y proyectos (token «cerradas:»): por defecto todo abierto
+const lc0 = ['circuitos', 'guiadas:c1', 'vivienda:vp1', 'union:g1:eee.tic1', 'baja:eee:3'];
+t('Laboratorios: sin token todo abierto (grupos de antes)', labAbierto(lc0, claveLab('eee', 'circuitos')) && labAbierto([], claveAct('eee', 'cables')) && labAbierto(undefined, claveProy(3)) && leerCerradas(lc0).size === 0);
+const lc1 = alternarCerrada(lc0, claveLab('eee', 'circuitos'), false);
+t('Laboratorios: cerrar uno lo deja cerrado y no toca los demás candados', !labAbierto(lc1, 'eee.circuitos') && labAbierto(lc1, 'eee.vivienda') && lc0.every((x) => lc1.includes(x)) && lc1.length === lc0.length + 1);
+const lc2 = alternarCerrada(alternarCerrada(lc1, claveAct('tic1', 'anatomia-pc'), false), claveProy(3), false);
+t('Laboratorios: varios cierres en un solo token (laboratorio, actividad y proyecto)', lc2.filter((x) => x.startsWith('cerradas:')).length === 1 && !labAbierto(lc2, 'tic1.act-anatomia-pc') && !labAbierto(lc2, 'eee.p3') && !labAbierto(lc2, 'eee.circuitos'));
+t('Laboratorios: la clave de cada asignatura es independiente (tic1.info ≠ tic2.info)', labAbierto(alternarCerrada([], claveLab('tic1', 'info'), false), claveLab('tic2', 'info')));
+t('Laboratorios: abrir quita la clave y, al abrir todo, desaparece el token (grupo como al principio)', JSON.stringify(alternarCerrada(alternarCerrada(alternarCerrada(lc2, 'eee.circuitos', true), 'tic1.act-anatomia-pc', true), 'eee.p3', true)) === JSON.stringify(lc0));
+t('Laboratorios: abrir algo que ya está abierto no cambia nada', JSON.stringify(alternarCerrada(lc0, 'eee.vivienda', true)) === JSON.stringify(lc0));
+t('Laboratorios: sinTokens no cuenta el candado como apartado (si no, ocultaría los demás laboratorios)', JSON.stringify(sinTokens(lc2)) === '["circuitos"]');
+t('Laboratorios: guardar guiadas, vivienda o evaluación no toca el token', escribirGuiadas(lc2, ['c1']).some((x) => /^cerradas:/.test(x)) && escribirViv(lc2, ['vp1']).some((x) => /^cerradas:/.test(x)));
+t('Laboratorios: un token mal formado no cierra nada raro', leerCerradas(['cerradas:eee.a b,<x>,,eee.ok']).size === 1 && leerCerradas(['cerradas:eee.ok']).has('eee.ok'));
 console.log(`\n${ok}/${ok + fallos} pruebas de prácticas guiadas OK`); if (fallos) process.exit(1);

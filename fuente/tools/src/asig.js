@@ -85,13 +85,13 @@ function panelEstatico(id, tab) {
   return '';
 }
 function laboratorioHTML(id) {
-  const apartadoOk = (k) => { const s = window.PORTAL_SESION; const L = sinTokens(s?.apartados); return !s || !Array.isArray(s.apartados) || !L.length || L.includes(k); };
+  const apartadoOk = (k) => { if (id !== 'eee') return true; /* la lista de apartados del grupo solo elige laboratorios de EEE */ const s = window.PORTAL_SESION; const L = sinTokens(s?.apartados); return !s || !Array.isArray(s.apartados) || !L.length || L.includes(k); };
   const L = laboratoriosDe(id).filter((x) => apartadoOk(x.parte || x.id));
   if (!L.length) return `<div class="as-vacio"><div class="as-vacio-ic" aria-hidden="true">🔬</div><h2>Próximamente</h2><p>Todavía no hay laboratorios 3D de ${esc(asignatura(id).corto)}. Irán apareciendo aquí: cada laboratorio nuevo se añade a la lista y sale solo en esta pestaña.</p></div>`;
   const prof = !!portal()?.esProfesor;
   const tarjeta = (x) => {
     if (!x.active) return `<div class="ap-card off"><div class="ap-ic" aria-hidden="true">${x.icon}</div><h3>${esc(x.nombre)}</h3><p>Próximamente</p></div>`;
-    const k = claveLab(id, x.id); const cerr = !abiertoParaMi(k);
+    const ma = /\/actividades\/([\w-]+)$/.exec(x.enlace || ''); const k = ma ? claveAct(id, ma[1]) : claveLab(id, x.id); const cerr = !abiertoParaMi(k); // una tarjeta que enlaza a una actividad usa el candado de la actividad
     const img = x.foto ? `<div class="ap-foto"><img src="${x.foto}" alt="" loading="lazy" decoding="async"></div>` : `<div class="ap-ic" aria-hidden="true">${x.lucide ? ic(x.lucide) : x.icon}</div>`;
     const tags = `<div class="ap-tags">${(x.tags || []).map((t) => `<span>${esc(t)}</span>`).join('')}</div>`;
     if (cerr) return `<div class="ap-card cerrada${x.foto ? ' con-foto' : ''}" style="--ap:${x.color}" role="button" tabindex="0" data-lccerrado aria-disabled="true" aria-label="${esc(x.nombre)}: cerrado, lo abrirá tu profesor">${img}<h3>${esc(x.nombre)}</h3><p>${esc(x.desc)}</p>${tags}<span class="ap-go lc-cerr">${ic('lock')} Cerrado: lo abrirá tu profesor</span></div>`;
