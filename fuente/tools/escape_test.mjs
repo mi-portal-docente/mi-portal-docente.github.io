@@ -35,8 +35,8 @@ test('puertas: sin abrir E1 no se entra a E2; saltar escenas por URL o por el es
   assert.equal(M.terminado(['E1', 'E2', 'E3', 'E4', 'E5']), true);
 });
 test('guardado y recuperación: gana lo más reciente y no se pierden campos', () => {
-  const s = M.estadoInicial(); s.evid.E1 = { correo: { t: 'Hola' } }; s.actMs = 100;
-  const l = M.estadoInicial(); l.evid.E1 = { correo: { t: 'Hola, soy yo' } }; l.actMs = 200; l.escena = 'E9';
+  const s = M.estadoInicial(); s.evid.E1 = { correo: { t: 'Hola' } }; s.log.actMs = 100;
+  const l = M.estadoInicial(); l.evid.E1 = { correo: { t: 'Hola, soy yo' } }; l.log.actMs = 200; l.escena = 'E9';
   const r = M.restaurar(s, l);
   assert.equal(r.evid.E1.correo.t, 'Hola, soy yo'); assert.equal(r.escena, 'E1'); assert.equal(r.energia, 100);
   assert.equal(M.restaurar(null, null).escena, 'E1');

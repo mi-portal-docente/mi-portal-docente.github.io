@@ -75,6 +75,7 @@ export class PanelEscape {
       return L.join('');
     };
     d.innerHTML = `<div class="escp-cab"><h3>${ic('user')} Nº ${String(f.n).padStart(2, '0')} · ${esc(e)}. ${esc(E.titulo)}</h3><button type="button" class="esc-b" data-p="cerrarDet">${ic('x')}</button></div>
+      ${(() => { const L = this.C.escenarios.filter((x) => Object.values(s.evid?.[x.id] || {}).some((v) => v && v.r && M.sospecha(v.r, v.t).aviso)).map((x) => x.id); return L.length ? `<p class="escp-flag">${ic('triangle-exclamation-point')} posible texto no escrito aquí en: ${esc(L.join(', '))} (mira abajo). No es una prueba: pregúntale.</p>` : ''; })()}
       <p class="escp-preg">${ic('message-circle')} <b>Pregunta del guardián:</b> ${esc(E.pregunta)}</p>
       ${evid(E)}
       <div class="esc-acts">${f.abiertas.has(e) ? `<span class="esc-est ok">${ic('door-open')} Puerta abierta</span><button type="button" class="esc-b" data-p="cerrarP:${esc(al)}:${esc(e)}">Volver a cerrarla</button>` : `<button type="button" class="esc-b pri" data-p="abrir:${esc(al)}:${esc(e)}">${ic('door-open')} Abrir puerta</button>`}
