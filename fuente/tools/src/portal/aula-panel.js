@@ -30,6 +30,7 @@ import { despachoLecturaHTML } from './despacho-ui.js';
 import { exportarCurso, limpiarCurso } from './curso-datos.js';
 import { totalCopia } from '../lms/copia.js';
 import { seccionDe } from '../lms/secciones.js';
+import { ordenarColumnasCalif, enriquecerCelda, htmlTablaCalif } from './cuaderno-tabla.js';
 import { calcularAjuste, ajusteDe, ajustesDe, soloAjustes, claveRespuesta } from '../lms/ajustes.js';
 
 // Elementos que entregan «Aciertos: a/t» (actividades de clase y motores entregables: explicación, laboratorios…)
@@ -222,23 +223,30 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
     if (A.vistaNotas === 'criterio') return bar + `<p class="pn-small">Una fila por nº de lista y una columna por criterio: en cada casilla, las notas de las actividades de ese criterio (sin medias ni porcentajes; la calificación final la calcula QE). Las preguntas de los exámenes cuentan en su criterio.</p><div class="ap-tabla-wrap" id="apCritW"><p class="pn-small">Cargando…</p></div>`;
     const t = tablaNotas(g, asig);
     if (!t) return bar + `<p class="pn-vacio">Todavía no hay ${A.seccion ? esc(NOMBRE_SECC[A.seccion]) : 'tareas, proyectos ni exámenes'} de ${esc(asignatura(asig)?.corto || asig)} asignados a ${esc(g.nombre)}.</p>`;
-    return bar + `<p class="pn-small">Clic en una casilla para ver la entrega y calificar. <b>Negrita</b> = nota publicada · <i>cursiva</i> = sin publicar · 📥 entregado · ⏳ examen empezado · ⏰ con retraso. Aquí solo se ve la nota de cada actividad: la calificación por criterios se calcula en SuperProfe y en QE.</p>
+    return bar + `<p class="pn-small">Clic en una casilla para ver la entrega y calificar. Columnas agrupadas por tema (y al final las prácticas 3D). <b>Negrita</b> = nota publicada · <i>cursiva</i> = sin publicar · cifra en gris = nota automática de la actividad (la que vio el alumno; «Poner notas» la deja oficial, sin publicar). Aquí solo se ve la nota de cada actividad: la calificación por criterios se calcula en SuperProfe y en QE.</p>
       <div class="ap-libro"><div class="ap-tabla-wrap" id="apTablaW">${t}</div><aside id="apDetalle" class="pn-det"></aside></div>`;
   }
+  function colsCalif(g, asig) {
+    const raw = columnas(g, asig).map((c) => (c.it?.unidad ? { ...c, it: { ...c.it, unidadNombre: nombreUnidad(c.it.asig, c.it.unidad) } } : c));
+    return ordenarColumnasCalif(raw, st.temas || new Map());
+  }
+  function actsColumna(c) {
+    if (c.lab) return '<div class="pn-small">laboratorio</div>';
+    const sinPub = [...A.notas.values()].filter((n) => n.item === c.k && !n.publicada && n.nota != null).length;
+    return `<div class="ap-cacts">${c.it.tipo === 'examen' ? `<button class="btn tiny" data-ap="autocorregir" title="Corregir automáticamente las entregas sin nota">${ic('zap')} Corregir</button>` : `<button class="btn tiny" data-ap="corregir" title="Vista de corrección: un alumno cada vez, con la rúbrica por niveles">${ic('clipboard-check')} Corregir</button>${conResultado(c.it.tipo) ? `<button class="btn tiny" data-ap="notasActividad" title="Poner como nota oficial (sin publicar) el resultado de la actividad a las entregas que aún no tienen nota del profesor">${ic('zap')} Poner notas</button>` : ''}`}${sinPub ? `<button class="btn tiny" data-ap="publicarNotas" title="Publicar las notas a los alumnos">${ic('megaphone')} Publicar ${sinPub}</button>` : ''}</div>`;
+  }
   function tablaNotas(g, asig) {
-    const cols = columnas(g, asig);
+    const { cols, grupos } = colsCalif(g, asig);
     if (!cols.length) return '';
-    const head = `<tr><th class="ap-n">Nº</th>${cols.map((c) => {
-      const sinPub = c.lab ? 0 : [...A.notas.values()].filter((n) => n.item === c.k && !n.publicada && n.nota != null).length;
-      return `<th class="ap-col cat-${esc(c.cat)}" data-col="${esc(c.k)}" title="${esc(c.titulo)}"><div class="ap-cth">${c.lab ? '🔬' : TIPOS[c.it.tipo]?.icon || ''} ${esc(c.titulo.length > 26 ? c.titulo.slice(0, 25) + '…' : c.titulo)}</div>
-        ${c.lab ? '<div class="pn-small">laboratorio</div>' : `<div class="ap-cacts">${c.it.tipo === 'examen' ? `<button class="btn tiny" data-ap="autocorregir" title="Corregir automáticamente las entregas sin nota">${ic('zap')} Corregir</button>` : `<button class="btn tiny" data-ap="corregir" title="Vista de corrección: un alumno cada vez, con la rúbrica por niveles">${ic('clipboard-check')} Corregir</button>${conResultado(c.it.tipo) ? `<button class="btn tiny" data-ap="notasActividad" title="Poner como nota el resultado de la actividad a las entregas sin nota">${ic('zap')} Poner notas</button>` : ''}`}${sinPub ? `<button class="btn tiny" data-ap="publicarNotas" title="Publicar las notas a los alumnos">${ic('megaphone')} Publicar ${sinPub}</button>` : ''}</div>`}</th>`;
-    }).join('')}</tr>`;
-    const body = filas(g).map((n) => {
-      const vals = cols.map((c) => ({ c, v: celda(g, c, n) }));
-      const deBaja = bajasEn(g.apartados, asig).has(n);
-      return `<tr class="${deBaja ? 'ap-baja' : ''}"><th class="ap-n" ${deBaja ? 'title="De baja en esta asignatura: se conservan su trabajo y sus notas"' : ''}>${pad(n)}${deBaja ? ` <span class="ap-bj">${ic('ban')}</span>` : ''}</th>${vals.map(({ c, v }) => `<td class="ap-c e-${v.estado} ${v.pub === false ? 'nopub' : ''} ${A.abierta && A.abierta.k === c.k && A.abierta.n === n ? 'sel' : ''}" data-celda="${esc(c.k)}" data-n="${n}" tabindex="0" title="${v.estado === 'nota' ? (v.pub ? 'Nota publicada' : 'Nota sin publicar') : v.estado === 'entregado' ? 'Entregado, sin nota' : v.estado === 'curso' ? 'Examen empezado' : v.estado === 'borrador' ? 'Borrador: aún no lo ha entregado' : v.estado === 'devuelto' ? 'Devuelto para corregir' : 'Sin entrega'}">${v.estado === 'nota' ? esc(fmtNota(v.nota)) : v.estado === 'entregado' ? '📥' : v.estado === 'curso' ? '⏳' : v.estado === 'borrador' ? ic('pencil') : v.estado === 'devuelto' ? ic('undo-2') : '·'}${v.tarde ? '<sup>⏰</sup>' : ''}</td>`).join('')}</tr>`;
-    }).join('');
-    return `<table class="pn-t ap-tabla"><thead>${head}</thead><tbody>${body}</tbody></table>`;
+    return htmlTablaCalif({
+      cols: cols.map((c) => ({ ...c, _acts: actsColumna(c) })),
+      grupos,
+      numeros: filas(g),
+      valor: (c, n) => celda(g, c, n),
+      esc, ic, fmtNota, pad,
+      abierta: A.abierta,
+      esBaja: (n) => bajasEn(g.apartados, asig).has(n),
+    });
   }
   const esExamenActividad = (it) => it.tipo === 'actividad' && (it.enlaces || []).some((e) => /\/actividades\/[^/]+-examen$/.test(e.u || ''));
   async function cargarExamenProfe(id) {
@@ -499,10 +507,10 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
     await enLotes(L.map((n) => ({ db, fn: (b) => b.update(doc(db, 'notas', n.id), { publicada: true }) })));
   }
   function exportarCSV() {
-    const g = grupoSel(); const asig = A.gAsig; const cols = columnas(g, asig); const filasCsv = [['Nº', ...cols.map((c) => c.titulo)]];
+    const g = grupoSel(); const asig = A.gAsig; const { cols } = colsCalif(g, asig); const filasCsv = [['Nº', ...cols.map((c) => c.titulo)]];
     for (const n of filas(g)) {
-      const v = cols.map((c) => celda(g, c, n));
-      filasCsv.push([pad(n), ...v.map((x) => (x.estado === 'nota' ? fmtNota(x.nota) : x.estado === 'entregado' ? 'entregado' : ''))]);
+      const v = cols.map((c) => enriquecerCelda(celda(g, c, n)));
+      filasCsv.push([pad(n), ...v.map((x) => (x.nota != null ? fmtNota(x.nota) + (x.auto && x.estado !== 'nota' ? ' (auto)' : '') : x.estado === 'entregado' ? 'entregado' : ''))]);
     }
     const url = URL.createObjectURL(new Blob([csv(filasCsv)], { type: 'text/csv;charset=utf-8' })); const a = document.createElement('a');
     a.href = url; a.download = `notas-${nombreArchivo(g.nombre).replace(/ /g, '_')}-${asig}-${new Date().toISOString().slice(0, 10)}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
@@ -529,7 +537,7 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
     W.innerHTML = `<table class="pn-t ap-tabla ap-crit"><thead><tr><th class="ap-n">Nº</th>${T.criterios.map((c) => `<th class="ap-col" title="${esc(nom(c))}"><div class="ap-cth">${esc(nom(c).length > 30 ? nom(c).slice(0, 29) + '…' : nom(c))}</div></th>`).join('')}</tr></thead><tbody>${filas(g).map((n) => { const f = T.filas.get(n) || {}; return `<tr><th class="ap-n">${pad(n)}</th>${T.criterios.map((c) => { const L = f[c] || []; return `<td class="ap-c ap-cc">${L.length ? L.map((x) => `<span class="ap-cn" title="${esc(x.actividad)}">${esc(fmtNota(x.nota))}</span>`).join('') : '·'}</td>`; }).join('')}</tr>`; }).join('')}</tbody></table>`;
   }
   async function registrosCriterios(g, asig) {
-    const cols = columnas(g, asig); const reg = [];
+    const { cols } = colsCalif(g, asig); const reg = [];
     for (const c of cols) {
       if (c.lab) { for (const n of filas(g)) { const e = ps.entregas.filter((x) => x.grupo === g.id && x.numero === n && x.practica === c.lab && x.nota != null).sort((a, b) => b.fecha - a.fecha)[0]; if (e) reg.push({ n, actividad: c.titulo, fecha: e.fecha, nota: e.nota, criterio: '' }); } continue; }
       const it = c.it; const ex = it.tipo === 'examen' ? await cargarExamenProfe(it.id).catch(() => null) : null;

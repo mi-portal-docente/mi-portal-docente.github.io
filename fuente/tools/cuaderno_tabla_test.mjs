@@ -1,0 +1,80 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { numeroTemaDe, grupoDeColumna, ordenarColumnasCalif, enriquecerCelda, notaDeEntrega, htmlTablaCalif, alineacionCalif, esPractica3D } from './src/portal/cuaderno-tabla.js';
+import { textoResultado } from './src/act/resultado.js';
+
+describe('cuaderno-tabla · solo presentación', () => {
+  it('detecta el número de tema en títulos habituales', () => {
+    assert.equal(numeroTemaDe('SA1 - Mi tablero. Ejercicio 1 - Tema 1.'), 1);
+    assert.equal(numeroTemaDe('B2. Cuestionario. Tema 5.'), 5);
+    assert.equal(numeroTemaDe('SA1-Test 1, tema 3'), 3);
+    assert.equal(numeroTemaDe('Sin número aquí'), null);
+  });
+
+  it('agrupa prácticas 3D y laboratorios al final, y el resto por tema', () => {
+    const temas = new Map([['tA', { id: 'tA', nombre: 'SA 1 (Tema 1,2,3,4)', orden: 2 }], ['tB', { id: 'tB', nombre: 'BLOQUE 2', orden: 3 }]]);
+    const cols = [
+      { k: 'x', titulo: 'Chuletario', it: { tipo: 'tarea', tema: 'tB', seccion: 'tareas' }, cat: 'tareas' },
+      { k: 'lab:v', lab: 'viv-sa1', titulo: 'Tablero vivienda', cat: 'practicas' },
+      { k: 'c3d', titulo: 'Circuitos 3D · evaluable', it: { tipo: 'actividad', seccion: 'laboratorio', enlaces: [{ u: '#asig/eee/actividades/circuitos' }] }, cat: 'practicas' },
+      { k: 't1', titulo: 'Ejercicio Tema 1', it: { tipo: 'tarea', tema: 'tA', seccion: 'tareas' }, cat: 'tareas' },
+      { k: 'ex1', titulo: 'Examen tema 1', it: { tipo: 'examen', tema: 'tA', seccion: 'examenes', sinExternos: true }, cat: 'examenes' },
+      { k: 't3', titulo: 'Test tema 3', it: { tipo: 'cuestionario', tema: 'tA', seccion: 'test' }, cat: 'test' },
+      { k: 'o', titulo: 'Recados', it: { tipo: 'tarea' }, cat: 'tareas' },
+    ];
+    const { cols: L, grupos } = ordenarColumnasCalif(cols, temas);
+    assert.deepEqual(grupos.map((g) => g.titulo), ['Tema 1', 'Tema 3', 'BLOQUE 2', 'Otros', 'Prácticas 3D']);
+    assert.equal(grupos.reduce((n, g) => n + g.span, 0), cols.length);
+    // dentro de Tema 1: ejercicio (tarea) antes que examen
+    const t1 = L.filter((c) => c.grupo.id === 'tema-1').map((c) => c.k);
+    assert.deepEqual(t1, ['t1', 'ex1']);
+    assert.ok(esPractica3D(cols[1]) && esPractica3D(cols[2]));
+    // ids intactos y cada k aparece una vez
+    assert.deepEqual([...L.map((c) => c.k)].sort(), cols.map((c) => c.k).sort());
+  });
+
+  it('tras reordenar, cada celda sigue alineada con el id de su actividad', () => {
+    const cols0 = [
+      { k: 'actB', titulo: 'Tema 2 · Tarea', it: { tipo: 'tarea', seccion: 'tareas' } },
+      { k: 'actA', titulo: 'Tema 1 · Tarea', it: { tipo: 'tarea', seccion: 'tareas' } },
+      { k: 'actC', titulo: 'Circuitos 3D', it: { tipo: 'actividad', enlaces: [{ u: '#asig/eee/actividades/circuitos' }] } },
+    ];
+    const valores = {
+      1: { actA: 8, actB: 4, actC: 9.5 },
+      2: { actA: 6, actB: 7, actC: 5 },
+      3: { actA: 3, actB: 10, actC: 2 },
+    };
+    const { cols, grupos } = ordenarColumnasCalif(cols0, new Map());
+    assert.deepEqual(cols.map((c) => c.k), ['actA', 'actB', 'actC']);
+    const r = alineacionCalif(cols, grupos, valores);
+    assert.equal(r.ok, true);
+    // el valor de cada celda es el de SU actividad, no el de la posición antigua
+    for (const n of [1, 2, 3]) {
+      for (const c of cols) assert.equal(valores[n][c.k], { 1: { actA: 8, actB: 4, actC: 9.5 }, 2: { actA: 6, actB: 7, actC: 5 }, 3: { actA: 3, actB: 10, actC: 2 } }[n][c.k]);
+    }
+    const html = htmlTablaCalif({
+      cols, grupos, numeros: [1, 2, 3],
+      valor: (c, n) => ({ estado: 'nota', nota: valores[n][c.k], pub: true, _n: n }),
+      esc: (x) => String(x), fmtNota: (n) => String(n).replace('.', ','), pad: (n) => String(n),
+    });
+    // cada td declara el id de su columna
+    for (const n of [1, 2, 3]) for (const c of cols) {
+      const re = new RegExp(`data-celda="${c.k}" data-n="${n}"[^>]*>${String(valores[n][c.k]).replace('.', ',')}`);
+      assert.ok(re.test(html), `celda ${n}/${c.k}`);
+    }
+  });
+
+  it('muestra la nota automática de la entrega y no pisa la que puso el profesor', () => {
+    const texto = textoResultado({ titulo: 'Circuitos 3D' }, 16, 20);
+    const auto = enriquecerCelda({ estado: 'entregado', tr: { texto } });
+    assert.equal(auto.auto, true);
+    assert.equal(auto.nota, 8);
+    assert.equal(auto.estado, 'entregado'); // no se convierte en nota oficial
+    const manual = enriquecerCelda({ estado: 'nota', nota: 6, pub: true, tr: { texto } });
+    assert.equal(manual.nota, 6);
+    assert.equal(manual.auto, undefined);
+    const intentos = enriquecerCelda({ estado: 'entregado', tr: { texto: 'sin aciertos aquí', datos: { examen: { intentos: [{ k: 1, a: 9, t: 10, n: 9 }] } } } });
+    assert.equal(intentos.nota, 9);
+    assert.equal(notaDeEntrega({ texto: '' }), null);
+  });
+});

@@ -1,0 +1,147 @@
+// Cuaderno de calificaciones (solo presentación): agrupa y ordena columnas, pinta la tabla
+// y muestra la nota automática ya guardada en la entrega. No escribe en Firestore ni cambia ids.
+import { leerResultado } from '../act/resultado.js';
+import { entregasExamen, mejorIntento } from '../act/intentos.js';
+import { seccionDe, esActividad3D } from '../lms/secciones.js';
+
+export const ORDEN_SECC_CALIF = { teoria: 0, clase: 1, tareas: 2, test: 3, examenes: 4, laboratorio: 5 };
+
+export function numeroTemaDe(texto) {
+  const s = String(texto || '');
+  const m = s.match(/\btemas?\s*(\d+)\b/i) || s.match(/\bt(?:ema)?\s*(\d{1,2})\b/i);
+  return m ? +m[1] : null;
+}
+
+export function esPractica3D(c) {
+  if (c?.lab) return true;
+  const it = c?.it; if (!it) return false;
+  if (esActividad3D(it) || seccionDe(it) === 'laboratorio') return true;
+  return /^(practica|averia)$/.test(it.tipo || '');
+}
+
+export function grupoDeColumna(c, temas) {
+  if (esPractica3D(c)) return { id: 'practicas3d', titulo: 'Prácticas 3D', orden: 10000 };
+  const T = c?.it?.tema && temas && typeof temas.get === 'function' ? temas.get(c.it.tema) : null;
+  const n = numeroTemaDe(c?.titulo) ?? numeroTemaDe(T?.nombre) ?? numeroTemaDe(c?.it?.unidadNombre);
+  if (n != null) return { id: 'tema-' + n, titulo: 'Tema ' + n, orden: n };
+  if (T?.nombre) return { id: 'th-' + T.id, titulo: String(T.nombre), orden: 500 + (Number(T.orden) || 0) };
+  if (c?.it?.unidadNombre) return { id: 'u-' + (c.it.unidad || c.it.unidadNombre), titulo: String(c.it.unidadNombre), orden: 800 };
+  return { id: 'otros', titulo: 'Otros', orden: 9000 };
+}
+
+function tipoOrden(c) {
+  if (c.lab) return 6;
+  const s = c.it ? seccionDe(c.it) : 'tareas';
+  return ORDEN_SECC_CALIF[s] ?? 3;
+}
+
+// Reordena una copia de las columnas. No muta el array original ni los ids (c.k).
+export function ordenarColumnasCalif(cols, temas) {
+  const L = (cols || []).map((c, i) => {
+    const g = grupoDeColumna(c, temas);
+    return { ...c, _i: i, grupo: g };
+  });
+  L.sort((a, b) => a.grupo.orden - b.grupo.orden || a.grupo.id.localeCompare(b.grupo.id, 'es')
+    || tipoOrden(a) - tipoOrden(b) || (a.titulo || '').localeCompare(b.titulo || '', 'es', { numeric: true }) || a._i - b._i);
+  const grupos = [];
+  for (const c of L) {
+    const last = grupos[grupos.length - 1];
+    if (!last || last.id !== c.grupo.id) grupos.push({ id: c.grupo.id, titulo: c.grupo.titulo, span: 1, desde: grupos.reduce((n, x) => n + x.span, 0) });
+    else last.span++;
+  }
+  return { cols: L, grupos };
+}
+
+// Si el profesor ya puso nota (en la colección «notas»), esa manda. Si no, se lee la de la entrega
+// («Aciertos: a/t» en el texto, o el mejor intento en datos.examen). Solo lectura: no escribe.
+export function notaDeEntrega(tr) {
+  if (!tr) return null;
+  const r = leerResultado(tr.texto);
+  if (r) return r;
+  const m = mejorIntento(entregasExamen(tr));
+  if (m && m.n != null && Number.isFinite(+m.n)) return { aciertos: m.a, total: m.t, nota: +m.n };
+  return null;
+}
+
+export function enriquecerCelda(v) {
+  if (!v) return v;
+  if (v.estado === 'nota' && v.nota != null) return v; /* la nota del profesor no se toca */
+  const r = notaDeEntrega(v.tr);
+  if (r && (v.estado === 'entregado' || v.estado === 'curso' || v.estado === 'devuelto')) {
+    return { ...v, nota: r.nota, auto: true, aciertos: r.aciertos, total: r.total };
+  }
+  return v;
+}
+
+function clsNota(v) {
+  if (v.estado === 'nota' && v.nota != null) return Number(v.nota) < 5 ? 'baja' : '';
+  if (v.auto && v.nota != null) return Number(v.nota) < 5 ? 'baja' : '';
+  return '';
+}
+
+export function htmlCeldaCalif(c, v, { esc, ic, fmtNota, abierta } = {}) {
+  const E = esc || ((x) => String(x ?? ''));
+  const ic_ = ic || (() => '');
+  const fmt = fmtNota || ((n) => String(n).replace('.', ','));
+  const sel = abierta && abierta.k === c.k && abierta.n === v._n ? ' sel' : '';
+  const title = v.estado === 'nota' ? (v.pub ? 'Nota publicada' : 'Nota sin publicar')
+    : v.auto ? `Nota automática de la actividad (la que vio el alumno): ${fmt(v.nota)}${v.aciertos != null ? ` · ${v.aciertos}/${v.total} aciertos` : ''}. Aún no está publicada.`
+    : v.estado === 'entregado' ? 'Entregado, sin nota'
+    : v.estado === 'curso' ? 'Examen empezado'
+    : v.estado === 'borrador' ? 'Borrador: aún no lo ha entregado'
+    : v.estado === 'devuelto' ? 'Devuelto para corregir'
+    : 'Sin entrega';
+  let cuerpo;
+  if (v.nota != null && (v.estado === 'nota' || v.auto)) cuerpo = E(fmt(v.nota));
+  else if (v.estado === 'entregado') cuerpo = ic_('inbox') || '—';
+  else if (v.estado === 'curso') cuerpo = ic_('timer') || '—';
+  else if (v.estado === 'borrador') cuerpo = ic_('pencil') || '—';
+  else if (v.estado === 'devuelto') cuerpo = ic_('undo-2') || '—';
+  else cuerpo = '<span class="ap-vacio" aria-hidden="true">—</span>';
+  const tarde = v.tarde ? `<sup class="ap-tarde" title="Con retraso">${ic_('clock') || '!'}</sup>` : '';
+  const auto = v.auto && v.estado !== 'nota' ? ' e-auto' : '';
+  const baja = clsNota(v) ? ' ap-baja-nota' : '';
+  return `<td class="ap-c e-${E(v.estado)}${v.pub === false ? ' nopub' : ''}${auto}${baja}${sel}" data-celda="${E(c.k)}" data-n="${v._n}" tabindex="0" title="${E(title)}">${cuerpo}${tarde}</td>`;
+}
+
+export function htmlTablaCalif({ cols, grupos, numeros, valor, esc, ic, fmtNota, pad, abierta, esBaja } = {}) {
+  const E = esc || ((x) => String(x ?? ''));
+  const ic_ = ic || (() => '');
+  const pad_ = pad || ((n) => String(n).padStart(2, '0'));
+  const fmt = fmtNota;
+  const G = grupos || [];
+  const C = cols || [];
+  const headG = `<tr class="ap-grupos"><th class="ap-n" scope="col">Nº</th>${G.map((g) => `<th class="ap-g" scope="colgroup" colspan="${g.span}">${E(g.titulo)}</th>`).join('')}</tr>`;
+  const headC = `<tr class="ap-cols"><th class="ap-n" scope="col"><span class="ap-n-vis">Nº</span></th>${C.map((c) => {
+    const acts = c._acts || '';
+    return `<th class="ap-col cat-${E(c.cat || '')}" data-col="${E(c.k)}" title="${E(c.titulo)}"><div class="ap-cth">${E(c.titulo)}</div>${acts}</th>`;
+  }).join('')}</tr>`;
+  const body = (numeros || []).map((n) => {
+    const baja = esBaja?.(n) ? ' ap-baja' : '';
+    const titBaja = esBaja?.(n) ? ' title="De baja en esta asignatura: se conservan su trabajo y sus notas"' : '';
+    const mark = esBaja?.(n) ? ` <span class="ap-bj">${ic_('ban')}</span>` : '';
+    const tds = C.map((c) => {
+      const v = enriquecerCelda({ ...(valor?.(c, n) || { estado: 'nada' }), _n: n });
+      return htmlCeldaCalif(c, v, { esc: E, ic: ic_, fmtNota: fmt, abierta });
+    }).join('');
+    return `<tr class="${baja.trim()}"><th class="ap-n" scope="row"${titBaja}>${pad_(n)}${mark}</th>${tds}</tr>`;
+  }).join('');
+  return `<table class="pn-t ap-tabla ap-tabla-calif"><thead>${headG}${headC}</thead><tbody>${body}</tbody></table>`;
+}
+
+// Comprueba que, tras ordenar, cada celda sigue alineada con su columna (mismo id).
+export function alineacionCalif(cols, grupos, valoresPorId /* { [n]: { [k]: valor } } */) {
+  const ok = [];
+  const ids = cols.map((c) => c.k);
+  let col = 0;
+  for (const g of grupos) { col += g.span; }
+  if (col !== cols.length) return { ok: false, error: 'los grupos no suman las columnas' };
+  for (const n of Object.keys(valoresPorId)) {
+    for (const c of cols) {
+      const esperado = valoresPorId[n][c.k];
+      ok.push({ n, k: c.k, esperado });
+      if (!(c.k in valoresPorId[n])) return { ok: false, error: `falta el valor de ${c.k} en el nº ${n}` };
+    }
+  }
+  return { ok: true, ids, n: ok.length };
+}
