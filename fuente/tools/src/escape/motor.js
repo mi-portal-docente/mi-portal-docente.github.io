@@ -38,10 +38,10 @@ export function importarContenido(j) {
 export function estadoInicial() {
   return { v: VERSION, escena: 'E1', pos: {}, inv: [], mini: {}, evid: {}, energia: 100, llamada: null, log: { tabs: 0, seg: 0, inicio: Date.now() }, sencillo: false };
 }
-// Mezcla lo guardado en el servidor y en el navegador: gana el más reciente (act en ms). Nunca pierde evidencias escritas.
+// Mezcla lo guardado en el servidor y en el navegador: gana el más reciente (log.actMs). Nunca pierde evidencias escritas.
 export function restaurar(servidor, local) {
   const a = servidor && typeof servidor === 'object' ? servidor : null; const b = local && typeof local === 'object' ? local : null;
-  const ta = +(a?.actMs || 0), tb = +(b?.actMs || 0);
+  const ta = +(a?.log?.actMs || 0), tb = +(b?.log?.actMs || 0);
   const base = !a ? b : !b ? a : (tb > ta ? b : a);
   const s = { ...estadoInicial(), ...(base || {}) };
   for (const k of ['pos', 'mini', 'evid', 'log']) s[k] = { ...estadoInicial()[k], ...(base?.[k] || {}) };

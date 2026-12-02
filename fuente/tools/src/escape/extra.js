@@ -114,3 +114,24 @@ export const TEXTOS = {
   sospecha: 'Escribe con tus palabras. Tu profesor verá un aviso si el texto parece no escrito aquí.',
   fin: '¡Has sobrevivido a la vida real! Enhorabuena.',
 };
+
+// ---- Dónde está cada cosa en cada sala (en %, x de izquierda a derecha, y de arriba abajo) e icono.
+// «puerta» es la salida de la escena. Los ids de los objetos son los del JSON.
+export const SALAS = {
+  E1: { suelo: '#f3ece1', pared: '#d9cfc0', inicio: [50, 70], cosas: {
+    ordenador: [22, 30, 'laptop', 'Ordenador'], corcho: [50, 16, 'sticky-note', 'Corcho'], movil: [78, 44, 'smartphone', 'Móvil'], cajon: [30, 62, 'archive', 'Cajón'],
+    cama: [80, 74, 'bed-double', null], buzon: [62, 30, 'mail', 'Buzón (enviar correo)'], puerta: [94, 60, 'door-closed', 'Puerta'] } },
+  E2: { suelo: '#e6ece4', pared: '#cbd6c6', mapa: true, inicio: [50, 50], cosas: {
+    oficina_empleo: [38, 40, 'landmark', 'Oficina de empleo'], tablon: [62, 40, 'clipboard-list', 'Tablón'], kiosco: [44, 60, 'newspaper', 'Kiosco'], farola: [58, 60, 'lamp', 'Farola'],
+    mesa: [50, 28, 'notebook-pen', 'Mi libreta (evidencias)'], puerta: [94, 48, 'door-closed', 'Salida'] } },
+  E3: { suelo: '#eef0f2', pared: '#c9d0d8', inicio: [50, 88], cosas: {
+    jefe: [10, 88, 'hard-hat', 'Jefe de taller'], cartel: [52, 10, 'triangle-exclamation-point', 'Cartel'], mesa: [92, 88, 'notebook-pen', 'Parte de mejora'], puerta: [96, 12, 'door-closed', 'Puerta'] } },
+  E4: { suelo: '#f2efe9', pared: '#d6cfc4', inicio: [50, 80], cosas: {
+    pizarra: [20, 14, 'presentation', 'Pizarra'], telefono: [80, 30, 'phone', 'Teléfono'], archivador: [12, 56, 'archive', 'Archivador'],
+    cuadrante: [40, 40, 'calendar', 'Ordenador: cuadrante'], factura: [64, 56, 'receipt', 'Factura'], jefe_turno: [88, 72, 'user-round', 'Jefe de turno'], puerta: [96, 90, 'door-closed', 'Salida'] } },
+  E5: { suelo: '#f4f1ea', pared: '#d8d2c5', inicio: [50, 82], cosas: {
+    socio: [14, 70, 'users', 'Socio'], pizarra: [50, 12, 'presentation', 'Pizarra'], planta: [86, 20, 'flower-2', 'Planta'],
+    inversor: [86, 70, 'briefcase', 'Inversor (los pasos)'], puerta: [96, 90, 'door-closed', 'Inauguración'] } },
+};
+// Muebles que aparecen en el local de E5 cuando el inversor aprueba cada paso (iconos y posición)
+export const MUEBLES = { nombre_logo: [50, 34, 'store'], producto: [28, 40, 'package'], ventajas: [72, 40, 'lamp-desk'], organizacion: [30, 58, 'armchair'], tecnologia_ods: [68, 58, 'monitor'] };

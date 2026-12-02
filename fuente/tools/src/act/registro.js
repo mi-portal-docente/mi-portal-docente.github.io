@@ -7,6 +7,7 @@ import { herramienta, KIT_HERRAMIENTAS } from '../kit3d/herramientas.js';
 import { conductor, manguera, tuboCorrugado, rollo } from '../kit3d/cables.js';
 import * as PC from '../kit3d/pc.js';
 import { ic } from '../ui/iconos.js';
+import { EscapeRoom } from '../escape/juego.js';
 
 const FAMILIAS = ['Destornilladores', 'Alicates', 'Corte y pelado', 'Medida y comprobación', 'Máquinas', 'Canalización'];
 // Herramienta del kit compartido colocada en la mesa (o en la espuma del maletín)
@@ -137,7 +138,14 @@ const anatomiaPC = {
 };
 
 if (!anatomiaPC.rondas) anatomiaPC.rondas = anatomiaPC.niveles.flatMap((n) => n.rondas); // lista plana: sin ella la pestaña de actividades de TIC I fallaba al pintar la tarjeta
-export const ACTIVIDADES = [maletin, cables, anatomiaPC];
+// Escape room individual del PIAC (Proyecto 2º CFGB): juego 2D en DOM (src/escape). No usa rondas ni nota automática.
+const escapeRoom = {
+  id: 'escape', asig: 'proy2', escape: true, juego: EscapeRoom, icon: '🚪', lucide: 'door-open', color: '#DE0714', tipo: 'Escape room', tema: 'PIAC SA1 · Proyecto final', duracion: '5 sesiones',
+  titulo: 'Escape room: Sobrevive a la vida real',
+  desc: 'Juego individual en 5 escenas: tu CV, buscar empresa, el primer día en el taller, jefe de turno y tu propia empresa. Cada puerta la abre el guardián (tu profesor).',
+  rondas: [],
+};
+export const ACTIVIDADES = [maletin, cables, anatomiaPC, escapeRoom];
 export const actividadesDe = (asig) => ACTIVIDADES.filter((a) => a.asig === asig);
 export const actividad = (asig, id) => ACTIVIDADES.find((a) => a.asig === asig && a.id === id) || null;
 export const enlaceActividad = (a) => `#asig/${a.asig}/actividades/${a.id}`;
