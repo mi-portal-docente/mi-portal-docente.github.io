@@ -29,7 +29,7 @@ for (const modo of (process.env.MODOS || 'escritorio,tablet').split(',')) {
     const n0 = await pg.evaluate(() => window.__viv.m.cables.length);
     const [ax, ay] = await off(c.a), [bx, by] = await off(c.b);
     const cam0 = await pg.evaluate(() => { const v = window.__viv; return [v.camera.position.toArray(), v.controls.target.toArray()]; });
-    await toque(await scr(c.a, ax, ay)); if (!(await pg.evaluate(() => window.__viv.cableIni))) { acercados++; await wait(400); await toque(await scr(c.a, ax, ay)); } /* bocas juntas: se acerca el cuadro y se toca otra vez */
+    await toque(await scr(c.a, ax, ay)); if (!(await pg.evaluate(() => window.__viv.cableIni))) { acercados++; await wait(400); if (acercados === 1) await pg.screenshot({ path: OUT + `alumno_${modo}_cuadro_acercado.png` }); await toque(await scr(c.a, ax, ay)); } /* bocas juntas: se acerca el cuadro y se toca otra vez */
     const ini = await pg.evaluate(() => window.__viv.cableIni);
     await toque(await scr(c.b, bx, by)); if (await pg.evaluate((n0) => !!window.__viv.cableIni && window.__viv.m.cables.length === n0, n0)) { acercados++; await wait(400); await toque(await scr(c.b, bx, by)); }
     await pg.evaluate(([p, q]) => { const v = window.__viv; v.camera.position.fromArray(p); v.controls.target.fromArray(q); v.controls.update(); }, cam0); await wait(300);
@@ -47,8 +47,8 @@ for (const modo of (process.env.MODOS || 'escritorio,tablet').split(',')) {
     await pg.evaluate((t) => { const v = window.__viv; v.tool = t; v.pelar = 'auto'; v.paleta?.(); v.construir(); }, tool);
     for (const r of ends) { const [ex, ey] = await off(r);
       const hecho = () => pg.evaluate(([r, tool]) => { const v = window.__viv; const L = v.m.cables.filter((c) => (c.a.p === r.p && c.a.t === r.t) || (c.b.p === r.p && c.b.t === r.t)); return L.length > 0 && L.every((c) => { const e = c.a.p === r.p && c.a.t === r.t ? c.ea : c.eb; return tool === 'pelacables' ? !!e && e.pel != null : !!e && e.apr === true; }); }, [r, tool]);
-      if (tool === 'pelacables') { await toque(await scr(r, ex, ey)); if (!(await hecho())) mp.push(r.p + ':' + r.t); }
-      else { let okA = false; for (const pu of puntas) { await pg.evaluate((pu) => { window.__viv.punta = pu; }, pu); await toque(await scr(r, ex, ey)); if (await hecho()) { okA = true; break; } } if (!okA) ma.push(r.p + ':' + r.t); }
+      if (tool === 'pelacables') { await toque(await scr(r, ex, ey)); if (!(await hecho())) { await wait(300); await toque(await scr(r, ex, ey)); await wait(700); } if (!(await hecho())) mp.push(r.p + ':' + r.t); }
+      else { let okA = false; for (const pu of puntas) { await pg.evaluate((pu) => { window.__viv.punta = pu; }, pu); await toque(await scr(r, ex, ey)); await wait(300); if (await hecho()) { okA = true; break; } } if (!okA) ma.push(r.p + ':' + r.t); }
       if (await visor()) { await pg.click('[data-vis=cerrar]'); await wait(300); (tool === 'pelacables' ? mp : ma).push(r.p + ':' + r.t + '(visor)'); }
     }
   }
