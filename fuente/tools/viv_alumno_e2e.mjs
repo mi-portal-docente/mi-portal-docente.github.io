@@ -22,18 +22,22 @@ for (const modo of (process.env.MODOS || 'escritorio,tablet').split(',')) {
   await pg.evaluate(() => { location.hash = '#eee/vivienda/tablero'; }); await wait(3500);
   const sol = await pg.evaluate(() => { const v = window.__viv; v.cargarSolucion(); const cs = v.m.cables.map((c) => ({ a: c.a, b: c.b, color: c.color, sec: c.sec })); v.m.cables = []; v.cableIni = null; v.construir(); return cs; });
   await wait(600);
-  const off = async (r) => { const t = await pg.evaluate((p) => window.__viv.m.parts.find((x) => x.id === p)?.type, r.p); return !tab && ['interruptor', 'conmutador', 'bombilla'].includes(t) ? [7, 5] : tab && !['caja', 'interruptor', 'conmutador', 'bombilla', 'enchufe'].includes(t) ? [1, 1] : [3, 2]; }; /* en tablet, con la vista general las bocas quedan a ~10 px: el dedo debe caer cerca (o acercar con dos dedos) */ /* en la vista general, las bocas de fichas y aparamenta están juntas: el resalte indica cuál */
-  const malos = [];
+  const off = async (r) => { const t = await pg.evaluate((p) => window.__viv.m.parts.find((x) => x.id === p)?.type, r.p); return !tab && ['interruptor', 'conmutador', 'bombilla'].includes(t) ? [7, 5] : [3, 2]; }; /* en tablet, con la vista general las bocas quedan a ~10 px: el dedo debe caer cerca (o acercar con dos dedos) */ /* en la vista general, las bocas de fichas y aparamenta están juntas: el resalte indica cuál */
+  const malos = []; let acercados = 0;
   for (const c of sol) {
     await pg.evaluate(([col, sec]) => { const v = window.__viv; v.color = col; v.sec = sec; }, [c.color, c.sec]);
     const n0 = await pg.evaluate(() => window.__viv.m.cables.length);
     const [ax, ay] = await off(c.a), [bx, by] = await off(c.b);
-    await toque(await scr(c.a, ax, ay)); const ini = await pg.evaluate(() => window.__viv.cableIni);
-    await toque(await scr(c.b, bx, by));
+    const cam0 = await pg.evaluate(() => { const v = window.__viv; return [v.camera.position.toArray(), v.controls.target.toArray()]; });
+    await toque(await scr(c.a, ax, ay)); if (!(await pg.evaluate(() => window.__viv.cableIni))) { acercados++; await wait(400); await toque(await scr(c.a, ax, ay)); } /* bocas juntas: se acerca el cuadro y se toca otra vez */
+    const ini = await pg.evaluate(() => window.__viv.cableIni);
+    await toque(await scr(c.b, bx, by)); if (await pg.evaluate((n0) => !!window.__viv.cableIni && window.__viv.m.cables.length === n0, n0)) { acercados++; await wait(400); await toque(await scr(c.b, bx, by)); }
+    await pg.evaluate(([p, q]) => { const v = window.__viv; v.camera.position.fromArray(p); v.controls.target.fromArray(q); v.controls.update(); }, cam0); await wait(300);
     const r = await pg.evaluate(([n0, a, bb]) => { const v = window.__viv; const w = v.m.cables[v.m.cables.length - 1]; const same = (x, y) => x.p === y.p && x.t === y.t; return { n: v.m.cables.length - n0, ok: !!w && ((same(w.a, a) && same(w.b, bb)) || (same(w.a, bb) && same(w.b, a))), w: w && [w.a, w.b] }; }, [n0, c.a, c.b]);
     const vis = await visor(); if (vis) { await pg.click('[data-vis=cerrar]'); await wait(300); }
     if (!(r.n === 1 && r.ok) || vis) { malos.push(`${c.a.p}:${c.a.t}→${c.b.p}:${c.b.t} ini=${JSON.stringify(ini)} got=${JSON.stringify(r.w)} n=${r.n} visor=${vis}`); if (r.n === 1 && !r.ok) await pg.evaluate(() => window.__viv.m.cables.pop()); await pg.evaluate(() => { const v = window.__viv; v.cableIni = null; v.construir(); }); }
   }
+  if (tab) ok(acercados > 0, `[tablet] con las bocas del cuadro muy juntas se acerca el cuadro (sin abrir el detalle) y se toca la boca: ${acercados} veces`);
   ok(!malos.length, `[${modo}] ${sol.length - malos.length}/${sol.length} cables tirados pinchando sus bornes` + (malos.length ? ': ' + malos.slice(0, 8).join(' | ') : ''));
   await pg.screenshot({ path: OUT + `alumno_${modo}_cables.png` });
   const ends = await pg.evaluate(() => { const v = window.__viv; const s = new Map(); v.m.cables.forEach((c) => { s.set(c.a.p + ':' + c.a.t, c.a); s.set(c.b.p + ':' + c.b.t, c.b); }); return [...s.values()]; });

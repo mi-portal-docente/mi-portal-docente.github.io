@@ -505,6 +505,15 @@ export class ViviendaLab {
     bd = 1.5; for (const p of this.m.parts) for (const b of bornes(p)) { const pb = posBorne(this.m, { p: p.id, t: b.t }); if (!pb) continue; const d = Math.hypot(pb.x - q.x, pb.y - q.y); if (d < bd) { bd = d; best = { p: p.id, t: b.t }; } }
     return best;
   }
+  acercarSiApretado(b, e) { /* bocas de la aparamenta del cuadro muy juntas en pantalla (tablet, vista general): se acerca el cuadro, sin abrir su detalle; luego se toca la boca */
+    const P = partePorId(this.m, b.p); if (this._camAntes || !P || !TIPOS[P.type].modulo || !this.renderer || !e) return false;
+    const pb = this.pbV(b); if (!pb) return false; const s0 = this.pantalla(pb.x, pb.y, pb.z); let dm = Infinity;
+    for (const p of this.m.parts) if (TIPOS[p.type].modulo) for (const x of bornes(p)) { if (p.id === b.p && x.t === b.t) continue; const v = this.pbV({ p: p.id, t: x.t }); if (!v) continue; const s = this.pantalla(v.x, v.y, v.z); dm = Math.min(dm, Math.hypot(s.x - s0.x, s.y - s0.y)); }
+    if (dm >= (e.pointerType === 'touch' ? 26 : 9)) return false;
+    const Q = partePorId(this.m, P.cuadro) || P; const c = posParte(this.m, Q); if (!c) return false;
+    if (!this._camAntes) this._camAntes = [this.camera.position.clone(), this.controls.target.clone()]; const t = this.controls.target, cam = this.camera; const dir = cam.position.clone().sub(t).normalize(); t.set(c.x, c.y, ZMOD); const d0 = this._camAntes[0].distanceTo(this._camAntes[1]); cam.position.copy(t).addScaledVector(dir, Math.max(14, d0 * Math.max(dm, 2) / 36)); this.controls.update(); this.construir?.();
+    this.toast('Cuadro acercado: ahora toca la boca (aro resaltado) donde va el cable.'); return true;
+  }
   borneDeParte(p, e) { /* con un cable en curso, pulsar una pieza = su borne más cercano al clic */
     let best = null, bd = Infinity; if (!p || !e || !this.renderer || (this.tapas && esMecanismo(p))) return null;
     for (const b of bornes(p)) { const ref = { p: p.id, t: b.t }; const pb = this.pbV(ref); if (!pb) continue; const s = this.pantalla(pb.x, pb.y, pb.z); const d = Math.hypot(s.x - e.clientX, s.y - e.clientY); if (d < bd) { bd = d; best = ref; } }
@@ -541,6 +550,8 @@ export class ViviendaLab {
     if (this.tool !== 'mover' && this.tool !== 'tubo') { let bh = b;
       if (!bh && ['pelacables', 'destornillador', 'multimetro', 'buscapolos'].includes(this.tool)) { const p0 = this.parteEn(q, e); if (p0) { let d3 = Infinity; for (const x of bornes(p0)) { const ref = { p: p0.id, t: x.t }; const v = this.pbV(ref); if (!v) continue; const d = Math.hypot(v.x - q.x, v.y - q.y); if (d < d3) { d3 = d; bh = ref; } } if (d3 > (p0.type === 'caja' ? 1.4 : 3)) bh = null; } } /* con pelacables, destornillador o polímetro, un clic algo desviado sobre la pieza va a su borne más cercano */
       if (this.usarHerramienta(this.tool, q, bh)) coger(); return; }
+    if (b && !this.red && this.acercarSiApretado(b, e)) { coger(); return; }
+    if (b && !this.red && this._camAntes) { const [cp, ct] = this._camAntes; this._camAntes = null; queueMicrotask(() => { this.arrCable = false; this.camera.position.copy(cp); this.controls.target.copy(ct); this.controls.update(); this.construir(); }); } /* tras tocar la boca en el cuadro acercado, vuelve la vista general */
     if (b && !this.red) { coger(); if (this.cableIni && !(this.cableIni.p === b.p && this.cableIni.t === b.t)) { this.nuevoCable(this.cableIni, b); this.cableIni = null; } else { this.cableIni = b; this.arrCable = true; } this.construir(); this.estado(); return; }
     const p = this.parteEn(q, e);
     if (this.cableIni && this.tool !== 'tubo') { coger(); const b2 = !this.red && this.borneDeParte(p, e); if (b2 && !(b2.p === this.cableIni.p && b2.t === this.cableIni.t)) { this.nuevoCable(this.cableIni, b2); this.cableIni = null; this.tmp?.clear(); } else if (!p) { this.cableIni = null; this.tmp?.clear(); } this.construir(); this.estado(); return; } /* con un cable en curso nunca se abre el detalle: el clic en la pieza conecta al borne más cercano; en vacío cancela */
