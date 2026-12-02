@@ -97,3 +97,11 @@ test('reto: E1 listo solo con CV completo, correo y entrega', () => {
   s.mini.E1 = { cv: cvBueno }; s.evid.E1 = { correo: { t: correoBueno }, _entregado: true };
   assert.equal(M.reto(e1, s).listo, true);
 });
+
+test('cuadrante: las 4 personas tienen que trabajar (el reto dice «coloca a las 4 personas»)', () => {
+  const def = C.escenarios[3].mini.cuadrante; const A = {};
+  const sin = ['Luis', 'Marta', 'Youssef']; let k = 0;
+  for (const d of def.dias) { A[`${d}|Mañana`] = [sin[k++ % 3]]; A[`${d}|Tarde`] = [sin[k++ % 3], sin[k++ % 3]]; }
+  const r = M.cuadranteComprobar(def, A);
+  assert.equal(r.ok, false); assert.ok(r.avisos.some((a) => a.regla === 'todas' && a.persona === 'Ana'), JSON.stringify(r.avisos));
+});

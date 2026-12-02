@@ -126,6 +126,8 @@ export function cuadranteComprobar(def, asign = {}) {
     }
     if (r.tipo === 'persona_no_dia') for (const t of def.turnos) if ((asign[`${r.valor.dia}|${t}`] || []).includes(r.valor.persona)) avisos.push({ regla: r.id, texto: `${r.valor.persona} no puede trabajar el ${r.valor.dia.toLowerCase()}.`, celda: `${r.valor.dia}|${t}` });
   }
+  // el reto dice «coloca a las 4 personas»: nadie se puede quedar sin turnos
+  for (const p of def.personas) if (!turnosDe[p]) avisos.push({ regla: 'todas', texto: `Falta ${p}: las ${def.personas.length} personas tienen que trabajar.`, persona: p });
   return { ok: avisos.length === 0, avisos, turnosDe };
 }
 export const numero = (s) => { const t = String(s ?? '').replace(/[€\s]/g, ''); const n = Number(/,/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t); return Number.isFinite(n) ? n : NaN; };

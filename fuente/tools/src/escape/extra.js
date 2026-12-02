@@ -76,9 +76,9 @@ export const EMPRESA_OK = '¡Te llaman para una entrevista! Tu CV y tu correo es
 export const PELIGROS_POS = { p1: [11, 63], p2: [31, 79], p3: [50, 52], p4: [85, 28], p5: [66, 74], p6: [36, 27] };
 export const PELIGROS_ICONO = { p1: 'cable', p2: 'plug', p3: 'box', p4: 'flame', p5: 'monitor', p6: 'zap' };
 export const SENUELOS = [
-  { id: 's1', texto: 'Botiquín colgado en la pared, a la vista', x: 8, y: 11, icono: 'life-buoy' },
-  { id: 's2', texto: 'Papelera vacía en su sitio', x: 74, y: 87, icono: 'trash' },
-  { id: 's3', texto: 'Estantería con las herramientas ordenadas', x: 92, y: 66, icono: 'toolbox' },
+  { id: 's1', texto: 'Botiquín colgado en la pared, a la vista', x: 8, y: 13, icono: 'life-buoy' },
+  { id: 's2', texto: 'Papelera vacía en su sitio', x: 78.5, y: 90, icono: 'trash' },
+  { id: 's3', texto: 'Estantería con las herramientas ordenadas', x: 92, y: 62, icono: 'toolbox' },
 ];
 export const SENUELO_MSG = 'Esto está bien. No es un peligro.';
 export const PISTAS_PELIGRO = { riesgo: 'Revisa el tipo de riesgo.', senal: 'Mira el cartel de las señales.', medida: 'Piensa qué lo soluciona.' };
@@ -122,16 +122,16 @@ export const SALAS = {
     ordenador: [13.5, 39, 'laptop', 'Ordenador'], corcho: [24, 12, 'sticky-note', 'Corcho'], movil: [84, 72, 'smartphone', 'Móvil'], cajon: [28, 41, 'archive', 'Cajón'],
     buzon: [66, 14, 'mail', 'Buzón'], puerta: [84, 17, 'door-closed', 'Puerta'] } },
   E2: { suelo: '#dcebd5', pared: '#c4d3bd', arte: true, inicio: [50, 48], cosas: {
-    oficina_empleo: [36.5, 31, 'landmark', 'Oficina de empleo'], tablon: [9, 58, 'clipboard-list', 'Tablón'], kiosco: [61, 31, 'newspaper', 'Kiosco'], farola: [57, 60, 'lamp', 'Farola'],
-    mesa: [41, 61, 'notebook-pen', 'Mi libreta'], puerta: [93, 48, 'signpost', 'Salida'] } },
+    oficina_empleo: [36.5, 31, 'landmark', 'Oficina de empleo'], tablon: [9, 58, 'clipboard-list', 'Tablón'], kiosco: [59, 35, 'newspaper', 'Kiosco'], farola: [57, 60, 'lamp', 'Farola'],
+    mesa: [44, 58, 'notebook-pen', 'Mi libreta'], puerta: [93, 48, 'signpost', 'Salida'] } },
   E3: { suelo: '#d7dbe0', pared: '#c9d0d8', arte: true, inicio: [50, 90], cosas: {
-    jefe: [10, 84, 'hard-hat', 'Jefe de taller'], cartel: [52, 10, 'triangle-exclamation-point', 'Cartel'], mesa: [92, 86, 'notebook-pen', 'Parte de mejora'], puerta: [92, 12, 'door-closed', 'Puerta'] } },
+    jefe: [10, 85, 'hard-hat', 'Jefe de taller'], cartel: [52, 13, 'triangle-exclamation-point', 'Cartel'], mesa: [92, 86, 'notebook-pen', 'Parte de mejora'], puerta: [92, 12, 'door-closed', 'Puerta'] } },
   E4: { suelo: '#ebe3d6', pared: '#d6cfc4', arte: true, inicio: [50, 82], cosas: {
     pizarra: [20, 12, 'presentation', 'Pizarra'], telefono: [80, 30, 'phone', 'Teléfono'], archivador: [12, 55, 'archive', 'Archivador'],
-    cuadrante: [40, 38, 'calendar', 'Cuadrante'], factura: [64, 55, 'receipt', 'Factura'], jefe_turno: [88, 70, 'user-round', 'Jefe de turno'], puerta: [92, 13, 'door-closed', 'Salida'] } },
+    cuadrante: [40, 38, 'calendar', 'Cuadrante'], factura: [64, 55, 'receipt', 'Factura'], jefe_turno: [88, 67, 'user-round', 'Jefe de turno'], puerta: [92, 13, 'door-closed', 'Salida'] } },
   E5: { suelo: '#efe9de', pared: '#d8d2c5', arte: true, inicio: [50, 84], cosas: {
-    socio: [14, 66, 'users', 'Socio'], pizarra: [10.6, 12, 'presentation', 'Pizarra'], planta: [81, 28, 'flower-2', 'Planta'],
-    inversor: [86, 66, 'briefcase', 'Inversor'], puerta: [92.5, 13, 'door-closed', 'Inauguración'] } },
+    socio: [13.75, 67, 'users', 'Socio'], pizarra: [10.6, 12, 'presentation', 'Pizarra'], planta: [81, 28, 'flower-2', 'Planta'],
+    inversor: [86.25, 67, 'briefcase', 'Inversor'], puerta: [92.5, 13, 'door-closed', 'Inauguración'] } },
 };
 // Muebles que aparecen en el local de E5 cuando el inversor aprueba cada paso (iconos y posición)
 export const MUEBLES = { nombre_logo: [30, 10, 'store'], producto: [28, 40, 'package'], ventajas: [72, 40, 'lamp-desk'], organizacion: [30, 59, 'armchair'], tecnologia_ods: [69, 59, 'monitor'] };
