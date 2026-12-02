@@ -16,11 +16,13 @@ export const CSS = `
 .esc-mapa button{width:100%;font:inherit;font-size:.85em;display:flex;align-items:center;gap:6px;padding:8px;border-radius:10px;border:2px solid #d5dbe3;background:#fff;color:#6b7785;cursor:pointer;text-align:left}
 .esc-mapa .act button{border-color:var(--r);color:var(--r);font-weight:700;background:#fff5f5}.esc-mapa .sup button{border-color:var(--ok);color:var(--ok)}.esc-mapa .acc button{color:var(--a)}.esc-mapa .cer button{opacity:.7;cursor:not-allowed}
 .esc-main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:12px;align-items:start}
-@media (max-width:860px){.esc-main{grid-template-columns:1fr}.esc{font-size:16px}}
+@media (max-width:860px){.esc-main{grid-template-columns:minmax(0,1fr)}.esc{font-size:16px}}
+.esc,.esc-main,.esc-salaw{min-width:0;max-width:100%;box-sizing:border-box}
+@media (max-width:560px){.esc{padding:6px 6px 30px}.esc-mapa li{min-width:0}.esc-mapa button span{display:none}.esc-mapa button{justify-content:center;padding:10px 4px}.esc-top h1{font-size:1.05em}.esc-ener-b{width:70px}.esc-btns .esc-b{padding:6px 8px;font-size:.85em}.esc-et{font-size:.6em;max-width:80px}.esc-obj{padding:4px;min-width:40px;min-height:40px}.esc-obj svg{width:22px;height:22px}.esc-av{width:34px;height:34px}}
 .esc-intro h2{margin:2px 0;font-size:1.2em}.esc-intro p{margin:2px 0 8px}
 .esc-sala{position:relative;width:100%;aspect-ratio:16/10;background:var(--suelo);border-radius:14px;border:6px solid var(--pared);overflow:hidden;touch-action:manipulation;cursor:pointer;
   background-image:linear-gradient(rgba(0,0,0,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.035) 1px,transparent 1px);background-size:8% 12.8%}
-@media (max-width:560px){.esc-sala{aspect-ratio:4/5}}
+@media (max-width:560px){.esc-sala{aspect-ratio:3/4}}
 .esc-sala:focus-visible{outline:3px solid #f0b429}
 .esc-sala.mapa{background-color:#dfe8d9}.esc-calle{position:absolute;background:#c9ced4}.esc-calle.h{left:0;right:0;top:46%;height:9%}.esc-calle.v{top:0;bottom:0;left:46%;width:8%}.esc-mar{position:absolute;right:0;bottom:0;width:100%;height:7%;background:#a9c7dc}
 .esc-obj{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;background:#fff;border:2px solid var(--a);color:var(--a);border-radius:12px;padding:8px;cursor:pointer;font:inherit;min-width:46px;min-height:46px;box-shadow:0 2px 0 rgba(0,0,0,.08)}
