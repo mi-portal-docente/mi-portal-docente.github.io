@@ -153,4 +153,26 @@ export const CSS2 = `
 .esc-inv.mochila span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.esc-caja h3 small{color:#8795a6;font-weight:600;margin-left:auto}.esc-caja h3{display:flex;gap:6px;align-items:center}
 @media (max-width:560px){.esc-hs-c{width:34px;height:34px}.esc-hs-c svg{width:18px;height:18px}.esc-hs .esc-et{font-size:.56em;padding:0 4px}.esc-flecha{top:-22px}.esc-flecha svg{width:20px;height:20px}.esc-bpista{width:16px;height:16px;top:-5px;right:-6px}.esc-bpista svg{width:10px;height:10px}.esc-av,.esc-av svg{width:30px;height:36px}
   .esc-obj-banda{gap:8px;padding:8px 10px}.esc-ob-t p{font-size:1.02em}.esc-ob-n b{font-size:1.4em}.esc-ob-ir{padding:8px 12px}.esc-ob-dots span{width:18px;height:18px}.esc-ob-dots i{width:8px}.esc-hs.oculto .esc-hs-c{width:30px;height:30px}.esc-b.ic{width:40px;min-height:40px}}
+
+.esc-sala.arte .esc-hs.oculto .esc-hs-c{width:34px;height:34px;background:rgba(255,255,255,.62);backdrop-filter:blur(2px);border:2px solid #fff;color:var(--a);box-shadow:0 2px 8px rgba(30,40,55,.22);animation:escSosp 2.4s ease-in-out infinite}
+.esc-sala.arte .esc-hs.oculto:hover .esc-hs-c{background:#fff;transform:scale(1.12)}
+.esc-sala.arte .esc-hs.bien .esc-hs-c{width:30px;height:30px;background:rgba(255,255,255,.8);border:2px solid #9fd3b2;color:var(--ok);box-shadow:none;opacity:.85}
+@keyframes escSosp{0%,100%{box-shadow:0 2px 8px rgba(30,40,55,.22),0 0 0 0 rgba(80,108,136,.35)}50%{box-shadow:0 2px 8px rgba(30,40,55,.22),0 0 0 7px rgba(80,108,136,0)}}
+.esc-rotulo{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:5px;color:#fff;font-weight:800;font-size:clamp(.62rem,1.3vw,.95rem);pointer-events:none;white-space:nowrap;z-index:1;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.esc-rotulo svg{width:1.3em;height:1.3em}
+.esc-tap{position:relative;width:96px;height:72px;display:grid;place-items:center;color:var(--a)}
+.esc-tap svg{width:40px;height:40px;animation:escTapM 1.6s ease-in-out infinite;position:relative;z-index:1}
+.esc-tap i{position:absolute;left:50%;top:20%;width:18px;height:18px;margin-left:-9px;border-radius:50%;border:3px solid var(--r);animation:escTapR 1.6s ease-out infinite}
+@keyframes escTapM{0%,100%{transform:translateY(8px)}40%{transform:translateY(0)}}
+@keyframes escTapR{0%,35%{transform:scale(.4);opacity:0}45%{opacity:1}100%{transform:scale(2.6);opacity:0}}
+.esc-preg{display:flex;align-items:center;gap:8px;font-weight:700;margin:12px 0 10px}
+.esc-preg svg{color:var(--r)}
+.esc-wop.mal{border-color:var(--r);background:#fdecee}
+.esc-pasoq{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:600;margin:8px 0}
+.esc-pasoq b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--a);color:#fff;font-size:.8em}
+.esc-reto.corto li{font-weight:600}
+.esc-retoc{margin:4px 0 8px;font-size:.88em}
+.esc-retoc summary{cursor:pointer;color:var(--a);display:flex;align-items:center;gap:5px;list-style:none}
+.esc-retoc summary::-webkit-details-marker{display:none}
+.esc-retoc .esc-reto{margin-top:6px;opacity:.9}
 `;

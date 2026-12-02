@@ -119,7 +119,7 @@ export class EscapeRoom {
   // Mini tutorial de 3 pasos (se puede saltar y volver a abrir con «?»)
   tutorial(i = 0) {
     const P = [
-      { i: 'footprints', t: 'Muévete', d: this.esMovil() ? 'Toca el suelo para andar.' : 'Flechas o W A S D. O toca el suelo.', demo: `<div class="esc-tdemo">${['arrow-left', 'arrow-up', 'arrow-down', 'arrow-right'].map((x) => `<kbd>${ic(x === 'arrow-down' ? 'chevron-down' : x === 'arrow-up' ? 'arrow-up' : x)}</kbd>`).join('')}</div>` },
+      { i: 'footprints', t: 'Muévete', d: this.esMovil() ? 'Toca el suelo para andar.' : 'Flechas o W A S D. O toca el suelo.', demo: this.esMovil() ? `<div class="esc-tdemo"><span class="esc-tap"><i></i>${ic('hand')}</span></div>` : `<div class="esc-tdemo">${['arrow-left', 'arrow-up', 'arrow-down', 'arrow-right'].map((x) => `<kbd>${ic(x === 'arrow-down' ? 'chevron-down' : x === 'arrow-up' ? 'arrow-up' : x)}</kbd>`).join('')}</div>` },
       { i: 'hand', t: 'Toca lo que brilla', d: 'La flecha roja te dice qué hacer ahora. Lo amarillo son pistas.', demo: `<div class="esc-tdemo"><span class="esc-hs objetivo demo"><span class="esc-hs-c">${ic('laptop')}</span><i class="esc-flecha">${ic('chevron-down')}</i></span><span class="esc-hs demo"><span class="esc-hs-c">${ic('sticky-note')}</span><i class="esc-bpista">${ic('lightbulb')}</i></span></div>` },
       { i: 'bell', t: 'Llama al guardián', d: 'Al terminar, tu profesor abre la puerta.', demo: `<div class="esc-tdemo"><span class="esc-b pri">${ic('bell')} Llamar al guardián</span></div>` },
     ];
@@ -175,8 +175,9 @@ export class EscapeRoom {
     if (this.s.escena === 'E2') for (const e of X.EMPRESAS) out.push({ id: 'emp:' + e.id, x: e.x, y: e.y, i: 'building', n: e.nombre, emp: e });
     if (this.s.escena === 'E3') {
       const hall = this.mi().hallados || {};
-      for (const p of E.mini.caza.peligros) { const [x, y] = X.PELIGROS_POS[p.id] || [50, 50]; out.push({ id: 'pel:' + p.id, x, y, i: X.PELIGROS_ICONO[p.id] || 'circle', n: hall[p.id] ? p.objeto : null, oculto: !hall[p.id], hecho: !!hall[p.id] }); }
-      for (const d of X.SENUELOS) out.push({ id: 'sen:' + d.id, x: d.x, y: d.y, i: d.icono, n: null, oculto: true });
+      for (const p of E.mini.caza.peligros) { const [x, y] = X.PELIGROS_POS[p.id] || [50, 50]; out.push({ id: 'pel:' + p.id, x, y, i: hall[p.id] ? (X.PELIGROS_ICONO[p.id] || 'circle') : 'search', n: hall[p.id] ? p.objeto : null, oculto: !hall[p.id], hecho: !!hall[p.id] }); }
+      const sv = this.mi().sen || {};
+      for (const d of X.SENUELOS) out.push({ id: 'sen:' + d.id, x: d.x, y: d.y, i: sv[d.id] ? d.icono : 'search', n: null, oculto: !sv[d.id], bien: !!sv[d.id] });
     }
     if (this.s.escena === 'E5') { const P = this.mi().pasos || {}; for (const [k, [x, y, i]] of Object.entries(X.MUEBLES)) if (P[k]?.ok) out.push({ id: 'mueble:' + k, x, y, i: k === 'nombre_logo' ? (P[k].logo || i) : i, n: (this.E.mini.empresa.pasos.find((p) => p.id === k) || {}).mueble, deco: true, mueble: true }); }
     return out;
@@ -198,12 +199,15 @@ export class EscapeRoom {
       return;
     }
     const pos = this.s.pos[this.s.escena] || L.inicio; this.av = { x: pos[0], y: pos[1] };
-    const arte = ARTE[this.s.escena];
+    let arte = ARTE[this.s.escena];
+    if (typeof arte === 'function') { const P = this.mi().pasos || {}; arte = arte(new Set(Object.keys(P).filter((k) => P[k]?.ok))); }
+    const rotulo = (c) => `<span class="esc-rotulo" style="left:${c.x}%;top:${c.y}%" aria-hidden="true">${ic(c.i)}<b>${esc((this.s.evid.E5?.inv_nombre_logo?.t || '').slice(0, 22))}</b></span>`;
     el.innerHTML = `<div class="esc-sala ${arte ? 'arte' : ''} ${L.mapa ? 'mapa' : ''}" id="escPlano" style="--suelo:${L.suelo};--pared:${L.pared}" data-e="suelo" tabindex="0" aria-label="Sala: toca el suelo para moverte">
       ${arte || (L.mapa ? '<div class="esc-calle h"></div><div class="esc-calle v"></div><div class="esc-mar"></div>' : '<div class="esc-paredes"></div>')}
       ${C.map((c) => { const e = est(c); const puerta = c.id === 'puerta'; const ab = puerta && this.abiertas.has(this.s.escena);
+        if (c.mueble && arte) return c.id === 'mueble:nombre_logo' ? rotulo(c) : '';
         if (c.deco) return `<span class="esc-hs deco ${c.mueble ? 'mueble' : ''}" style="left:${c.x}%;top:${c.y}%" aria-hidden="true"><span class="esc-hs-c">${ic(c.i)}</span>${c.n ? `<span class="esc-et">${esc(c.n)}</span>` : ''}</span>`;
-        return `<button type="button" class="esc-hs esc-obj ${e.join(' ')} ${c.oculto ? 'oculto' : ''} ${c.emp ? 'emp' : ''} ${puerta ? 'puerta' + (ab ? ' abierta' : '') : ''}" style="left:${c.x}%;top:${c.y}%" data-e="ir:obj:${c.id}" aria-label="${esc(c.n || 'Algo raro')}${e.includes('objetivo') ? ' (ahora)' : ''}">
+        return `<button type="button" class="esc-hs esc-obj ${e.join(' ')} ${c.oculto ? 'oculto' : ''} ${c.bien ? 'bien' : ''} ${c.emp ? 'emp' : ''} ${puerta ? 'puerta' + (ab ? ' abierta' : '') : ''}" style="left:${c.x}%;top:${c.y}%" data-e="ir:obj:${c.id}" aria-label="${esc(c.n || (c.bien ? 'Esto está bien' : 'Algo sospechoso'))}${e.includes('objetivo') ? ' (ahora)' : ''}">
           ${e.includes('objetivo') ? `<i class="esc-flecha">${ic('chevron-down')}</i>` : ''}<span class="esc-hs-c">${ic(ab ? 'door-open' : c.i)}</span>${c.n && !c.oculto ? `<span class="esc-et">${esc(c.n)}</span>` : ''}
           ${e.includes('hecho') ? `<i class="esc-ok">${ic('check')}</i>` : e.includes('no') ? `<i class="esc-ok no">${ic('x')}</i>` : e.includes('pista') ? `<i class="esc-bpista" title="Pista">${ic('lightbulb')}</i>` : ''}</button>`; }).join('')}
       <div class="esc-av" id="escAv" style="left:${this.av.x}%;top:${this.av.y}%" aria-hidden="true">${AVATAR}</div>
@@ -251,7 +255,8 @@ export class EscapeRoom {
       : ll ? `<p class="esc-est esp">${ic('bell')} ${esc(X.TEXTOS.esperando)}</p>` : rep ? `<p class="esc-est mal">${ic('rotate-ccw')} Repite: «${esc(rep.txt)}»</p>` : '';
     const ev = E.evidencia.campos.some((c) => c.tipo === 'texto');
     const pistas = this.s.inv.map((x, i) => ({ ...x, i })).filter((x) => x.k.startsWith(E.id + ':')); const otros = this.s.inv.map((x, i) => ({ ...x, i })).filter((x) => !/^E\d:/.test(x.k));
-    el.innerHTML = `<section class="esc-caja"><h3>${ic('list-checks')} ${esc(E.titulo)}</h3><ul class="esc-reto">${R.pasos.map((p) => `<li class="${p.ok ? 'ok' : ''}">${ic(p.ok ? 'square-check-big' : 'square')}<span>${esc(p.t)}</span></li>`).join('')}</ul>
+    el.innerHTML = `<section class="esc-caja"><h3>${ic('list-checks')} ${esc(E.titulo)}</h3><ul class="esc-reto corto">${this.objetivo().pasos.map((p, k, L) => { const ok = p.ok || (k === L.length - 1 && abierta); return `<li class="${ok ? 'ok' : ''}">${ic(ok ? 'square-check-big' : 'square')}<span>${esc(p.t)}</span></li>`; }).join('')}</ul>
+        <details class="esc-retoc"><summary>${ic('info')} Ver reto completo</summary><ul class="esc-reto">${R.pasos.map((p) => `<li class="${p.ok ? 'ok' : ''}">${ic(p.ok ? 'square-check-big' : 'square')}<span>${esc(p.t)}</span></li>`).join('')}</ul></details>
         ${ev ? `<button type="button" class="esc-b" data-e="evid">${ic('notebook-pen')} Mis textos</button>` : ''}</section>
       <section class="esc-caja"><h3>${ic('lightbulb')} Pistas <small>${pistas.length}/${E.objetos.length}</small></h3>${pistas.length ? `<ul class="esc-inv">${pistas.map((x) => `<li><button type="button" data-e="inv:${x.i}" title="${esc(x.t)}">${ic('lightbulb')}<span>${esc(x.t.length > 44 ? x.t.slice(0, 42) + '…' : x.t)}</span></button></li>`).join('')}</ul>` : `<p class="esc-muted">Toca lo que tiene ${ic('lightbulb')}</p>`}</section>
       ${otros.length ? `<section class="esc-caja"><h3>${ic('backpack')} Mochila</h3><ul class="esc-inv mochila">${otros.map((x) => `<li><button type="button" data-e="inv:${x.i}" title="${esc(x.t)}">${ic(x.i)}<span>${esc(x.t)}</span></button></li>`).join('')}</ul></section>` : ''}
@@ -349,7 +354,7 @@ export class EscapeRoom {
     if (id === 'buzon' || id === 'mesa') return this.evidencias();
     if (id.startsWith('emp:')) return this.empresa(id.slice(4));
     if (id.startsWith('pel:')) return this.peligro(id.slice(4));
-    if (id.startsWith('sen:')) { pitido('mal', this.mudo); this.energia(-3); const d = X.SENUELOS.find((x) => x.id === id.slice(4)); return this.modal(`<h2>${ic('search')} ${esc(d?.texto || '')}</h2><p class="esc-big">${esc(X.SENUELO_MSG)}</p><div class="esc-acts"><button class="esc-b pri" data-e="cerrar">Seguir buscando</button></div>`); }
+    if (id.startsWith('sen:')) { pitido('mal', this.mudo); this.energia(-3); const d = X.SENUELOS.find((x) => x.id === id.slice(4)); const ms = this.mi(); ms.sen = { ...(ms.sen || {}), [id.slice(4)]: 1 }; this.guardar(); return this.modal(`<h2>${ic(d?.icono || 'search')} ${esc(d?.texto || '')}</h2><div class="esc-resp ok"><span>${ic('thumbs-up')}</span><div><b>Esto está bien</b><p>No es un peligro. Sigue buscando.</p></div></div><div class="esc-acts"><button class="esc-b pri" data-e="cerrar">Seguir buscando</button></div>`); }
     if (id === 'cuadrante') return this.cuadrante();
     if (id === 'factura') return this.factura();
     if (id === 'jefe_turno') { const m = this.mi(); return this.modal(`<h2>${ic('user-round')} Jefe de turno</h2><p class="esc-big">${esc(X.JEFE_E4)}</p><ul class="esc-reto"><li class="${m.cuadranteOk ? 'ok' : ''}">${ic(m.cuadranteOk ? 'square-check-big' : 'square')} Cuadrante</li><li class="${m.facturaOk ? 'ok' : ''}">${ic(m.facturaOk ? 'square-check-big' : 'square')} Factura</li></ul><div class="esc-acts"><button class="esc-b pri" data-e="cerrar">Vale</button></div>`); }
@@ -448,22 +453,30 @@ export class EscapeRoom {
     });
   }
   // --------------------------------------------------------------------------- E3 · caza de peligros
+  puntos(L, paso) { return `<div class="esc-wpuntos chico">${L.map((t, i) => `<button type="button" tabindex="-1" class="${i + 1 === paso ? 'on' : i + 1 < paso ? 'ok' : ''}">${i + 1 < paso ? ic('check') : i + 1}</button>${t ? `<small>${esc(t)}</small>` : ''}`).join('<i></i>')}</div>`; }
+  resp(ok, t, d, icono) { return `<div class="esc-resp ${ok ? 'ok' : 'no'}"><span>${ic(icono || (ok ? 'circle-check' : 'circle-x'))}</span><div><b>${t}</b>${d ? `<p>${d}</p>` : ''}</div></div>`; }
   peligro(pid) {
     const C = this.E.mini.caza; const p = C.peligros.find((x) => x.id === pid); const m = this.mi(); m.hallados = m.hallados || {};
-    if (m.hallados[pid]) return this.modal(`<h2>${ic('circle-check')} ${esc(p.objeto)}</h2><dl class="esc-dl"><dt>Riesgo</dt><dd>${esc(p.riesgo)}</dd><dt>Señal</dt><dd>${esc(p.senal)}</dd><dt>Medida o EPI</dt><dd>${esc(p.medida)}</dd></dl><div class="esc-acts"><button class="esc-b pri" data-e="cerrar">Vale</button></div>`);
-    const sel = { riesgo: null, senal: null, medida: null };
-    const grupo = (k, tit, L) => `<fieldset class="esc-cvb"><legend>${esc(tit)}</legend>${L.map((o, i) => `<button type="button" class="esc-op ${sel[k] === o ? 'on' : ''}" data-e="pel:${k}:${i}">${esc(o)}</button>`).join('')}</fieldset>`;
-    const pinta = (msg = '') => `<h2>${ic('triangle-exclamation-point')} ¡Peligro! ${esc(p.objeto)}</h2>${grupo('riesgo', 'Tipo de riesgo', C.opciones_riesgo)}${grupo('senal', 'Señal', C.opciones_senal)}${grupo('medida', 'Medida o EPI', C.opciones_medida)}<p class="esc-msg">${msg}</p><div class="esc-acts"><button class="esc-b pri" data-e="pelok">Comprobar</button></div>`;
-    const L = { riesgo: C.opciones_riesgo, senal: C.opciones_senal, medida: C.opciones_medida };
-    this.modal(pinta(), (k, v) => {
-      if (k === 'pel') { const [g, i] = v.split(':'); sel[g] = L[g][+i]; return this.modal(pinta(), this.accion, { ancho: true }); }
-      if (k !== 'pelok') return;
-      if (!sel.riesgo || !sel.senal || !sel.medida) return this.modal(pinta(`${ic('info')} Elige una opción de cada grupo.`), this.accion, { ancho: true });
+    const icp = X.PELIGROS_ICONO[pid] || 'triangle-exclamation-point'; const T = C.peligros.length;
+    const ficha = () => `<dl class="esc-dl"><dt>Riesgo</dt><dd>${esc(p.riesgo)}</dd><dt>Señal</dt><dd>${esc(p.senal)}</dd><dt>Medida</dt><dd>${esc(p.medida)}</dd></dl>`;
+    if (m.hallados[pid]) return this.modal(`<h2>${ic(icp)} ${esc(p.objeto)}</h2>${this.resp(true, 'Peligro resuelto')}${ficha()}<div class="esc-acts"><button class="esc-b pri" data-e="cerrar">Vale</button></div>`);
+    const G = [['riesgo', '¿Qué riesgo hay?', 'triangle-exclamation-point', C.opciones_riesgo], ['senal', '¿Qué señal pondrías?', 'signpost', C.opciones_senal], ['medida', '¿Cómo se arregla?', 'shield-check', C.opciones_medida]];
+    const sel = {}; let k = 0, mal = null;
+    const pinta = () => { const [g, tit, icg, L] = G[k];
+      return `<h2>${ic(icp)} ${esc(p.objeto)}</h2>${this.puntos(['Riesgo', 'Señal', 'Medida'], k + 1)}${mal ? this.resp(false, 'Casi. Cambia esta respuesta', esc(X.PISTAS_PELIGRO[mal])) : ''}
+        <p class="esc-big esc-preg">${ic(icg)} ${tit}</p><div class="esc-wops">${L.map((o, i) => `<button type="button" class="esc-wop ${sel[g] === o ? 'on' : ''} ${mal === g && sel[g] === o ? 'mal' : ''}" data-e="pel:${g}:${i}"><span class="esc-wradio">${sel[g] === o ? ic('check') : ''}</span>${esc(o)}</button>`).join('')}</div>
+        <div class="esc-acts">${k > 0 ? `<button class="esc-b" data-e="pelatras">${ic('arrow-left')} Atrás</button>` : ''}<button class="esc-b" data-e="cerrar">Luego</button></div>`; };
+    const re = () => this.modal(pinta(), this.accion, { ancho: true });
+    this.modal(pinta(), (a, v) => {
+      if (a === 'pelatras') { k = Math.max(0, k - 1); return re(); }
+      if (a !== 'pel') return;
+      const [g, i] = v.split(':'); const gi = G.findIndex((x) => x[0] === g); if (gi < 0) return; sel[g] = G[gi][3][+i]; if (mal === g) mal = null;
+      const falta = G.findIndex((x) => !sel[x[0]]); if (falta >= 0) { k = falta; return re(); }
       const r = M.cazaComprobar(p, sel);
-      if (!r.ok) { m.fallos = (m.fallos || 0) + 1; this.energia(-8); pitido('mal', this.mudo); this.guardar(); return this.modal(pinta(`${ic('circle-x')} No es correcto. ${esc(r.mal.map((x) => X.PISTAS_PELIGRO[x]).join(' '))}`), this.accion, { ancho: true }); }
+      if (!r.ok) { m.fallos = (m.fallos || 0) + 1; this.energia(-8); pitido('mal', this.mudo); this.guardar(); mal = r.mal[0]; k = G.findIndex((x) => x[0] === mal); return re(); }
       m.hallados[pid] = 1; this.energia(+5); pitido('ok', this.mudo); this.guardar();
-      const n = Object.keys(m.hallados).length; this.cerrarModal(); this.pintarSala();
-      this.toast(`${ic('circle-check')} Peligro resuelto (${n}/${C.peligros.length}).${n === C.peligros.length ? ' ¡Todos! Escribe tu mejora en el parte.' : ''}`, 4000);
+      const n = Object.keys(m.hallados).length;
+      this.modal(`<h2>${ic(icp)} ${esc(p.objeto)}</h2>${this.resp(true, `¡Peligro resuelto! ${n}/${T}`, n === T ? '¡Todos! Ahora escribe tu mejora en el parte.' : 'Busca el siguiente.')}${ficha()}<div class="esc-acts"><button class="esc-b pri grande" data-e="cerrar">${ic('search')} Seguir</button></div>`, null, { ancho: true });
     }, { ancho: true });
   }
   // --------------------------------------------------------------------------- E4 · cuadrante (arrastrar o tocar)
@@ -473,13 +486,14 @@ export class EscapeRoom {
       const r = M.cuadranteComprobar(D, A); const malas = new Set(r.avisos.map((a) => a.celda).filter(Boolean)); const malP = new Set(r.avisos.map((a) => a.persona).filter(Boolean));
       return `<h2>${ic('calendar')} Cuadrante de la semana</h2>
         <ul class="esc-reglas">${D.reglas.map((g) => `<li class="${r.avisos.some((a) => a.regla === g.id) ? 'mal' : 'ok'}">${ic(r.avisos.some((a) => a.regla === g.id) ? 'circle-x' : 'circle-check')} ${esc(g.texto)}</li>`).join('')}</ul>
-        <p class="esc-muted">Arrastra cada persona a un turno, o tócala y luego toca el turno. Toca un nombre del cuadrante para quitarlo.</p>
+        ${comprobar ? (r.ok ? this.resp(true, '¡Cuadrante correcto!', 'Cumple las 3 reglas.') : this.resp(false, `Aún no: ${r.avisos.length} ${r.avisos.length === 1 ? 'fallo' : 'fallos'}`, 'Mira lo marcado en rojo.')) : ''}
+        <p class="esc-pasoq">${ic('hand')} <b>1</b> Toca una persona <b>2</b> Toca su turno</p>
         <div class="esc-pers">${D.personas.map((p) => `<button type="button" class="esc-chip ${elegido === p ? 'on' : ''} ${malP.has(p) ? 'mal' : ''}" draggable="true" data-p="${esc(p)}" data-e="cpers:${esc(p)}">${ic('user')} ${esc(p)} <small>${r.turnosDe[p]}</small></button>`).join('')}</div>
         <div class="esc-tabla-w"><table class="esc-tabla"><thead><tr><th></th>${D.dias.map((d) => `<th>${esc(d)}</th>`).join('')}</tr></thead><tbody>${D.turnos.map((t) => `<tr><th>${esc(t)}</th>${D.dias.map((d) => { const k = `${d}|${t}`; return `<td class="esc-celda ${malas.has(k) ? 'mal' : ''}" data-celda="${esc(k)}" data-e="ccel:${esc(k)}">${(A[k] || []).map((p) => `<button type="button" class="esc-chip pq" data-e="cquita:${esc(k)}|${esc(p)}">${esc(p)}</button>`).join('')}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
-        ${comprobar ? (r.ok ? `<p class="esc-est ok">${ic('circle-check')} ¡Cuadrante correcto!</p>` : `<ul class="esc-avisos">${[...r.avisos].sort((a, b) => (a.regla === 'r2') - (b.regla === 'r2')).slice(0, 8).map((a) => `<li>${ic('triangle-exclamation-point')} ${esc(a.texto)}</li>`).join('')}</ul>`) : ''}
-        <div class="esc-acts"><button class="esc-b" data-e="cvaciar">${ic('rotate-ccw')} Vaciar</button><button class="esc-b pri" data-e="ccomp">Comprobar</button></div>`;
+        ${comprobar ? (r.ok ? '' : `<ul class="esc-avisos">${[...r.avisos].sort((a, b) => (a.regla === 'r2') - (b.regla === 'r2')).slice(0, 8).map((a) => `<li>${ic('triangle-exclamation-point')} ${esc(a.texto)}</li>`).join('')}</ul>`) : ''}
+        <div class="esc-acts">${comprobar && r.ok ? `<button class="esc-b pri grande" data-e="cerrar">${ic('check')} Seguir</button>` : `<button class="esc-b" data-e="cvaciar">${ic('rotate-ccw')} Vaciar</button><button class="esc-b pri" data-e="ccomp">${ic('circle-check')} Comprobar</button>`}</div>`;
     };
-    const re = (c) => { const box = this.$('#escModal .esc-mcaja'); const sc = box?.scrollTop || 0; this.modal(pinta(c), this.accion, { ancho: true }); this.$('#escModal .esc-mcaja').scrollTop = sc; arrastre(); };
+    const re = (c) => { const box = this.$('#escModal .esc-mcaja'); const sc = box?.scrollTop || 0; this.modal(pinta(c), this.accion, { ancho: true }); this.$('#escModal .esc-mcaja').scrollTop = c ? 0 : sc; arrastre(); };
     const poner = (k, p) => { const L = new Set(A[k] || []); L.add(p); A[k] = [...L]; m.cuadranteOk = false; this.guardar(); };
     const arrastre = () => {
       const mo = this.$('#escModal');
@@ -498,17 +512,16 @@ export class EscapeRoom {
   // --------------------------------------------------------------------------- E4 · factura con trampa
   factura() {
     const F = this.E.mini.factura; const m = this.mi(); let msg = '';
-    const pinta = () => `<h2>${ic('receipt')} Factura de ${esc(F.proveedor)}</h2><p class="esc-muted">Toca la línea que está mal.</p>
+    const pinta = () => `<h2>${ic('receipt')} Factura de ${esc(F.proveedor)}</h2>${this.puntos(['Toca la línea mal', 'Escribe el total'], m.facturaOk ? 3 : m.facLinea ? 2 : 1)}${m.facturaOk ? this.resp(true, '¡Factura revisada!', esc(F.explicacion)) : msg}${!m.facLinea ? `<p class="esc-pasoq">${ic('hand')} Toca la línea que está mal</p>` : ''}
       <table class="esc-fact"><tbody>${F.lineas.map((l) => `<tr class="${m.facLinea && l.id === F.linea_erronea ? 'mal' : ''} ${['base', 'total'].includes(l.id) ? 'tot' : ''}" data-e="fl:${esc(l.id)}" tabindex="0" role="button"><td>${esc(l.concepto)}</td><td>${l.cantidad != null ? l.cantidad + ' × ' + fmt(l.precio) + ' €' : ''}</td><td class="n">${fmt(l.importe)} €</td></tr>`).join('')}</tbody></table>
-      ${m.facLinea ? `<label class="esc-lab" for="escTot">¿Cuál es el TOTAL correcto?</label><input id="escTot" inputmode="decimal" autocomplete="off" data-e="nada" value="${esc(m.facTotal || '')}" placeholder="0,00"><p class="esc-muted">Escribe el número con coma, por ejemplo 123,45.</p>` : ''}
-      <p class="esc-msg">${msg}</p>${m.facturaOk ? `<p class="esc-est ok">${ic('circle-check')} ${esc(F.explicacion)}</p>` : ''}
-      <div class="esc-acts">${m.facLinea && !m.facturaOk ? `<button class="esc-b pri" data-e="ftot">Comprobar el total</button>` : `<button class="esc-b pri" data-e="cerrar">Cerrar</button>`}</div>`;
+      ${m.facLinea ? `<label class="esc-lab" for="escTot">¿Cuál es el TOTAL correcto?</label><input id="escTot" inputmode="decimal" autocomplete="off" data-e="nada" value="${esc(m.facTotal || '')}" placeholder="0,00"><p class="esc-muted">Con coma, por ejemplo 123,45.</p>` : ''}
+      <div class="esc-acts">${m.facLinea && !m.facturaOk ? `<button class="esc-b pri" data-e="ftot">${ic('circle-check')} Comprobar</button>` : `<button class="esc-b ${m.facturaOk ? 'pri grande' : ''}" data-e="cerrar">${m.facturaOk ? ic('check') + ' Seguir' : 'Cerrar'}</button>`}</div>`;
     const bloquearPegar = () => { const t = this.$('#escTot'); if (t) { t.addEventListener('paste', (e) => { e.preventDefault(); this.toast(X.TEXTOS.pegar); }); t.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); this.accion('ftot'); } }); } };
     this.modal(pinta(), (k, v) => {
-      if (k === 'fl') { if (m.facturaOk) return; if (M.facturaLineaOk(F, v)) { m.facLinea = 1; msg = `${ic('circle-check')} ¡Esa es! Ahora calcula el total bien.`; pitido('ok', this.mudo); } else { m.facFallos = (m.facFallos || 0) + 1; msg = `${ic('circle-x')} ${esc(X.FACTURA_MAL)}`; this.energia(-5); pitido('mal', this.mudo); } this.guardar(); this.modal(pinta(), this.accion, { ancho: true }); bloquearPegar(); return; }
+      if (k === 'fl') { if (m.facturaOk) return; if (M.facturaLineaOk(F, v)) { m.facLinea = 1; msg = this.resp(true, '¡Esa es!', 'Ahora calcula el total bien.'); pitido('ok', this.mudo); } else { m.facFallos = (m.facFallos || 0) + 1; msg = this.resp(false, 'Esa línea está bien', esc(X.FACTURA_MAL)); this.energia(-5); pitido('mal', this.mudo); } this.guardar(); this.modal(pinta(), this.accion, { ancho: true }); bloquearPegar(); return; }
       if (k === 'ftot') { const val = this.$('#escTot')?.value || ''; m.facTotal = val.slice(0, 20);
         if (M.facturaTotalOk(F, val)) { m.facturaOk = true; msg = ''; this.inv('factura', 'receipt', 'Factura revisada'); this.energia(+6); pitido('ok', this.mudo); }
-        else { m.facFallos = (m.facFallos || 0) + 1; msg = `${ic('circle-x')} Ese total no es correcto. Base imponible + 21 % de IVA.`; this.energia(-5); pitido('mal', this.mudo); }
+        else { m.facFallos = (m.facFallos || 0) + 1; msg = this.resp(false, 'Ese total no es', 'Base imponible + 21 % de IVA.'); this.energia(-5); pitido('mal', this.mudo); }
         this.guardar(); this.modal(pinta(), this.accion, { ancho: true }); bloquearPegar(); }
     }, { ancho: true });
     bloquearPegar();
@@ -519,20 +532,22 @@ export class EscapeRoom {
     const i = pasos.findIndex((p) => !m.pasos[p.id]?.ok); const p = pasos[i];
     if (!p) return this.modal(`<h2>${ic('briefcase')} El inversor</h2><p class="esc-big">¡Tu empresa está lista! Llama al guardián para la inauguración.</p>${this.fichaEmpresa()}<div class="esc-acts"><button class="esc-b pri" data-e="cerrar">Vale</button></div>`, null, { ancho: true });
     const d = m.pasos[p.id] = m.pasos[p.id] || {}; const cid = 'inv_' + p.id; const ev = this.ev(); let msg = '';
-    const pinta = () => `<h2>${ic('briefcase')} Paso ${i + 1} de ${pasos.length}: ${esc(p.etiqueta)}</h2><p class="esc-muted">${ic('armchair')} Si el inversor lo aprueba: ${esc(p.mueble)}.</p>
+    const pinta = () => `<h2>${ic('briefcase')} ${esc(p.etiqueta)}</h2>${this.puntos(pasos.map(() => ''), i + 1)}${msg}<p class="esc-muted">${ic('armchair')} Premio: ${esc(p.mueble)}</p>
       ${p.tipo === 'texto_y_archivo' ? `<label class="esc-lab" for="escC_${cid}">Nombre de tu empresa</label><input id="escC_${cid}" data-campo="${cid}" autocomplete="off" maxlength="40" value="${esc(ev[cid]?.t || '')}">
         <div class="esc-lab">Elige tu logo</div><div class="esc-logos">${X.LOGOS.map((l) => `<button type="button" class="esc-op ${d.logo === l ? 'on' : ''}" data-e="logo:${l}" aria-label="Logo ${l}">${ic(l)}</button>`).join('')}</div>`
         : `${p.tipo === 'eleccion_y_texto' ? `<div class="esc-logos">${p.opciones.map((o) => `<button type="button" class="esc-op ${d.eleccion === o ? 'on' : ''}" data-e="elige:${esc(o)}">${esc(o)}</button>`).join('')}</div>` : ''}${this.campo(cid, p.etiqueta, p.min_caracteres || 0, { filas: 5 })}`}
-      <p class="esc-msg">${msg}</p><div class="esc-acts"><button class="esc-b pri" data-e="invok">${ic('send')} Presentar al inversor</button></div>`;
+      <div class="esc-acts"><button class="esc-b pri" data-e="invok">${ic('send')} Presentar al inversor</button></div>`;
     const re = () => { this.modal(pinta(), this.accion, { ancho: true }); };
     this.modal(pinta(), (k, v) => {
       if (k === 'logo') { d.logo = v; this.guardar(); return re(); }
       if (k === 'elige') { d.eleccion = v; this.guardar(); return re(); }
       if (k !== 'invok') return;
       const r = M.inversor(p, { texto: ev[cid]?.t || this.$('#escC_' + cid)?.value || '', logo: d.logo, eleccion: d.eleccion });
-      if (!r.ok) { msg = `${ic('circle-x')} Inversor: «${esc(r.msg)}»`; this.energia(-5); pitido('mal', this.mudo); this.guardar(); return re(); }
-      d.ok = true; this.energia(+6); pitido('ok', this.mudo); this.guardar(); this.cerrarModal(); this.pintarSala();
-      this.toast(`${ic('armchair')} ${esc(r.msg)} Nuevo en tu local: ${esc(p.mueble)}.`, 4500);
+      if (!r.ok) { msg = this.resp(false, 'El inversor dice:', `«${esc(r.msg)}»`, 'message-circle'); this.energia(-5); pitido('mal', this.mudo); this.guardar(); return re(); }
+      d.ok = true; this.energia(+6); pitido('ok', this.mudo); this.guardar(); this.pintarSala();
+      const fin = !pasos.some((q) => !m.pasos[q.id]?.ok);
+      this.modal(`<h2>${ic('briefcase')} ${esc(p.etiqueta)}</h2>${this.puntos(pasos.map(() => ''), i + 2)}${this.resp(true, '¡Aprobado!', `«${esc(r.msg)}»`)}<p class="esc-big">${ic('armchair')} Nuevo en tu local: <b>${esc(p.mueble)}</b></p>
+        <div class="esc-acts"><button class="esc-b" data-e="cerrar">Ver mi local</button>${fin ? '' : `<button class="esc-b pri grande" data-e="invsig">Siguiente ${ic('arrow-right')}</button>`}</div>`, (a) => { if (a === 'invsig') this.inversor(); }, { ancho: true });
     }, { ancho: true });
   }
   fichaEmpresa(s = this.s) {
