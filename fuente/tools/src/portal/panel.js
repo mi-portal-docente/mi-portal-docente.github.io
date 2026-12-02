@@ -336,7 +336,8 @@ export function crearPanel({ db, PORTAL, email, aula }) {
     const C = window.PORTAL_CATALOGO || {}; const cer = leerCerradas(g.apartados);
     const fila = (clave, nombre, ic) => `<label class="pn-chk pn-sw pn-gl-fila"><input type="checkbox" data-gl="${esc(clave)}" ${cer.has(clave) ? '' : 'checked'}> <span class="pn-sw-t">${lucide(cer.has(clave) ? 'lock' : 'lock-open')} ${esc(nombre)} <small>${cer.has(clave) ? 'cerrado' : 'abierto'}</small></span></label>`;
     const bloques = (g.asignaturas || []).map((a) => {
-      const labs = (C.apartados?.[a] || []).filter((x) => x.active); const acts = (C.actividades || []).filter((x) => x.asig === a);
+      // las tarjetas que enlazan a una actividad salen en «Actividades 3D»
+      const labs = (C.apartados?.[a] || []).filter((x) => x.active && !/\/actividades\//.test(x.enlace || '')); const acts = (C.actividades || []).filter((x) => x.asig === a);
       if (!labs.length && !acts.length) return '';
       const proy = a === 'eee' ? (C.proyectos || []) : [];
       return `<h4>${esc(asignatura(a)?.corto || a)}</h4>

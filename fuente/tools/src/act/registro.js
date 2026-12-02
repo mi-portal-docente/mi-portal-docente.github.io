@@ -136,6 +136,7 @@ const anatomiaPC = {
   ],
 };
 
+if (!anatomiaPC.rondas) anatomiaPC.rondas = anatomiaPC.niveles.flatMap((n) => n.rondas); // lista plana: sin ella la pestaña de actividades de TIC I fallaba al pintar la tarjeta
 export const ACTIVIDADES = [maletin, cables, anatomiaPC];
 export const actividadesDe = (asig) => ACTIVIDADES.filter((a) => a.asig === asig);
 export const actividad = (asig, id) => ACTIVIDADES.find((a) => a.asig === asig && a.id === id) || null;
