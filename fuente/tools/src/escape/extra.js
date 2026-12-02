@@ -54,19 +54,19 @@ export const CORREO = {
 
 // ---- E2 · La ciudad: empresas FICTICIAS del mapa. «pide»: etiquetas de habilidades/experiencia que necesita.
 export const EMPRESAS = [
-  { id: 'redsur', nombre: 'RedSur Cableados', lugar: 'Algeciras', icono: 'network', x: 18, y: 26,
+  { id: 'redsur', nombre: 'RedSur Cableados', lugar: 'Algeciras', icono: 'network', x: 18, y: 22,
     hace: 'Instala redes y wifi en oficinas y comercios.', busca: 'Ayudante de instalación de redes', pide: ['redes'],
     sinPide: 'Buscamos a alguien que sepa de cableado y redes. No lo vemos en tu CV.' },
-  { id: 'pcestrecho', nombre: 'PC Estrecho', lugar: 'La Línea', icono: 'wrench', x: 72, y: 22,
+  { id: 'pcestrecho', nombre: 'PC Estrecho', lugar: 'La Línea', icono: 'wrench', x: 71, y: 19,
     hace: 'Repara ordenadores y móviles.', busca: 'Técnico/a de reparación (prácticas)', pide: ['tecnico', 'experiencia'],
     sinPide: 'Necesitamos montaje o reparación de equipos y algo de experiencia o prácticas.' },
-  { id: 'bahia', nombre: 'Bahía Atención Digital', lugar: 'San Roque', icono: 'message-circle', x: 30, y: 70,
+  { id: 'bahia', nombre: 'Bahía Atención Digital', lugar: 'San Roque', icono: 'message-circle', x: 29, y: 67,
     hace: 'Atiende a clientes de una tienda online por teléfono y chat.', busca: 'Atención al cliente', pide: ['clientes', 'idiomas'],
     sinPide: 'Aquí atendemos a clientes, también turistas: pedimos trato con clientes e inglés básico.' },
-  { id: 'barriosoft', nombre: 'Los Barrios Oficina', lugar: 'Los Barrios', icono: 'monitor', x: 78, y: 68,
+  { id: 'barriosoft', nombre: 'Los Barrios Oficina', lugar: 'Los Barrios', icono: 'monitor', x: 78, y: 67,
     hace: 'Vende y configura equipos para oficinas.', busca: 'Ayudante de tienda y administración', pide: ['oficina'],
     sinPide: 'Buscamos a alguien con ofimática (Word, Excel).' },
-  { id: 'tarifa', nombre: 'Tarifa Ingeniería', lugar: 'Tarifa', icono: 'drafting-compass', x: 50, y: 88, imposible: true,
+  { id: 'tarifa', nombre: 'Tarifa Ingeniería', lugar: 'Tarifa', icono: 'drafting-compass', x: 88, y: 79, imposible: true,
     hace: 'Diseña parques eólicos.', busca: 'Ingeniero/a con 5 años de experiencia',
     sinPide: 'Esta oferta pide un título de ingeniería y 5 años de experiencia. Busca ofertas para tu nivel.' },
 ];
@@ -118,12 +118,12 @@ export const TEXTOS = {
 // ---- Dónde está cada cosa en cada sala (en %, x de izquierda a derecha, y de arriba abajo) e icono.
 // «puerta» es la salida de la escena. Los ids de los objetos son los del JSON.
 export const SALAS = {
-  E1: { suelo: '#f3ece1', pared: '#d9cfc0', inicio: [50, 70], cosas: {
-    ordenador: [22, 30, 'laptop', 'Ordenador'], corcho: [50, 16, 'sticky-note', 'Corcho'], movil: [78, 44, 'smartphone', 'Móvil'], cajon: [30, 62, 'archive', 'Cajón'],
-    cama: [80, 74, 'bed-double', null], buzon: [62, 30, 'mail', 'Buzón (enviar correo)'], puerta: [92, 60, 'door-closed', 'Puerta'] } },
-  E2: { suelo: '#e6ece4', pared: '#cbd6c6', mapa: true, inicio: [50, 50], cosas: {
-    oficina_empleo: [38, 40, 'landmark', 'Oficina de empleo'], tablon: [62, 40, 'clipboard-list', 'Tablón'], kiosco: [44, 60, 'newspaper', 'Kiosco'], farola: [58, 60, 'lamp', 'Farola'],
-    mesa: [50, 28, 'notebook-pen', 'Mi libreta (evidencias)'], puerta: [92, 48, 'door-closed', 'Salida'] } },
+  E1: { suelo: '#eed9b9', pared: '#cfd6df', arte: true, inicio: [50, 74], cosas: {
+    ordenador: [13.5, 39, 'laptop', 'Ordenador'], corcho: [24, 12, 'sticky-note', 'Corcho'], movil: [84, 72, 'smartphone', 'Móvil'], cajon: [28, 41, 'archive', 'Cajón'],
+    buzon: [66, 14, 'mail', 'Buzón'], puerta: [84, 17, 'door-closed', 'Puerta'] } },
+  E2: { suelo: '#dcebd5', pared: '#c4d3bd', arte: true, inicio: [50, 48], cosas: {
+    oficina_empleo: [36.5, 31, 'landmark', 'Oficina de empleo'], tablon: [9, 58, 'clipboard-list', 'Tablón'], kiosco: [61, 31, 'newspaper', 'Kiosco'], farola: [57, 60, 'lamp', 'Farola'],
+    mesa: [41, 61, 'notebook-pen', 'Mi libreta'], puerta: [93, 48, 'signpost', 'Salida'] } },
   E3: { suelo: '#eef0f2', pared: '#c9d0d8', inicio: [50, 88], cosas: {
     jefe: [10, 88, 'hard-hat', 'Jefe de taller'], cartel: [52, 10, 'triangle-exclamation-point', 'Cartel'], mesa: [92, 88, 'notebook-pen', 'Parte de mejora'], puerta: [92, 12, 'door-closed', 'Puerta'] } },
   E4: { suelo: '#f2efe9', pared: '#d6cfc4', inicio: [50, 80], cosas: {

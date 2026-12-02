@@ -5,14 +5,17 @@ import CONTENIDO from './contenido.json';
 import * as M from './motor.js';
 import * as X from './extra.js';
 import { ic } from '../ui/iconos.js';
-import { CSS } from './estilo.js';
+import { CSS, CSS2 } from './estilo.js';
 import { PanelEscape } from './panel.js';
 import { imprimirTexto } from './imprimir.js';
+import { ARTE } from './arte.js';
+
+const AVATAR = `<svg viewBox="0 0 40 48" aria-hidden="true"><ellipse cx="20" cy="45" rx="11" ry="3" fill="#000" opacity=".18"/><rect x="9" y="22" width="22" height="20" rx="9" fill="#DE0714"/><rect x="9" y="34" width="22" height="8" rx="4" fill="#506C88"/><circle cx="20" cy="15" r="10" fill="#f2c9a0"/><path d="M10 14 q1-10 10-10 q9 0 10 10 q-4-5 -10-5 q-6 0 -10 5z" fill="#3b2a20"/><circle cx="16.5" cy="16" r="1.3" fill="#2b2b2b"/><circle cx="23.5" cy="16" r="1.3" fill="#2b2b2b"/><path d="M17 20 q3 2 6 0" stroke="#a0522d" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>`;
 
 const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fmt = (n) => Number(n).toFixed(2).replace('.', ',');
 const ICO_ESC = { E1: 'bed-double', E2: 'map', E3: 'hard-hat', E4: 'calendar', E5: 'rocket' };
-function ponerCSS() { if (document.getElementById('escCSS')) return; const s = document.createElement('style'); s.id = 'escCSS'; s.textContent = CSS; document.head.appendChild(s); }
+function ponerCSS() { if (document.getElementById('escCSS')) return; const s = document.createElement('style'); s.id = 'escCSS'; s.textContent = CSS + CSS2; document.head.appendChild(s); }
 
 // --------------------------------------------------------------------------- sonidos suaves (sin música)
 let actx = null;
@@ -95,22 +98,74 @@ export class EscapeRoom {
     this.panel?.destruir(); this.panel = null;
     const s = this.s; const E = this.E;
     const mapa = M.ESCENAS.map((id, i) => { const sup = this.abiertas.has(id); const act = id === s.escena; const acc = M.escenasPermitidas(this.abiertas).includes(id);
-      return `<li class="${sup ? 'sup' : act ? 'act' : acc ? 'acc' : 'cer'}"><button type="button" data-e="${acc ? 'ir:' + id : 'cerrada'}" aria-label="${esc(this.C.escenarios[i].titulo)}: ${sup ? 'superada' : act ? 'estás aquí' : acc ? 'abierta' : 'cerrada'}">${ic(sup ? 'circle-check' : act ? ICO_ESC[id] : acc ? 'lock-open' : 'lock')}<span>${i + 1}. ${esc(this.C.escenarios[i].titulo)}</span></button></li>`; }).join('');
-    const aviso = this.prof ? `<p class="esc-banda">${ic('info')} Vista del profesor: aquí las puertas se abren sin PIN y nada se guarda en el portal.</p>`
-      : !this.fb ? `<p class="esc-banda">${ic('info')} Sin sesión del portal: puedes jugar y escribir, pero se guarda solo en este navegador y las puertas no se abren. Entra con el código de tu grupo.</p>`
-      : this.sinReglas ? `<p class="esc-banda mal">${ic('triangle-exclamation-point')} El escape room aún no está activado en el portal: se guarda solo en este navegador y las puertas no se abren todavía. Avisa a tu profesor.</p>` : '';
+      return `<li class="${sup ? 'sup' : act ? 'act' : acc ? 'acc' : 'cer'}"><button type="button" data-e="${acc ? 'ir:' + id : 'cerrada'}" aria-label="${esc(this.C.escenarios[i].titulo)}: ${sup ? 'superada' : act ? 'estás aquí' : acc ? 'abierta' : 'cerrada'}"><b>${sup ? ic('check') : act ? ic(ICO_ESC[id]) : acc ? ic('lock-open') : ic('lock')}</b><span>${esc(this.C.escenarios[i].titulo)}</span></button></li>`; }).join('');
+    const aviso = this.prof ? `<p class="esc-banda">${ic('info')} Vista del profesor: las puertas se abren sin PIN y no se guarda en el portal.</p>`
+      : !this.fb ? `<p class="esc-banda">${ic('info')} Sin sesión: se guarda solo en este navegador y las puertas no se abren.</p>`
+      : this.sinReglas ? `<p class="esc-banda mal">${ic('triangle-exclamation-point')} El escape room aún no está activado: avisa a tu profesor.</p>` : '';
     R.innerHTML = `${tabs}${aviso}
-      <header class="esc-top"><div class="esc-tit"><h1>${ic('door-open')} ${esc(this.def?.titulo || 'Sobrevive a la vida real')}</h1></div>
-        <div class="esc-ener" title="Energía (no te bloquea nunca)">${ic('battery-charging')}<span class="esc-ener-b" id="escEnergia" style="--v:${s.energia}%"></span></div>
-        <div class="esc-btns"><span class="esc-nube" id="escNube" title="Guardado">${ic('save')}</span>
-          <button type="button" class="esc-b" data-e="sencillo" aria-pressed="${!!s.sencillo}">${ic(s.sencillo ? 'gamepad-2' : 'layout-grid')} ${s.sencillo ? 'Modo juego' : 'Modo sencillo'}</button>
-          <button type="button" class="esc-b" data-e="mudo" aria-label="${this.mudo ? 'Activar sonido' : 'Quitar sonido'}">${ic(this.mudo ? 'volume-x' : 'volume-2')}</button>
-          <button type="button" class="esc-b" data-e="historia">${ic('info')} Historia</button></div></header>
+      <header class="esc-top"><div class="esc-tit"><h1>${ic('door-open')} Sobrevive a la vida real</h1></div>
+        <div class="esc-btns"><div class="esc-ener" title="Energía">${ic('battery-charging')}<span class="esc-ener-b" id="escEnergia" style="--v:${s.energia}%"></span></div><span class="esc-nube" id="escNube" title="Guardado">${ic('save')}</span>
+          <button type="button" class="esc-b ic" data-e="sencillo" aria-pressed="${!!s.sencillo}" title="${s.sencillo ? 'Modo juego' : 'Modo sencillo'}" aria-label="${s.sencillo ? 'Modo juego' : 'Modo sencillo'}">${ic(s.sencillo ? 'gamepad-2' : 'layout-grid')}</button>
+          <button type="button" class="esc-b ic" data-e="mudo" aria-label="${this.mudo ? 'Activar sonido' : 'Quitar sonido'}" title="Sonido">${ic(this.mudo ? 'volume-x' : 'volume-2')}</button>
+          <button type="button" class="esc-b ic" data-e="ayuda" aria-label="Ayuda" title="Ayuda">${ic('circle-question-mark')}</button></div></header>
       <ol class="esc-mapa" aria-label="Escenas">${mapa}</ol>
-      <div class="esc-main"><section class="esc-salaw" aria-label="${esc(E.titulo)}"><div class="esc-intro"><h2>${s.escena.slice(1)}. ${esc(E.titulo)}</h2><p>${esc(E.intro)}</p></div><div id="escSala"></div></section>
+      <div id="escObjetivo"></div>
+      <div class="esc-main"><section class="esc-salaw" aria-label="${esc(E.titulo)}"><div id="escSala"></div></section>
         <aside class="esc-lado" id="escLado" aria-live="polite"></aside></div>`;
     this.pintarSala(); this.pintarLado();
-    if (!s.vistaIntro) { s.vistaIntro = 1; this.modal(`<h2>${ic('door-open')} ${esc(this.C.actividad)}</h2><p class="esc-big">${esc(this.C.historia)}</p>${this.ayudaControles()}<div class="esc-acts"><button class="esc-b pri" data-e="cerrar">Empezar</button></div>`); }
+    let visto = false; try { visto = localStorage.getItem('escape:tuto') === '1'; } catch (e) { /* nada */ }
+    if (!visto) this.tutorial(0);
+  }
+  // Mini tutorial de 3 pasos (se puede saltar y volver a abrir con «?»)
+  tutorial(i = 0) {
+    const P = [
+      { i: 'footprints', t: 'Muévete', d: this.esMovil() ? 'Toca el suelo para andar.' : 'Flechas o W A S D. O toca el suelo.', demo: `<div class="esc-tdemo">${['arrow-left', 'arrow-up', 'arrow-down', 'arrow-right'].map((x) => `<kbd>${ic(x === 'arrow-down' ? 'chevron-down' : x === 'arrow-up' ? 'arrow-up' : x)}</kbd>`).join('')}</div>` },
+      { i: 'hand', t: 'Toca lo que brilla', d: 'La flecha roja te dice qué hacer ahora. Lo amarillo son pistas.', demo: `<div class="esc-tdemo"><span class="esc-hs objetivo demo"><span class="esc-hs-c">${ic('laptop')}</span><i class="esc-flecha">${ic('chevron-down')}</i></span><span class="esc-hs demo"><span class="esc-hs-c">${ic('sticky-note')}</span><i class="esc-bpista">${ic('lightbulb')}</i></span></div>` },
+      { i: 'bell', t: 'Llama al guardián', d: 'Al terminar, tu profesor abre la puerta.', demo: `<div class="esc-tdemo"><span class="esc-b pri">${ic('bell')} Llamar al guardián</span></div>` },
+    ];
+    const p = P[i];
+    this.modal(`<div class="esc-tuto"><div class="esc-tpuntos">${P.map((_, k) => `<span class="${k === i ? 'on' : ''}"></span>`).join('')}</div><div class="esc-tico">${ic(p.i)}</div><h2>${i + 1}. ${esc(p.t)}</h2><p class="esc-big">${esc(p.d)}</p>${p.demo}
+      <div class="esc-acts"><button class="esc-b" data-e="tutofin">Saltar</button><button class="esc-b pri" data-e="${i < 2 ? 'tutosig' : 'tutofin'}">${i < 2 ? 'Siguiente ' + ic('arrow-right') : '¡A jugar!'}</button></div></div>`, (k) => {
+      if (k === 'tutosig') return this.tutorial(i + 1);
+      if (k === 'tutofin') { try { localStorage.setItem('escape:tuto', '1'); } catch (e) { /* nada */ } this.s.vistaIntro = 1; this.cerrarModal(); }
+    });
+  }
+  esMovil() { return matchMedia('(pointer: coarse)').matches || innerWidth < 600; }
+  // --------------------------------------------------------------------------- objetivo: la ÚNICA cosa que toca hacer ahora
+  objetivo() {
+    const E = this.E; const s = this.s; const m = s.mini[E.id] || {}; const ev = s.evid[E.id] || {};
+    const abierta = this.abiertas.has(E.id); const ll = s.llamada?.esc === E.id;
+    const txtOk = (id) => { const c = E.evidencia.campos.find((x) => x.id === id); return c ? M.campoTextoOk(c, ev[id]?.t) : true; };
+    let pasos = [], i = 0;
+    const final = abierta ? { t: E.id === 'E5' ? '¡Terminado! Mira tu final' : 'Puerta abierta: ¡sal!', obj: 'puerta', ic: 'door-open' }
+      : ll ? { t: 'Espera al guardián (tu profesor)', obj: 'guardian', ic: 'bell', esp: true } : { t: 'Llama al guardián', obj: 'guardian', ic: 'bell' };
+    if (E.id === 'E1') {
+      pasos = [{ t: 'Monta tu CV en el ordenador', obj: 'ordenador', ic: 'laptop', ok: M.evaluarCV(m.cv || {}).completo, pistas: ['corcho', 'movil'] },
+        { t: 'Escribe y envía tu correo en el buzón', obj: 'buzon', ic: 'mail', ok: txtOk('correo') && !!ev._entregado, pistas: ['cajon'] }];
+    } else if (E.id === 'E2') {
+      const sig = X.EMPRESAS.find((e) => !(m.env || {})[e.id]) || X.EMPRESAS[0];
+      pasos = [{ t: 'Envía tu CV a una empresa del mapa', obj: 'emp:' + sig.id, ic: 'building', ok: !!m.entrevista, todasEmp: true },
+        { t: 'Apunta 3 empresas reales en tu libreta', obj: 'mesa', ic: 'notebook-pen', ok: txtOk('empresas') && txtOk('eleccion') && !!ev._entregado, pistas: ['oficina_empleo', 'tablon', 'kiosco', 'farola'] }];
+    } else if (E.id === 'E3') {
+      const n = Object.keys(m.hallados || {}).length; const T = E.mini.caza.peligros.length;
+      pasos = [{ t: `Encuentra los peligros (${n}/${T})`, obj: null, ic: 'search', ok: n >= T, pistas: ['cartel', 'jefe'] },
+        { t: 'Escribe tu mejora en el parte', obj: 'mesa', ic: 'notebook-pen', ok: txtOk('mejora') && !!ev._entregado }];
+    } else if (E.id === 'E4') {
+      pasos = [{ t: 'Haz el cuadrante en el ordenador', obj: 'cuadrante', ic: 'calendar', ok: !!m.cuadranteOk, pistas: ['pizarra', 'telefono'] },
+        { t: 'Revisa la factura', obj: 'factura', ic: 'receipt', ok: !!m.facturaOk, pistas: ['archivador'] }];
+    } else {
+      const P = E.mini.empresa.pasos; const k = P.filter((p) => m.pasos?.[p.id]?.ok).length;
+      pasos = [{ t: `Convence al inversor (${k}/${P.length})`, obj: 'inversor', ic: 'briefcase', ok: k >= P.length, pistas: ['socio', 'pizarra', 'planta'] }];
+    }
+    pasos.push({ ...final, ok: false });
+    i = pasos.findIndex((p) => !p.ok); if (i < 0) i = pasos.length - 1;
+    return { pasos, i, actual: pasos[i] };
+  }
+  pintarObjetivo() {
+    const el = this.$('#escObjetivo'); if (!el) return; const O = this.objetivo(); const a = O.actual;
+    el.innerHTML = `<div class="esc-obj-banda ${a.esp ? 'esp' : ''}"><div class="esc-ob-n"><small>Paso</small><b>${O.i + 1}</b><small>de ${O.pasos.length}</small></div>
+      <div class="esc-ob-t"><div class="esc-ob-dots">${O.pasos.map((p, k) => `<span class="${p.ok ? 'ok' : k === O.i ? 'on' : ''}">${p.ok ? ic('check') : k + 1}</span>`).join('<i></i>')}</div><p>${ic(a.ic)} ${esc(a.t)}</p></div>
+      ${a.esp ? `<button type="button" class="esc-b" data-e="guardian">${ic('key')} PIN</button>` : a.obj ? `<button type="button" class="esc-b pri esc-ob-ir" data-e="objetivo">${a.obj === 'guardian' ? ic('bell') + ' Llamar' : 'Ir ' + ic('arrow-right')}</button>` : ''}</div>`;
   }
   ayudaControles() { return `<ul class="esc-ctrl"><li>${ic('gamepad-2')} Muévete con las flechas o W A S D. En el móvil, toca el suelo.</li><li>${ic('hand')} Toca un objeto para mirarlo (o acércate y pulsa E).</li><li>${ic('layout-grid')} ¿Te cuesta moverte? Usa el <b>modo sencillo</b>.</li><li>${ic('shield-check')} Al terminar cada escena, llama al guardián (tu profesor).</li></ul>`; }
   // --------------------------------------------------------------------------- la sala
@@ -128,17 +183,32 @@ export class EscapeRoom {
   }
   pintarSala() {
     const el = this.$('#escSala'); const L = X.SALAS[this.s.escena]; const C = this.cosas(); const vistos = new Set(this.s.inv.map((x) => x.k));
+    const O = this.objetivo(); const a = O.actual; const meta = a.obj === 'guardian' ? 'puerta' : a.obj;
+    const est = (c) => {
+      const L2 = []; if (c.id === meta || (a.todasEmp && c.emp && !(this.mi().env || {})[c.emp.id])) L2.push('objetivo');
+      if (c.pista && !vistos.has(this.s.escena + ':' + c.id)) L2.push('pista'); if (c.pista && vistos.has(this.s.escena + ':' + c.id)) L2.push('visto');
+      if (c.hecho || (c.emp && this.mi().env?.[c.emp.id]?.ok)) L2.push('hecho'); if (c.emp && this.mi().env?.[c.emp.id] && !this.mi().env[c.emp.id].ok) L2.push('no');
+      return L2;
+    };
+    this.pintarObjetivo();
     if (this.s.sencillo) {
       cancelAnimationFrame(this.raf);
-      el.innerHTML = `<div class="esc-grid">${C.filter((c) => !c.deco || c.mueble).map((c) => `<button type="button" class="esc-gb ${c.hecho ? 'hecho' : ''} ${vistos.has(this.s.escena + ':' + c.id) ? 'visto' : ''}" data-e="usar:${c.id}" ${c.mueble ? 'disabled' : ''}>${ic(c.i)}<span>${esc(c.n || (c.oculto ? 'Algo raro…' : c.id))}</span></button>`).join('')}</div>`;
+      const orden = C.filter((c) => !c.deco || c.mueble).sort((x, y) => est(y).includes('objetivo') - est(x).includes('objetivo'));
+      el.innerHTML = `<div class="esc-grid">${orden.map((c) => { const e = est(c); return `<button type="button" class="esc-gb ${e.join(' ')}" data-e="usar:${c.id}" ${c.mueble ? 'disabled' : ''}>${ic(c.id === 'puerta' && this.abiertas.has(this.s.escena) ? 'door-open' : c.i)}<span>${esc(c.n || (c.oculto ? '¿?' : c.id))}</span>${e.includes('objetivo') ? `<i class="esc-gb-ya">Ahora</i>` : e.includes('pista') ? `<i class="esc-bpista">${ic('lightbulb')}</i>` : ''}</button>`; }).join('')}</div>`;
       return;
     }
     const pos = this.s.pos[this.s.escena] || L.inicio; this.av = { x: pos[0], y: pos[1] };
-    el.innerHTML = `<div class="esc-sala ${L.mapa ? 'mapa' : ''}" id="escPlano" style="--suelo:${L.suelo};--pared:${L.pared}" data-e="suelo" tabindex="0" aria-label="Sala: toca el suelo para moverte">
-      ${L.mapa ? '<div class="esc-calle h"></div><div class="esc-calle v"></div><div class="esc-mar"></div>' : '<div class="esc-paredes"></div>'}
-      ${C.map((c) => `<button type="button" class="esc-obj ${c.oculto ? 'oculto' : ''} ${c.hecho ? 'hecho' : ''} ${c.emp ? 'emp' : ''} ${c.deco ? 'deco' : ''} ${c.mueble ? 'mueble' : ''} ${c.id === 'puerta' ? 'puerta' + (this.abiertas.has(this.s.escena) ? ' abierta' : '') : ''} ${vistos.has(this.s.escena + ':' + c.id) ? 'visto' : ''}" style="left:${c.x}%;top:${c.y}%" data-e="${c.deco ? 'nada' : 'ir:obj:' + c.id}" ${c.deco ? 'tabindex="-1" aria-hidden="true"' : `aria-label="${esc(c.n || 'Algo en el suelo')}"`}>${ic(c.id === 'puerta' && this.abiertas.has(this.s.escena) ? 'door-open' : c.i)}${c.n && !c.oculto ? `<span class="esc-et">${esc(c.n)}</span>` : ''}${c.hecho ? `<i class="esc-ok">${ic('check')}</i>` : ''}</button>`).join('')}
-      <div class="esc-av" id="escAv" style="left:${this.av.x}%;top:${this.av.y}%" aria-hidden="true">${ic('user-round')}</div>
-      <button type="button" class="esc-usar" id="escUsar" data-e="usarCerca" hidden>${ic('hand')} Usar</button></div>`;
+    const arte = ARTE[this.s.escena];
+    el.innerHTML = `<div class="esc-sala ${arte ? 'arte' : ''} ${L.mapa ? 'mapa' : ''}" id="escPlano" style="--suelo:${L.suelo};--pared:${L.pared}" data-e="suelo" tabindex="0" aria-label="Sala: toca el suelo para moverte">
+      ${arte || (L.mapa ? '<div class="esc-calle h"></div><div class="esc-calle v"></div><div class="esc-mar"></div>' : '<div class="esc-paredes"></div>')}
+      ${C.map((c) => { const e = est(c); const puerta = c.id === 'puerta'; const ab = puerta && this.abiertas.has(this.s.escena);
+        if (c.deco) return `<span class="esc-hs deco ${c.mueble ? 'mueble' : ''}" style="left:${c.x}%;top:${c.y}%" aria-hidden="true"><span class="esc-hs-c">${ic(c.i)}</span>${c.n ? `<span class="esc-et">${esc(c.n)}</span>` : ''}</span>`;
+        return `<button type="button" class="esc-hs esc-obj ${e.join(' ')} ${c.oculto ? 'oculto' : ''} ${c.emp ? 'emp' : ''} ${puerta ? 'puerta' + (ab ? ' abierta' : '') : ''}" style="left:${c.x}%;top:${c.y}%" data-e="ir:obj:${c.id}" aria-label="${esc(c.n || 'Algo raro')}${e.includes('objetivo') ? ' (ahora)' : ''}">
+          ${e.includes('objetivo') ? `<i class="esc-flecha">${ic('chevron-down')}</i>` : ''}<span class="esc-hs-c">${ic(ab ? 'door-open' : c.i)}</span>${c.n && !c.oculto ? `<span class="esc-et">${esc(c.n)}</span>` : ''}
+          ${e.includes('hecho') ? `<i class="esc-ok">${ic('check')}</i>` : e.includes('no') ? `<i class="esc-ok no">${ic('x')}</i>` : e.includes('pista') ? `<i class="esc-bpista" title="Pista">${ic('lightbulb')}</i>` : ''}</button>`; }).join('')}
+      <div class="esc-av" id="escAv" style="left:${this.av.x}%;top:${this.av.y}%" aria-hidden="true">${AVATAR}</div>
+      <button type="button" class="esc-usar" id="escUsar" data-e="usarCerca" hidden>${ic('hand')} Usar</button></div>
+      <p class="esc-leyenda"><span><i class="esc-l-obj"></i> Ahora</span><span><i class="esc-l-pista">${ic('lightbulb')}</i> Pista</span><span><i class="esc-l-ok">${ic('check')}</i> Hecho</span></p>`;
     this.bucle();
   }
   bucle() {
@@ -151,7 +221,7 @@ export class EscapeRoom {
       if (dx || dy) { this.dest = null; const n = Math.hypot(dx, dy); this.av.x += (dx / n) * v; this.av.y += (dy / n) * v * 1.4; }
       else if (this.dest) { const ex = this.dest.x - this.av.x, ey = (this.dest.y - this.av.y) / 1.4; const d = Math.hypot(ex, ey); if (d < 1.2) { const f = this.dest.f; this.dest = null; f && f(); } else { this.av.x += (ex / d) * Math.min(v, d); this.av.y += (ey / d) * Math.min(v, d) * 1.4; } }
       this.av.x = Math.max(3, Math.min(97, this.av.x)); this.av.y = Math.max(5, Math.min(95, this.av.y));
-      const a = this.$('#escAv'); if (a) { a.style.left = this.av.x + '%'; a.style.top = this.av.y + '%'; }
+      const a = this.$('#escAv'); if (a) { a.style.left = this.av.x + '%'; a.style.top = this.av.y + '%'; a.classList.toggle('anda', !!(dx || dy || this.dest)); if (dx) a.classList.toggle('izq', dx < 0); }
       if (dx || dy || this.dest) { this.s.pos[this.s.escena] = [Math.round(this.av.x), Math.round(this.av.y)]; this.moviendo = true; } else if (this.moviendo) { this.moviendo = false; this.guardar(); }
       this.cerca();
       this.raf = requestAnimationFrame(paso);
@@ -163,29 +233,32 @@ export class EscapeRoom {
     for (const b of this.host.querySelectorAll('.esc-obj:not(.deco)')) { const x = parseFloat(b.style.left), y = parseFloat(b.style.top); const d = Math.hypot(x - this.av.x, (y - this.av.y) / 1.4); if (d < dm) { dm = d; mejor = b; } }
     if (mejor === this.cercano) return; this.cercano?.classList.remove('cerca'); this.cercano = mejor;
     const u = this.$('#escUsar'); if (!u) return;
-    if (mejor) { mejor.classList.add('cerca'); u.hidden = false; u.style.left = mejor.style.left; u.style.top = `calc(${mejor.style.top} + 34px)`; } else u.hidden = true;
+    if (mejor && this.teclado) { mejor.classList.add('cerca'); u.hidden = false; u.style.left = mejor.style.left; u.style.top = `calc(${mejor.style.top} + 34px)`; } else u.hidden = true;
   }
   onKey(e, abajo) {
     if (this.vista !== 'juego' || !this.s || this.s.sencillo) return;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') || e.target?.isContentEditable) return;
     if (!this.$('#escModal').hidden) { if (abajo && e.key === 'Escape') this.cerrarModal(); return; }
     const k = { ArrowLeft: 'l', a: 'l', A: 'l', ArrowRight: 'r', d: 'r', D: 'r', ArrowUp: 'u', w: 'u', W: 'u', ArrowDown: 'd', s: 'd', S: 'd' }[e.key];
-    if (k) { e.preventDefault(); if (abajo) this.keys.add(k); else this.keys.delete(k); return; }
+    if (k) { e.preventDefault(); this.teclado = true; if (abajo) this.keys.add(k); else this.keys.delete(k); return; }
     if (abajo && (e.key === 'e' || e.key === 'E') && this.cercano) { e.preventDefault(); this.usar(this.cercano.dataset.e.slice(7)); }
   }
   // --------------------------------------------------------------------------- lateral: reto, inventario, guardián
   pintarLado() {
     const el = this.$('#escLado'); if (!el || !this.s) return; const E = this.E; const R = M.reto(E, this.s, X.RETO_JUEGO);
     const abierta = this.abiertas.has(E.id); const ll = this.s.llamada?.esc === E.id; const rep = this.repetirDe(E.id);
-    const estado = abierta ? `<p class="esc-est ok">${ic('door-open')} Puerta abierta. ${E.id === 'E5' ? '¡Has terminado!' : 'Ve a la puerta para pasar.'}</p>`
-      : ll ? `<p class="esc-est esp">${ic('bell')} ${esc(X.TEXTOS.esperando)}</p>` : rep ? `<p class="esc-est mal">${ic('rotate-ccw')} El guardián dice: repite. «${esc(rep.txt)}»</p>` : '';
+    const estado = abierta ? `<p class="esc-est ok">${ic('door-open')} Puerta abierta</p>`
+      : ll ? `<p class="esc-est esp">${ic('bell')} ${esc(X.TEXTOS.esperando)}</p>` : rep ? `<p class="esc-est mal">${ic('rotate-ccw')} Repite: «${esc(rep.txt)}»</p>` : '';
     const ev = E.evidencia.campos.some((c) => c.tipo === 'texto');
-    el.innerHTML = `<section class="esc-caja"><h3>${ic('list-checks')} Reto</h3><ul class="esc-reto">${R.pasos.map((p) => `<li class="${p.ok ? 'ok' : ''}">${ic(p.ok ? 'square-check-big' : 'square')}<span>${esc(p.t)}</span></li>`).join('')}</ul>
-        ${ev ? `<button type="button" class="esc-b" data-e="evid">${ic('notebook-pen')} Escribir mis evidencias</button>` : ''}</section>
-      <section class="esc-caja"><h3>${ic('backpack')} Inventario</h3>${this.s.inv.length ? `<ul class="esc-inv">${this.s.inv.map((x, i) => `<li><button type="button" data-e="inv:${i}" title="${esc(x.t)}">${ic(x.i)}<span>${esc(x.t.length > 38 ? x.t.slice(0, 36) + '…' : x.t)}</span></button></li>`).join('')}</ul>` : '<p class="esc-muted">Vacío. Mira los objetos de la sala.</p>'}</section>
+    const pistas = this.s.inv.map((x, i) => ({ ...x, i })).filter((x) => x.k.startsWith(E.id + ':')); const otros = this.s.inv.map((x, i) => ({ ...x, i })).filter((x) => !/^E\d:/.test(x.k));
+    el.innerHTML = `<section class="esc-caja"><h3>${ic('list-checks')} ${esc(E.titulo)}</h3><ul class="esc-reto">${R.pasos.map((p) => `<li class="${p.ok ? 'ok' : ''}">${ic(p.ok ? 'square-check-big' : 'square')}<span>${esc(p.t)}</span></li>`).join('')}</ul>
+        ${ev ? `<button type="button" class="esc-b" data-e="evid">${ic('notebook-pen')} Mis textos</button>` : ''}</section>
+      <section class="esc-caja"><h3>${ic('lightbulb')} Pistas <small>${pistas.length}/${E.objetos.length}</small></h3>${pistas.length ? `<ul class="esc-inv">${pistas.map((x) => `<li><button type="button" data-e="inv:${x.i}" title="${esc(x.t)}">${ic('lightbulb')}<span>${esc(x.t.length > 44 ? x.t.slice(0, 42) + '…' : x.t)}</span></button></li>`).join('')}</ul>` : `<p class="esc-muted">Toca lo que tiene ${ic('lightbulb')}</p>`}</section>
+      ${otros.length ? `<section class="esc-caja"><h3>${ic('backpack')} Mochila</h3><ul class="esc-inv mochila">${otros.map((x) => `<li><button type="button" data-e="inv:${x.i}" title="${esc(x.t)}">${ic(x.i)}<span>${esc(x.t)}</span></button></li>`).join('')}</ul></section>` : ''}
       <section class="esc-caja esc-guard"><h3>${ic('shield-check')} Guardián</h3>${estado}
-        ${abierta ? `<button type="button" class="esc-b pri" data-e="usar:puerta">${ic('door-open')} ${E.id === 'E5' ? 'Ver el final' : 'Pasar a la siguiente escena'}</button>`
-          : `<button type="button" class="esc-b ${R.listo ? 'pri' : ''}" data-e="guardian">${ic('bell')} ${ll ? 'Ya has llamado: abrir con PIN' : 'Llamar al guardián'}</button>${R.listo ? '' : '<p class="esc-muted">Termina el reto para llamar.</p>'}`}</section>`;
+        ${abierta ? `<button type="button" class="esc-b pri" data-e="usar:puerta">${ic('door-open')} ${E.id === 'E5' ? 'Ver el final' : 'Siguiente escena'}</button>`
+          : `<button type="button" class="esc-b ${R.listo ? 'pri' : ''}" data-e="guardian" ${R.listo || ll ? '' : 'aria-disabled="true"'}>${ic('bell')} ${ll ? 'Abrir con PIN' : 'Llamar al guardián'}</button>`}</section>`;
+    this.pintarObjetivo();
   }
   repetirDe(id) { const r = this.prof_doc?.repetir?.[id]; if (!r || this.s.llamada?.esc === id || this.abiertas.has(id)) return null; return r.ms === this.s.log.repVisto?.[id] ? r : null; }
   // El profesor ha pulsado «Repetir»: se cuelga la llamada y se ve su comentario (comparando con el último visto).
@@ -213,6 +286,8 @@ export class EscapeRoom {
     if (k === 'usarCerca') return this.cercano && this.usar(this.cercano.dataset.e.slice(7));
     if (k === 'sencillo') { this.s.sencillo = !this.s.sencillo; this.guardar(); return this.pintar(); }
     if (k === 'mudo') { this.mudo = !this.mudo; localStorage.setItem('escape:mudo', this.mudo ? '1' : '0'); return this.pintar(); }
+    if (k === 'ayuda') return this.tutorial(0);
+    if (k === 'objetivo') { const a = this.objetivo().actual; if (a.obj === 'guardian') return this.guardian(); if (!a.obj) return; if (this.s.sencillo) return this.usar(a.obj); const b2 = this.host.querySelector(`[data-e="ir:obj:${a.obj}"]`); if (b2) b2.click(); else this.usar(a.obj); return; }
     if (k === 'historia') return this.modal(`<h2>${ic('info')} Historia</h2><p class="esc-big">${esc(this.C.historia)}</p>${this.ayudaControles()}<div class="esc-acts"><button class="esc-b pri" data-e="cerrar">Seguir</button></div>`);
     if (k === 'inv') { const x = this.s.inv[+v]; if (!x) return; if (x.k === 'cv') return this.editorCV(); return this.modal(`<h2>${ic(x.i)} Inventario</h2><p class="esc-big">${esc(x.t)}</p><div class="esc-acts"><button class="esc-b pri" data-e="cerrar">Vale</button></div>`); }
     if (k === 'evid') return this.evidencias();
@@ -222,13 +297,13 @@ export class EscapeRoom {
   irEscena(id) { if (!M.escenasPermitidas(this.abiertas).includes(id)) return; this.s.escena = id; this.cerrarModal(); this.guardar(); this.marcarURL(); this.pintar(); }
   // --------------------------------------------------------------------------- modal
   modal(html, accion = null, opts = {}) {
-    const m = this.$('#escModal'); this.accion = accion;
+    const m = this.$('#escModal'); this.accion = accion; this.alEscribir = null;
     m.innerHTML = `<div class="esc-mfondo" ${opts.fijo ? '' : 'data-e="cerrar"'}></div><div class="esc-mcaja ${opts.ancho ? 'ancho' : ''}" role="dialog" aria-modal="true">${opts.fijo ? '' : `<button type="button" class="esc-mx" data-e="cerrar" aria-label="Cerrar">${ic('x')}</button>`}${html}</div>`;
     m.hidden = false; this.keys.clear();
     this.prepararCampos(m);
     setTimeout(() => (m.querySelector('textarea,input,button.pri') || m.querySelector('button'))?.focus({ preventScroll: true }), 30);
   }
-  cerrarModal() { const m = this.$('#escModal'); if (!m || m.hidden) return; m.hidden = true; m.innerHTML = ''; this.accion = null; this.campoActivo = null; this.pintarLado(); if (!this.s.sencillo) this.$('#escPlano')?.focus({ preventScroll: true }); this.alCerrar?.(); this.alCerrar = null; }
+  cerrarModal() { const m = this.$('#escModal'); if (!m || m.hidden) return; m.hidden = true; m.innerHTML = ''; this.accion = null; this.campoActivo = null; this.pintarLado(); if (this.vista === 'juego' && this.$('#escSala')) this.pintarSala(); if (!this.s.sencillo) this.$('#escPlano')?.focus({ preventScroll: true }); this.alCerrar?.(); this.alCerrar = null; }
   // --------------------------------------------------------------------------- escritura propia: no se puede pegar
   registro(id) { const ev = this.ev(); const k = id; ev[k] = ev[k] || { t: '' }; ev[k].r = ev[k].r || M.nuevoRegistro(); return (this.reg[k] = this.reg[k] || Object.assign(M.nuevoRegistro(), ev[k].r)); }
   prepararCampos(raiz) {
@@ -264,9 +339,11 @@ export class EscapeRoom {
     if (id === 'puerta') return this.puerta();
     if (o) {
       this.inv(E.id + ':' + id, 'lightbulb', o.texto); this.guardar(); pitido('ok', this.mudo);
-      const extra = E.id === 'E1' && id === 'ordenador' ? `<p class="esc-muted">${ic('info')} En este juego montas el CV aquí mismo. Si además lo haces en Canva, pega el enlace en el buzón (es opcional).</p><div class="esc-acts"><button class="esc-b pri" data-e="cv">${ic('laptop')} Montar mi CV</button></div>` : '';
+      if (E.id === 'E1' && id === 'ordenador') { this.pintarSala(); return this.editorCV(); }
+      const extra = E.id === 'E1' && id === 'ordenador' ? `<div class="esc-acts"><button class="esc-b pri grande" data-e="cv">${ic('laptop')} Montar mi CV</button></div>`
+        : E.id === 'E1' && id === 'cajon' ? `<div class="esc-acts"><button class="esc-b" data-e="cerrar">Vale</button><button class="esc-b pri" data-e="buzon">${ic('mail')} Ir al buzón</button></div>` : '';
       const tit = X.SALAS[E.id].cosas[id]?.[3] || id;
-      this.modal(`<h2>${ic(X.SALAS[E.id].cosas[id]?.[2] || 'lightbulb')} ${esc(tit)}</h2><p class="esc-big esc-pista">${esc(o.texto)}</p><p class="esc-muted">${ic('backpack')} Guardado en tu inventario.</p>${extra || '<div class="esc-acts"><button class="esc-b pri" data-e="cerrar">Vale</button></div>'}`, (k) => { if (k === 'cv') this.editorCV(); });
+      this.modal(`<div class="esc-pcard"><span class="esc-pico">${ic(X.SALAS[E.id].cosas[id]?.[2] || 'lightbulb')}</span><div><small>${ic('lightbulb')} Pista · ${esc(tit)}</small><p>${esc(o.texto)}</p></div></div>${extra || '<div class="esc-acts"><button class="esc-b pri" data-e="cerrar">Vale</button></div>'}`, (k) => { if (k === 'cv') this.editorCV(); if (k === 'buzon') this.evidencias(); });
       this.pintarSala(); return;
     }
     if (id === 'buzon' || id === 'mesa') return this.evidencias();
@@ -278,48 +355,69 @@ export class EscapeRoom {
     if (id === 'jefe_turno') { const m = this.mi(); return this.modal(`<h2>${ic('user-round')} Jefe de turno</h2><p class="esc-big">${esc(X.JEFE_E4)}</p><ul class="esc-reto"><li class="${m.cuadranteOk ? 'ok' : ''}">${ic(m.cuadranteOk ? 'square-check-big' : 'square')} Cuadrante</li><li class="${m.facturaOk ? 'ok' : ''}">${ic(m.facturaOk ? 'square-check-big' : 'square')} Factura</li></ul><div class="esc-acts"><button class="esc-b pri" data-e="cerrar">Vale</button></div>`); }
     if (id === 'inversor') return this.inversor();
   }
-  // --------------------------------------------------------------------------- E1 · el CV
-  editorCV() {
-    const m = this.s.mini.E1 = this.s.mini.E1 || {}; m.cv = m.cv || {};
+  // --------------------------------------------------------------------------- E1 · el CV, paso a paso (un bloque cada vez)
+  editorCV(paso) {
+    const m = this.s.mini.E1 = this.s.mini.E1 || {}; m.cv = m.cv || {}; const B = X.CV_BLOQUES; const N = B.length;
+    let k = paso ?? (M.evaluarCV(m.cv).completo ? N : Math.max(0, B.findIndex((b) => !(b.multiple ? (m.cv[b.id] || []).length : m.cv[b.id]))));
+    let volverResumen = M.evaluarCV(m.cv).completo;
+    const puntos = () => `<div class="esc-wpuntos">${B.map((b, i) => { const v = m.cv[b.id]; const hecho = b.multiple ? (v || []).length : v; return `<button type="button" class="${i === k ? 'on' : hecho ? 'ok' : ''}" data-e="cvir:${i}" aria-label="${esc(b.titulo)}">${hecho && i !== k ? ic('check') : i + 1}</button>`; }).join('<i></i>')}<button type="button" class="${k === N ? 'on' : ''}" data-e="cvir:${N}" aria-label="Mi CV">${ic('id-card')}</button></div>`;
     const pinta = () => {
-      const cv = m.cv; const r = M.evaluarCV(cv);
-      return `<h2>${ic('laptop')} Mi CV</h2><p class="esc-muted">Elige un bloque de cada tipo. Cuidado: algunas opciones son trampas que las empresas no perdonan.</p>
-      <div class="esc-cv">${X.CV_BLOQUES.map((b) => `<fieldset class="esc-cvb"><legend>${ic(b.icono)} ${esc(b.titulo)}${b.multiple ? ` <small>(hasta ${b.max})</small>` : ''}</legend>${b.opciones.map((o) => { const on = b.multiple ? (cv[b.id] || []).includes(o.id) : cv[b.id] === o.id; return `<button type="button" class="esc-op ${on ? 'on' : ''}" data-e="cvop:${b.id}:${o.id}" aria-pressed="${on}">${esc(o.texto)}</button>`; }).join('')}</fieldset>`).join('')}</div>
-      <p class="esc-est ${r.completo ? 'ok' : ''}">${r.completo ? `${ic('circle-check')} CV completo. Guárdalo y envíalo desde el buzón.` : `${ic('info')} Falta: ${esc(r.faltan.join(', '))}.`}</p>
-      <div class="esc-acts"><button class="esc-b pri" data-e="cerrar">${ic('save')} Guardar</button></div>`;
+      if (k === N) {
+        const r = M.evaluarCV(m.cv);
+        return `<h2>${ic('id-card')} Tu CV</h2>${puntos()}<div class="esc-cvhoja"><div class="esc-cvcab"><span class="esc-cvfoto">${ic(m.cv.foto === 'fiesta' ? 'glasses' : 'user-round')}</span><div><b>Tu nombre</b><small>${esc(B[1].opciones.find((o) => o.id === m.cv.correo_dir)?.texto || '—')}</small></div></div>
+          ${B.filter((b) => b.id !== 'correo_dir' && b.id !== 'foto').map((b) => { const v = m.cv[b.id]; const ids = b.multiple ? (v || []) : v ? [v] : []; return `<div class="esc-cvsec"><h4>${ic(b.icono)} ${esc(b.titulo)} <button type="button" class="esc-cvcam" data-e="cvir:${B.indexOf(b)}">${ic('pen-line')} cambiar</button></h4><p>${ids.length ? esc(ids.map((i) => b.opciones.find((o) => o.id === i)?.texto).join(' · ')) : '<i>falta</i>'}</p></div>`; }).join('')}</div>
+          ${r.completo ? `<p class="esc-est ok">${ic('circle-check')} CV listo. Las empresas lo leerán con lupa.</p>` : `<p class="esc-est mal">${ic('info')} Falta: ${esc(r.faltan.join(', '))}</p>`}
+          <div class="esc-acts"><button class="esc-b pri" data-e="cvfin">${ic('save')} Guardar mi CV</button></div>`;
+      }
+      const b = B[k]; const sel = b.multiple ? (m.cv[b.id] || []) : [m.cv[b.id]];
+      return `<h2>${ic('laptop')} Tu CV · ${k + 1} de ${N}</h2>${puntos()}<div class="esc-wpreg">${ic(b.icono)}<b>${esc(b.titulo)}</b>${b.multiple ? `<small>Elige hasta ${b.max}</small>` : '<small>Elige 1</small>'}</div>
+        <div class="esc-wops">${b.opciones.map((o) => `<button type="button" class="esc-wop ${sel.includes(o.id) ? 'on' : ''}" data-e="cvop:${b.id}:${o.id}" aria-pressed="${sel.includes(o.id)}"><span class="esc-wradio">${sel.includes(o.id) ? ic('check') : ''}</span>${esc(o.texto)}</button>`).join('')}</div>
+        <div class="esc-acts">${k > 0 ? `<button class="esc-b" data-e="cvir:${k - 1}">${ic('arrow-left')} Atrás</button>` : ''}${b.multiple ? `<button class="esc-b pri" data-e="cvir:${volverResumen ? N : k + 1}" ${sel.length ? '' : 'disabled'}>Siguiente ${ic('arrow-right')}</button>` : ''}</div>`;
     };
-    this.modal(pinta(), (k, v) => {
-      if (k !== 'cvop') return; const [bid, oid] = v.split(':'); const b = X.CV_BLOQUES.find((x) => x.id === bid);
-      if (b.multiple) { const L = new Set(m.cv[bid] || []); if (L.has(oid)) L.delete(oid); else if (L.size < b.max) L.add(oid); else return this.toast(`Máximo ${b.max}.`); m.cv[bid] = [...L]; } else m.cv[bid] = oid;
-      if (M.evaluarCV(m.cv).completo) this.inv('cv', 'id-card', 'Mi CV (tócalo para cambiarlo)');
-      this.guardar(); const c = this.$('#escModal .esc-mcaja'); const sc = c.scrollTop; this.modal(pinta(), this.accion, {}); this.$('#escModal .esc-mcaja').scrollTop = sc;
+    const re = () => this.modal(pinta(), this.accion, { ancho: true });
+    this.modal(pinta(), (a, v) => {
+      if (a === 'cvir') { k = +v; return re(); }
+      if (a === 'cvfin') { if (M.evaluarCV(m.cv).completo) { this.inv('cv', 'id-card', 'Mi CV (tócalo para cambiarlo)'); pitido('ok', this.mudo); } return this.cerrarModal(); }
+      if (a !== 'cvop') return; const [bid, oid] = v.split(':'); const b = B.find((x) => x.id === bid);
+      if (b.multiple) { const L = new Set(m.cv[bid] || []); if (L.has(oid)) L.delete(oid); else if (L.size < b.max) L.add(oid); else return this.toast(`Máximo ${b.max}.`); m.cv[bid] = [...L]; }
+      else { m.cv[bid] = oid; k = volverResumen ? N : k + 1; if (k >= N) volverResumen = true; }
+      if (M.evaluarCV(m.cv).completo) { this.inv('cv', 'id-card', 'Mi CV (tócalo para cambiarlo)'); }
+      this.guardar(); re();
     }, { ancho: true });
   }
   vistaCV() {
-    const cv = this.s.mini.E1?.cv || {}; const L = X.CV_BLOQUES.map((b) => { const ids = b.multiple ? (cv[b.id] || []) : cv[b.id] ? [cv[b.id]] : []; return `<li><b>${esc(b.titulo)}:</b> ${ids.length ? esc(ids.map((i) => b.opciones.find((o) => o.id === i)?.texto).join('; ')) : '<i>falta</i>'}</li>`; });
-    return `<ul class="esc-cvv">${L.join('')}</ul>`;
+    const cv = this.s.mini.E1?.cv || {}; const r = M.evaluarCV(cv);
+    return `<div class="esc-cvmini">${ic('id-card')} <b>Tu CV</b> ${r.completo ? `<span class="esc-chipok">${ic('check')} listo</span>` : `<span class="esc-chipno">falta ${r.faltan.length}</span>`}</div>`;
   }
   // --------------------------------------------------------------------------- evidencias de la escena (texto escrito aquí)
+  chipsCorreo(t) {
+    const c = M.evaluarCorreo(t); const n = M.largo(t);
+    const L = [['saludo', 'Saludo', !c.problemas.includes('saludo')], ['quien', 'Quién eres', null], ['puesto', 'Qué puesto', null], ['porque', 'Por qué', null], ['despedida', 'Despedida', !c.problemas.includes('despedida')], ['lineas', 'Máx. 6 líneas', c.lineas <= X.CORREO.maxLineas && n <= X.CORREO.maxCaracteres]];
+    return L.map(([k, t2, ok]) => `<span class="esc-chk ${ok === true ? 'ok' : ok === false ? 'no' : ''}">${ok === true ? ic('check') : ok === false ? ic('circle') : ic('pen-line')} ${t2}</span>`).join('');
+  }
   evidencias() {
-    const E = this.E; const ev = this.ev();
+    const E = this.E; const ev = this.ev(); let n = 0;
     const partes = E.evidencia.campos.map((c) => {
-      if (c.tipo === 'texto') return this.campo(c.id, c.etiqueta, c.min_caracteres || 0, { filas: c.min_caracteres >= 150 ? 7 : 4, pista: E.id === 'E1' && c.id === 'correo' ? 'Saludo, quién eres, qué puesto quieres, por qué y despedida. Máximo 6 líneas.' : '' });
-      if (c.tipo === 'archivo_o_enlace') return `<div class="esc-lab">${esc(c.etiqueta)}</div>${this.vistaCV()}<button type="button" class="esc-b" data-e="cv">${ic('laptop')} Cambiar mi CV</button>
-        <label class="esc-lab" for="escEnl">Enlace a tu CV de Canva <small>(opcional)</small></label><input id="escEnl" type="url" inputmode="url" autocomplete="off" placeholder="https://…" value="${esc(ev.cv?.enlace || '')}" data-e="nada">`;
-      return `<div class="esc-lab">${esc(c.etiqueta)}</div><p class="esc-muted">${esc(this.resumenAuto(E.id, c.id))}</p>`;
+      if (c.tipo === 'texto') { n++; const correo = E.id === 'E1' && c.id === 'correo';
+        return `<div class="esc-paso"><span class="esc-pn">${n}</span><div class="esc-pc">${this.campo(c.id, correo ? 'Escribe tu correo' : c.etiqueta, c.min_caracteres || 0, { filas: correo ? 6 : 4 })}${correo ? `<div class="esc-chks" id="escChks">${this.chipsCorreo(ev.correo?.t)}</div>` : ''}</div></div>`; }
+      if (c.tipo === 'archivo_o_enlace') { n++; return `<div class="esc-paso"><span class="esc-pn">${n}</span><div class="esc-pc">${this.vistaCV()} <button type="button" class="esc-b" data-e="cv">${ic('laptop')} ${M.evaluarCV(this.s.mini.E1?.cv).completo ? 'Cambiar' : 'Montar mi CV'}</button>
+        <details class="esc-det"><summary>Tengo mi CV en Canva (opcional)</summary><input id="escEnl" type="url" inputmode="url" autocomplete="off" placeholder="https://…" value="${esc(ev.cv?.enlace || '')}" data-e="nada"></details></div></div>`; }
+      return '';
     }).join('');
-    const ent = ev._entregado ? `<p class="esc-est ok">${ic('circle-check')} Entregado. Si lo cambias, vuelve a entregarlo.</p>` : '';
-    this.modal(`<h2>${ic(E.id === 'E1' ? 'mail' : 'notebook-pen')} ${E.id === 'E1' ? 'Buzón: envía tu CV y tu correo' : 'Mis evidencias'}</h2>${partes}<p class="esc-msg" id="escMsg"></p>${ent}<div class="esc-acts"><button class="esc-b" data-e="cerrar">Guardar y cerrar</button><button class="esc-b pri" data-e="entregar">${ic('send')} Entregar</button></div>`, (k) => {
+    n++;
+    const ent = ev._entregado ? `<p class="esc-est ok">${ic('circle-check')} Enviado. Si lo cambias, vuelve a enviarlo.</p>` : '';
+    this.modal(`<h2>${ic(E.id === 'E1' ? 'mail' : 'notebook-pen')} ${E.id === 'E1' ? 'Buzón' : E.id === 'E2' ? 'Mi libreta' : 'Mis textos'}</h2>${partes}<div class="esc-paso"><span class="esc-pn">${n}</span><div class="esc-pc"><button class="esc-b pri grande" data-e="entregar">${ic('send')} ${E.id === 'E1' ? 'Enviar' : 'Entregar'}</button><p class="esc-msg" id="escMsg"></p>${ent}</div></div>`, (k) => {
       if (k === 'cv') { this.editorCV(); this.alCerrar = () => this.evidencias(); return; }
       if (k !== 'entregar') return;
       const enl = this.$('#escEnl'); if (enl) { ev.cv = { ...(ev.cv || {}), enlace: enl.value.trim().slice(0, 300) }; }
       const falta = E.evidencia.campos.filter((c) => c.tipo === 'texto' && !M.campoTextoOk(c, ev[c.id]?.t));
       const msg = this.$('#escMsg');
-      if (E.id === 'E1' && !M.evaluarCV(this.s.mini.E1?.cv).completo) { msg.innerHTML = `${ic('circle-x')} Antes monta tu CV en el ordenador.`; pitido('mal', this.mudo); return; }
-      if (falta.length) { msg.innerHTML = `${ic('circle-x')} Te falta escribir más en: ${esc(falta.map((c) => `${c.etiqueta} (mínimo ${c.min_caracteres} letras)`).join('; '))}.`; pitido('mal', this.mudo); this.energia(-4); return; }
-      ev._entregado = Date.now(); if (E.id === 'E1') { const c = M.evaluarCorreo(ev.correo?.t); if (c.problemas.length) this.toast(`${ic('info')} Entregado. Ojo: ${esc(X.CORREO.rechazos[c.problemas[0]])}`, 6000); }
-      this.energia(+5); this.guardar(); pitido('ok', this.mudo); this.cerrarModal(); if (E.id !== 'E1') this.toast(`${ic('circle-check')} Entregado.`);
+      if (E.id === 'E1' && !M.evaluarCV(this.s.mini.E1?.cv).completo) { msg.innerHTML = `${ic('circle-x')} Primero monta tu CV (paso 1).`; pitido('mal', this.mudo); return; }
+      if (falta.length) { msg.innerHTML = `${ic('circle-x')} Escribe más: ${esc(falta.map((c) => `mínimo ${c.min_caracteres} letras`).join(' y '))}.`; pitido('mal', this.mudo); this.energia(-4); return; }
+      ev._entregado = Date.now(); if (E.id === 'E1') { const c = M.evaluarCorreo(ev.correo?.t); if (c.problemas.length) this.toast(`${ic('info')} Enviado. Ojo: ${esc(X.CORREO.rechazos[c.problemas[0]])}`, 6000); }
+      this.energia(+5); this.guardar(); pitido('ok', this.mudo); this.cerrarModal(); this.toast(`${ic('circle-check')} ${E.id === 'E1' ? 'Enviado' : 'Entregado'}. Mira el paso siguiente arriba.`);
     }, { ancho: true });
+    this.alEscribir = (id, v) => { if (id === 'correo') { const c = this.$('#escChks'); if (c) c.innerHTML = this.chipsCorreo(v); } };
     const enl = this.$('#escEnl'); if (enl) enl.addEventListener('change', () => { ev.cv = { ...(ev.cv || {}), enlace: enl.value.trim().slice(0, 300) }; this.guardar(); });
   }
   resumenAuto(e, id) {
@@ -333,11 +431,14 @@ export class EscapeRoom {
   // --------------------------------------------------------------------------- E2 · empresas ficticias del mapa
   empresa(eid) {
     const e = X.EMPRESAS.find((x) => x.id === eid); const m = this.mi(); m.env = m.env || {};
-    const prev = m.env[eid];
-    this.modal(`<h2>${ic('building')} ${esc(e.nombre)} <small>· ${esc(e.lugar)}</small></h2><p class="esc-muted">${ic('info')} Empresa inventada para el juego.</p>
-      <dl class="esc-dl"><dt>Qué hace</dt><dd>${esc(e.hace)}</dd><dt>Busca</dt><dd>${esc(e.busca)}</dd></dl>
-      ${prev ? `<p class="esc-est ${prev.ok ? 'ok' : 'mal'}">${ic(prev.ok ? 'circle-check' : 'circle-x')} ${esc(prev.motivo)}</p>` : ''}
-      <div class="esc-acts"><button class="esc-b" data-e="cv">${ic('id-card')} Revisar mi CV</button><button class="esc-b pri" data-e="enviar">${ic('send')} Enviar mi CV y mi correo</button></div>`, (k) => {
+    const prev = m.env[eid]; const paso = prev ? 3 : 1;
+    const pasos = `<div class="esc-wpuntos chico">${['Oferta', 'Envía', 'Respuesta'].map((t, i) => `<button type="button" tabindex="-1" class="${i + 1 === paso ? 'on' : i + 1 < paso ? 'ok' : ''}">${i + 1 < paso ? ic('check') : i + 1}</button><small>${t}</small>`).join('<i></i>')}</div>`;
+    const res = prev ? `<div class="esc-resp ${prev.ok ? 'ok' : 'no'}"><span>${ic(prev.ok ? 'circle-check' : 'circle-x')}</span><div><b>${prev.ok ? '¡Te llaman!' : 'No te cogen'}</b><p>${esc(prev.motivo)}</p></div></div>` : '';
+    this.modal(`<h2>${ic('building')} ${esc(e.nombre)}</h2>${pasos}
+      <div class="esc-oferta"><div><small>${ic('map-pin')} ${esc(e.lugar)} · empresa inventada</small><p>${esc(e.hace)}</p></div><div class="esc-busca"><small>Busca</small><b>${esc(e.busca)}</b></div></div>
+      ${res}
+      <div class="esc-acts">${prev && !prev.ok ? `<button class="esc-b" data-e="cv">${ic('pen-line')} Arreglar mi CV</button><button class="esc-b" data-e="cerrar">Otra empresa</button><button class="esc-b pri" data-e="enviar">${ic('send')} Enviar otra vez</button>`
+        : prev?.ok ? `<button class="esc-b pri" data-e="cerrar">${ic('check')} Seguir</button>` : `<button class="esc-b" data-e="cv">${ic('id-card')} Ver mi CV</button><button class="esc-b pri grande" data-e="enviar">${ic('send')} Enviar CV y correo</button>`}</div>`, (k) => {
       if (k === 'cv') { this.editorCV(); this.alCerrar = () => this.empresa(eid); return; }
       if (k !== 'enviar') return;
       const r = M.postular(this.s.mini.E1?.cv, this.s.evid.E1?.correo?.t, eid); m.env[eid] = r;
