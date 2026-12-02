@@ -130,7 +130,7 @@ export const SALAS = {
     pizarra: [20, 12, 'presentation', 'Pizarra'], telefono: [80, 30, 'phone', 'Teléfono'], archivador: [12, 55, 'archive', 'Archivador'],
     cuadrante: [40, 38, 'calendar', 'Cuadrante'], factura: [64, 55, 'receipt', 'Factura'], jefe_turno: [88, 67, 'user-round', 'Jefe de turno'], puerta: [92, 13, 'door-closed', 'Salida'] } },
   E5: { suelo: '#efe9de', pared: '#d8d2c5', arte: true, inicio: [50, 84], cosas: {
-    socio: [13.75, 67, 'users', 'Socio'], pizarra: [10.6, 12, 'presentation', 'Pizarra'], planta: [81, 28, 'flower-2', 'Planta'],
+    socio: [13.75, 67, 'users', 'Socio'], pizarra: [10.6, 12, 'presentation', 'Pizarra'], planta: [79, 34, 'flower-2', 'Planta'],
     inversor: [86.25, 67, 'briefcase', 'Inversor'], puerta: [92.5, 13, 'door-closed', 'Inauguración'] } },
 };
 // Muebles que aparecen en el local de E5 cuando el inversor aprueba cada paso (iconos y posición)
