@@ -1124,6 +1124,67 @@ service cloud.firestore {
       }
     }
 
+    // ---------------------------------------------------------------
+    //  Escape room «Sobrevive a la vida real» (PIP-17). Individual.
+    //   escape/{grupo_nº}        estado del alumno (lo escribe él mismo)
+    //   escapeProf/{grupo_nº}    «Repetir» y comentario del profesor (solo el profesor escribe)
+    //   escapeAbre/{grupo_nº_En} puerta abierta: por el profesor (panel) o con su PIN en el
+    //                            dispositivo del alumno (la regla compara el hash; el alumno no lo lee)
+    //   escapeConf/pin           { sal, hash } del PIN del profesor (solo el profesor lo lee)
+    //  El alumno no puede abrir puertas escribiendo su propio estado: las puertas son escapeAbre.
+    // ---------------------------------------------------------------
+    function escEsc(e) { return e in ['E1', 'E2', 'E3', 'E4', 'E5']; }
+    match /escape/{al} {
+      allow read: if esProfesor() || (alumnoOk() && al == idAlumno(miSesion()));
+      allow create, update: if alumnoOk() && al == idAlumno(miSesion()) && escEstadoOk(request.resource.data);
+      allow delete: if borrarEnVentana();
+      function escEstadoOk(d) {
+        return d.keys().hasOnly(['al', 'grupo', 'numero', 'escena', 'pos', 'inv', 'mini', 'evid', 'energia', 'llamada', 'log', 'sencillo', 'act', 'v'])
+          && d.al == al && d.grupo == miSesion().grupo && d.numero == miSesion().numero
+          && (!('escena' in d) || escEsc(d.escena))
+          && (!('evid' in d) || (d.evid is map && d.evid.size() <= 5))
+          && (!('mini' in d) || (d.mini is map && d.mini.size() <= 10))
+          && (!('llamada' in d) || d.llamada == null || (d.llamada is map && escEsc(d.llamada.esc)));
+      }
+    }
+    match /escapeProf/{al} {
+      allow read: if esProfesor() || (alumnoOk() && al == idAlumno(miSesion()));
+      allow write: if esProfesor() && request.resource.data.keys().hasOnly(['repetir', 'nota', 'act'])
+        && (!('repetir' in request.resource.data) || request.resource.data.repetir is map);
+    }
+    match /escapeAbre/{id} {
+      // El alumno solo lee sus puertas cuando ya no llevan el PIN escrito (se borra justo después de abrir).
+      allow read: if esProfesor()
+        || (alumnoOk() && id.matches(idAlumno(miSesion()) + '_E[1-5]')
+            && (resource == null || !('pin' in resource.data)));
+      allow create: if (esProfesor() && escAbreBase(request.resource.data, id) && request.resource.data.por == 'profesor'
+            && !('pin' in request.resource.data))
+        || (alumnoOk() && escAbreBase(request.resource.data, id) && request.resource.data.al == idAlumno(miSesion())
+            && request.resource.data.por == 'pin' && pinEscapeOk(request.resource.data.pin));
+      // Quitar el PIN escrito (alumno, justo después de abrir; o el profesor): solo se puede borrar ese campo.
+      allow update: if (esProfesor() || (alumnoOk() && resource.data.al == idAlumno(miSesion())))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pin'])
+        && !('pin' in request.resource.data);
+      allow delete: if esProfesor();
+      function escAbreBase(d, id) {
+        return d.keys().hasOnly(['al', 'esc', 'por', 'fecha', 'pin'])
+          && d.al is string && escEsc(d.esc) && id == d.al + '_' + d.esc && d.fecha == request.time;
+      }
+      function pinEscapeOk(pin) {
+        return pin is string && pin.matches('^[0-9]{4,8}$')
+          && exists(ruta('escapeConf', 'pin'))
+          && hashing.sha256(get(ruta('escapeConf', 'pin')).data.sal + pin).toHexString().lower()
+             == get(ruta('escapeConf', 'pin')).data.hash;
+      }
+    }
+    match /escapeConf/{id} {
+      allow read: if esProfesor();
+      allow write: if esProfesor() && id == 'pin'
+        && request.resource.data.keys().hasOnly(['sal', 'hash', 'fecha'])
+        && request.resource.data.sal is string && request.resource.data.sal.size() >= 8 && request.resource.data.sal.size() <= 64
+        && request.resource.data.hash is string && request.resource.data.hash.matches('^[0-9a-f]{64}$');
+    }
+
     // Cualquier otra ruta: prohibida.
     match /{document=**} {
       allow read, write: if false;
