@@ -7,7 +7,8 @@ import { hashCodigo, leerConfig } from './set-codigo.mjs';
 import { SHOTS, SITE_URL, codigoClase } from './rutas.mjs';
 
 const base = process.env.PORTAL_BASE || SITE_URL + 'index.html';
-const OUT = (process.env.OUT || SHOTS).replace(/\/?$/, '/');
+const OUT = (process.env.OUT || SHOTS).replace(/\/?$/, '/'); const V2 = OUT + 'v2/';
+mkdirSync(V2, { recursive: true });
 mkdirSync(OUT, { recursive: true });
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 let fallos = 0, n = 0; const ok = (t, c, i = '') => { n++; if (!c) fallos++; console.log((c ? 'OK  ' : 'FAIL') + ' ' + t + (i ? ' · ' + i : '')); };
@@ -17,7 +18,7 @@ async function pagina(viewport) {
   await ctx.route('**/js/firebase-config.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: "window.PORTAL_FIREBASE={apiKey:'',projectId:''};" }));
   const c = leerConfig(); await ctx.addInitScript(([k, v]) => localStorage.setItem(k, v), ['portal.acceso', JSON.stringify({ version: c.version, hash: hashCodigo(codigoClase(), c.salt) })]);
   const pg = await ctx.newPage(); const errs = [];
-  pg.on('dialog', (d) => d.accept()); pg.on('pageerror', (e) => errs.push(e.message)); pg.on('console', (m) => { if (m.type() === 'error' && !/firebase|Firestore|net::|favicon|404/i.test(m.text())) errs.push(m.text()); });
+  pg.on('dialog', (d) => d.accept()); pg.on('pageerror', (e) => { errs.push(e.message); console.log('PAGEERR ' + e.message); }); pg.on('console', (m) => { if (m.type() === 'error' && !/firebase|Firestore|net::|favicon|404/i.test(m.text())) errs.push(m.text()); });
   return { ctx, pg, errs };
 }
 // Firestore de mentira (mismas funciones que src/portal/escape-fb.js), guardado en localStorage «fake:escape»
@@ -43,7 +44,7 @@ const instalar = (pg, rol) => pg.evaluate((rol) => {
   window.PORTAL.circ = { ...(window.PORTAL.circ || {}), grupos: () => [{ id: 'gDemo', nombre: 'Grupo de prueba', apartados: [] }] };
 }, rol);
 const ir = async (pg, h, ms = 1200) => { await pg.evaluate((h) => { location.hash = h; }, h); await pg.waitForTimeout(ms); };
-const cerrarIntro = async (pg) => { const bt = pg.locator('#escModal button.pri', { hasText: 'Empezar' }); if (await bt.count()) await bt.click(); await pg.waitForTimeout(200); };
+const cerrarIntro = async (pg, foto) => { const bt = pg.locator('#escModal [data-e="tutofin"]').first(); if (await bt.count()) { if (foto) await pg.screenshot({ path: foto }); await bt.click(); } await pg.waitForTimeout(250); };
 const fake = (pg) => pg.evaluate(async () => { const g = window.__act; if (g?.s && g.fb) { clearTimeout(g.tGuardar); await g.fb.guardar(g.s); } return JSON.parse(localStorage.getItem('fake:escape') || 'null'); });
 const usar = async (pg, id) => { await pg.locator(`[data-e="ir:obj:${id}"],[data-e="usar:${id}"]`).first().click(); await pg.waitForTimeout(1600); };
 
@@ -54,9 +55,10 @@ const usar = async (pg, id) => { await pg.locator(`[data-e="ir:obj:${id}"],[data
   await pg.evaluate(() => { localStorage.removeItem('fake:escape'); Object.keys(localStorage).filter((k) => k.startsWith('escape:')).forEach((k) => localStorage.removeItem(k)); });
   await instalar(pg, 'alumno');
   await ir(pg, '#asig/proy2/actividades/escape/E3', 1800);
-  ok('Saltar a E3 por la URL sin puertas abiertas lleva a E1', /\/escape\/E1$/.test(await pg.evaluate(() => location.hash)) && (await pg.locator('.esc-intro h2').innerText()).startsWith('1.'), await pg.evaluate(() => location.hash));
-  await cerrarIntro(pg);
-  await pg.screenshot({ path: OUT + 'escritorio_E1_habitacion.png' });
+  ok('Saltar a E3 por la URL sin puertas abiertas lleva a E1', /\/escape\/E1$/.test(await pg.evaluate(() => location.hash)) && /Mi habitación/.test(await pg.locator('.esc-mapa li.act').innerText()), await pg.evaluate(() => location.hash));
+  await cerrarIntro(pg, V2 + 'escritorio_tutorial.png');
+  await pg.waitForTimeout(1200); await pg.screenshot({ path: V2 + 'escritorio_E1_inicio.png' });
+  ok('Banda de objetivo: paso 1 de 3, el ordenador brilla', /Paso\s*1\s*de 3/i.test(await pg.locator('#escObjetivo').innerText()) && (await pg.locator('.esc-hs.objetivo[data-e="ir:obj:ordenador"]').count()) === 1);
   // la puerta sin el reto hecho
   await usar(pg, 'puerta');
   ok('La puerta cerrada dice qué falta antes de llamar al guardián', /te falta/i.test(await pg.locator('#escModal').innerText()));
@@ -69,11 +71,13 @@ const usar = async (pg, id) => { await pg.locator(`[data-e="ir:obj:${id}"],[data
   await usar(pg, 'movil');
   ok('El móvil muestra la pista del JSON tal cual', (await pg.locator('#escModal').innerText()).includes('Pista: no pongas tu dirección completa. Basta con la ciudad.'));
   await pg.locator('#escModal button[data-e="cerrar"]').first().click();
-  await usar(pg, 'ordenador'); await pg.locator('#escModal [data-e="cv"]').click(); await pg.waitForTimeout(300);
-  for (const op of ['datos:direccion', 'correo_dir:seria', 'foto:carnet', 'estudios:cfgb', 'habilidades:redes', 'habilidades:montaje', 'experiencia:practicas']) { await pg.locator(`#escModal [data-e="cvop:${op}"]`).click(); await pg.waitForTimeout(80); }
-  await pg.locator('#escModal .esc-mcaja').screenshot({ path: OUT + 'escritorio_E1_cv.png' });
-  ok('CV completo (aunque con una trampa)', /CV completo/.test(await pg.locator('#escModal').innerText()));
-  await pg.locator('#escModal button[data-e="cerrar"]').first().click();
+  await usar(pg, 'ordenador'); await pg.waitForTimeout(300);
+  await pg.screenshot({ path: V2 + 'escritorio_E1_cv_paso1.png' });
+  for (const op of ['datos:direccion', 'correo_dir:seria', 'foto:carnet', 'estudios:cfgb', 'habilidades:redes', 'habilidades:montaje', 'NEXT', 'experiencia:practicas']) { if (op === 'NEXT') await pg.locator('#escModal [data-e="cvir:5"]').last().click(); else await pg.locator(`#escModal [data-e="cvop:${op}"]`).click(); await pg.waitForTimeout(120); }
+  await pg.locator('#escModal .esc-mcaja').screenshot({ path: V2 + 'escritorio_E1_cv_resumen.png' });
+  ok('CV paso a paso completo (aunque con una trampa)', /CV listo/.test(await pg.locator('#escModal').innerText()));
+  await pg.locator('#escModal [data-e="cvfin"]').click(); await pg.waitForTimeout(300);
+  ok('Tras el CV, el objetivo pasa al buzón', /Paso\s*2\s*de 3/i.test(await pg.locator('#escObjetivo').innerText()) && (await pg.locator('.esc-hs.objetivo[data-e="ir:obj:buzon"]').count()) === 1);
   // buzón: no se puede pegar; escribir sí
   await usar(pg, 'buzon');
   const ta = pg.locator('#escC_correo');
@@ -83,11 +87,14 @@ const usar = async (pg, id) => { await pg.locator(`[data-e="ir:obj:${id}"],[data
   ok('Pegar está bloqueado y sale el aviso', (await ta.inputValue()) === '' && (await pg.locator('[data-aviso="correo"]').isVisible()) && /no se puede pegar/i.test(await pg.locator('[data-aviso="correo"]').innerText()));
   const correo = 'Hola, buenos dias:\nSoy Alex, acabo de terminar el Grado Basico.\nQuiero el puesto de ayudante de redes porque me gusta montar equipos.\nAdjunto mi CV.\nUn saludo.';
   await ta.pressSequentially(correo, { delay: 95 });
+  await pg.locator('#escModal .esc-mcaja').screenshot({ path: V2 + 'escritorio_E1_buzon.png' });
+  ok('Buzón: marcas de saludo y despedida en verde', (await pg.locator('#escChks .esc-chk.ok').count()) >= 3);
   await pg.locator('#escModal [data-e="entregar"]').click(); await pg.waitForTimeout(400);
   const st1 = await fake(pg);
   ok('Correo escrito y entregado; se guarda (evidencia y registro de escritura)', st1?.estado?.evid?.E1?.correo?.t === correo && !!st1.estado.evid.E1._entregado && st1.estado.evid.E1.correo.r.pegar === 1, JSON.stringify(st1?.estado?.evid?.E1?.correo?.r));
   // guardián: llamar, PIN malo, PIN bueno
-  await pg.locator('[data-e="guardian"]').click(); await pg.waitForTimeout(200);
+  ok('Paso 3: llamar al guardián', /Llama al guardián/.test(await pg.locator('#escObjetivo').innerText()));
+  await pg.locator('#escObjetivo [data-e="objetivo"]').click(); await pg.waitForTimeout(200);
   await pg.locator('#escModal [data-e="llamar"]').click(); await pg.waitForTimeout(300);
   ok('Llamar al guardián deja al alumno en la cola', (await fake(pg)).estado.llamada?.esc === 'E1');
   await pg.locator('#escModal').screenshot({ path: OUT + 'escritorio_E1_guardian_pin.png' });
@@ -100,8 +107,8 @@ const usar = async (pg, id) => { await pg.locator(`[data-e="ir:obj:${id}"],[data
   // empresa con CV con trampa → rechazo con motivo; arreglar el CV → entrevista
   await usar(pg, 'emp:redsur'); await pg.locator('#escModal [data-e="enviar"]').click(); await pg.waitForTimeout(300);
   ok('Una empresa rechaza el CV con la trampa y dice por qué', /dirección completa/.test(await pg.locator('#escModal').innerText()));
-  await pg.locator('#escModal .esc-mcaja').screenshot({ path: OUT + 'escritorio_E2_rechazo.png' });
-  await pg.locator('#escModal [data-e="cv"]').click(); await pg.locator('#escModal [data-e="cvop:datos:ciudad"]').click(); await pg.locator('#escModal button[data-e="cerrar"]').first().click(); await pg.waitForTimeout(300);
+  await pg.locator('#escModal .esc-mcaja').screenshot({ path: V2 + 'escritorio_E2_rechazo.png' });
+  await pg.locator('#escModal [data-e="cv"]').click(); await pg.locator('#escModal [data-e="cvir:0"]').first().click(); await pg.locator('#escModal [data-e="cvop:datos:ciudad"]').click(); await pg.locator('#escModal [data-e="cvfin"]').click(); await pg.waitForTimeout(300);
   await pg.locator('#escModal [data-e="enviar"]').click(); await pg.waitForTimeout(300);
   ok('Con el CV arreglado, entrevista', /entrevista/i.test(await pg.locator('#escModal').innerText()) && (await fake(pg)).estado.mini.E2.entrevista === 'redsur');
   await pg.locator('#escModal button[data-e="cerrar"]').first().click();
@@ -112,12 +119,12 @@ const usar = async (pg, id) => { await pg.locator(`[data-e="ir:obj:${id}"],[data
   const fe = (await fake(pg)).estado.evid.E2.empresas;
   ok('Texto que aparece de golpe: aviso al alumno y marca para el profesor', (await pg.locator('[data-aviso="empresas"]').isVisible()) && fe.r.saltos >= 1, JSON.stringify(fe.r));
   await pg.locator('#escModal button[data-e="cerrar"]').first().click();
-  await pg.screenshot({ path: OUT + 'escritorio_E2_ciudad.png' });
+  await pg.waitForTimeout(600); await pg.screenshot({ path: V2 + 'escritorio_E2_ciudad.png' });
   // recargar: se recupera todo
   await pg.goto(base + '#inicio'); await pg.waitForTimeout(1200); await instalar(pg, 'alumno');
   await ir(pg, '#asig/proy2/actividades/escape/E5', 1800);
-  const rec = await pg.evaluate(() => ({ h: location.hash, tit: document.querySelector('.esc-intro h2')?.innerText, inv: document.querySelectorAll('.esc-inv li').length }));
-  ok('Al volver se recupera la partida (E2, inventario) y E5 por URL no se abre', /\/E2$/.test(rec.h) && rec.tit.startsWith('2.') && rec.inv >= 3, JSON.stringify(rec));
+  const rec = await pg.evaluate(() => ({ h: location.hash, tit: document.querySelector('.esc-mapa li.act')?.innerText, inv: document.querySelectorAll('.esc-inv li').length }));
+  ok('Al volver se recupera la partida (E2, inventario) y E5 por URL no se abre', /\/E2$/.test(rec.h) && /La ciudad/.test(rec.tit) && rec.inv >= 3, JSON.stringify(rec));
   await pg.locator('[data-e="sencillo"]').click(); await pg.waitForTimeout(300);
   ok('Modo sencillo: botones grandes en vez de sala', (await pg.locator('.esc-gb').count()) >= 8);
   await pg.screenshot({ path: OUT + 'escritorio_E2_modo_sencillo.png' });
@@ -127,7 +134,7 @@ const usar = async (pg, id) => { await pg.locator(`[data-e="ir:obj:${id}"],[data
   await pg.locator('#escC_empresas').pressSequentially(' Mas datos.', { delay: 90 });
   await pg.locator('#escC_eleccion').pressSequentially('Elijo RedSur, departamento tecnico, porque me gusta instalar redes y quiero aprender mucho alli.', { delay: 60 });
   await pg.locator('#escModal [data-e="entregar"]').click(); await pg.waitForTimeout(300);
-  await pg.locator('[data-e="guardian"]').click(); await pg.locator('#escModal [data-e="llamar"]').click(); await pg.waitForTimeout(300);
+  await pg.locator('#escLado [data-e="guardian"]').click(); await pg.locator('#escModal [data-e="llamar"]').click(); await pg.waitForTimeout(300);
   await pg.evaluate(() => { const d = JSON.parse(localStorage.getItem('fake:escape')); d.prof = { repetir: { E2: { txt: 'Falta la web de las empresas', ms: Date.now() } } }; localStorage.setItem('fake:escape', JSON.stringify(d)); window.__profCb(d.prof); });
   await pg.waitForTimeout(400);
   ok('«Repetir» del guardián cuelga la llamada y muestra el comentario', (await fake(pg)).estado.llamada === null && /Falta la web/.test(await pg.locator('#escLado').innerText()));
@@ -139,13 +146,15 @@ const usar = async (pg, id) => { await pg.locator(`[data-e="ir:obj:${id}"],[data
   const { ctx, pg, errs } = await pagina({ width: 390, height: 844 });
   await pg.goto(base + '#inicio'); await pg.waitForTimeout(1200);
   await pg.evaluate(() => { localStorage.setItem('fake:escape', JSON.stringify({ estado: null, puertas: [], prof: {}, log: [] })); });
-  await instalar(pg, 'alumno'); await ir(pg, '#asig/proy2/actividades/escape', 1800); await cerrarIntro(pg);
-  await pg.locator('#escSala').screenshot({ path: OUT + 'movil_E1_sala.png' });
-  await pg.screenshot({ path: OUT + 'movil_E1_pantalla.png' });
+  await instalar(pg, 'alumno'); await ir(pg, '#asig/proy2/actividades/escape', 1800); await cerrarIntro(pg, V2 + 'movil_tutorial.png');
+  await pg.waitForTimeout(1000); await pg.screenshot({ path: V2 + 'movil_E1_inicio.png' });
   const box = await pg.locator('#escPlano').boundingBox(); const a0 = await pg.evaluate(() => document.querySelector('#escAv').style.top);
-  await pg.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.3); await pg.waitForTimeout(900);
+  await pg.mouse.click(box.x + box.width * 0.62, box.y + box.height * 0.6); await pg.waitForTimeout(900);
   ok('Móvil: tocar el suelo mueve el avatar', a0 !== (await pg.evaluate(() => document.querySelector('#escAv').style.top)));
-  await usar(pg, 'cajon'); await pg.screenshot({ path: OUT + 'movil_E1_pista.png' });
+  await usar(pg, 'cajon'); await pg.screenshot({ path: V2 + 'movil_E1_pista.png' });
+  await pg.evaluate(() => { localStorage.setItem('fake:escape', JSON.stringify({ estado: null, puertas: ['E1'], prof: {}, log: [] })); Object.keys(localStorage).filter((k) => k.startsWith('escape:a')).forEach((k) => localStorage.removeItem(k)); });
+  await pg.goto(base + '#inicio'); await pg.waitForTimeout(1000); await instalar(pg, 'alumno'); await ir(pg, '#asig/proy2/actividades/escape/E2', 1800); await cerrarIntro(pg);
+  await pg.waitForTimeout(800); await pg.screenshot({ path: V2 + 'movil_E2_ciudad.png' });
   ok('Sin errores en la consola (móvil)', errs.length === 0, errs.slice(0, 3).join(' | '));
   await ctx.close();
 }
@@ -185,7 +194,7 @@ const usar = async (pg, id) => { await pg.locator(`[data-e="ir:obj:${id}"],[data
   await pg.locator('#escModal .esc-mcaja').screenshot({ path: OUT + 'escritorio_E3_peligro.png' });
   await pg.locator('#escModal [data-e="pel:riesgo:0"]').click(); await pg.locator('#escModal [data-e="pelok"]').click(); await pg.waitForTimeout(300);
   ok('E3: con riesgo, señal y medida correctos se marca el peligro', await pg.evaluate(() => !!window.__act.s.mini.E3.hallados.p1));
-  await pg.locator('[data-e="guardian"]').click(); await pg.waitForTimeout(200);
+  await pg.locator('#escLado [data-e="guardian"]').click({ force: true }); await pg.waitForTimeout(200);
   ok('E3: no se puede salir sin los 6 peligros', /te falta/i.test(await pg.locator('#escModal').innerText()));
   await pg.locator('#escModal button[data-e="cerrar"]').first().click();
   await pg.evaluate(() => { const g = window.__act; g.abiertas.add('E3'); g.irEscena('E4'); });
@@ -211,7 +220,7 @@ const usar = async (pg, id) => { await pg.locator(`[data-e="ir:obj:${id}"],[data
   ok('E5: el inversor rechaza un paso flojo', /Inversor/.test(await pg.locator('#escModal').innerText()));
   await pg.locator('#escC_inv_nombre_logo').pressSequentially('pifix', { delay: 120 }); await pg.locator('#escModal [data-e="logo:rocket"]').click(); await pg.waitForTimeout(100);
   await pg.locator('#escModal [data-e="invok"]').click(); await pg.waitForTimeout(300);
-  ok('E5: con nombre y logo, el inversor lo aprueba y aparece el mueble', await pg.evaluate(() => !!window.__act.s.mini.E5.pasos.nombre_logo.ok) && (await pg.locator('.esc-obj.mueble').count()) === 1);
+  ok('E5: con nombre y logo, el inversor lo aprueba y aparece el mueble', await pg.evaluate(() => !!window.__act.s.mini.E5.pasos.nombre_logo.ok) && (await pg.locator('.esc-hs.mueble').count()) === 1);
   await pg.screenshot({ path: OUT + 'escritorio_E5_empresa.png' });
   ok('Sin errores en la consola (profesor)', errs.length === 0, errs.slice(0, 3).join(' | '));
   await ctx.close();
