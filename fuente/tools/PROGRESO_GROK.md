@@ -1621,3 +1621,8 @@ misma clase puede estar en EEE pero no en Proyecto).
 - Causa: con las bocas pequeñas en la vista general, un clic algo desviado no caía en el radio del borne y se tomaba como clic en la pieza → se abría (ampliaba) su detalle 3D; desde el interruptor el centro de la pieza «ganaba» al tornillo. Los bornes del portalámparas quedaban bajo el cuerpo.
 - Arreglo (lab.js, solo interacción/dibujo): clic cerca de una boca (distancia en el tablero, < 3 cm y más cerca que el centro; fichas < 1,4 cm) empieza el cable; al pasar por una pieza se resaltan sus bocas; con cable en curso se resalta la boca donde entrará y la barra dice «pulsa la boca resaltada para meter el cable»; botón visible «✕ Cancelar cable (Esc)» (tablet); bornes del portalámparas dibujados sobre el cuerpo.
 - e2e viv_conectar ampliado (interruptor→ficha con clic desviado, sin ampliar, botón Cancelar, bornes del portalámparas). Capturas en /workspace/capturas-cuadro/v5-20261201f/.
+
+## v5-20261201g · Pasada como alumno del SA1 (escritorio y tablet)
+- viv_alumno_e2e: tira los 17 cables de la solución pinchando bornes (cuadro, PIA, fichas, interruptores, bombillas, enchufe), pela y aprieta los 24 extremos, en escritorio (ratón) y tablet 1180×820 (táctil).
+- Fallo encontrado y arreglado: pelacables/destornillador/polímetro con un clic algo desviado en el tornillo del interruptor (borne 1) decían «Pulsa un borne»: ahora van al borne más cercano de la pieza.
+- Pendiente: en tablet, en la vista general las bocas de la aparamenta del cuadro (L/N) quedan a ~6 px: hay que tocar casi exacto o acercar (botón + o dos dedos); el aro resaltado indica la boca.
