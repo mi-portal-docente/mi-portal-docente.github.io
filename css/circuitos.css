@@ -252,3 +252,21 @@ body.scr-apartados #apartados { display: flex; }
 .cx-gbar .ic { width: 18px; height: 18px; color: var(--pri); } .cx-gbar label { font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
 .cx-gbar select { font: inherit; padding: 6px 8px; border-radius: 9px; border: 1px solid var(--line); background: #fff; }
 .cx-badge { white-space: nowrap; }
+
+/* Candados de laboratorios, actividades y proyectos (todas las asignaturas): mismo aspecto que los de Circuitos y Vivienda */
+.ap-card, .card { position: relative; }
+.lc-cand { position: absolute; top: 12px; right: 12px; margin: 0; z-index: 2; }
+.lc-cand.lc-txt { position: static; width: auto; padding: 0 12px; gap: 6px; display: inline-flex; align-items: center; height: 38px; font: inherit; font-weight: 700; font-size: 14px; }
+.lc-cand.ab { color: #506C88; }
+.lc-con h3, .lc-con > div > b { padding-right: 46px; }
+.lc-cerr { display: inline-flex; align-items: center; gap: 6px; color: #DE0714; font-weight: 700; font-size: 14px; }
+.lc-cerr .ic { width: 16px; height: 16px; }
+.ap-card.cerrada, .card.cerrada { cursor: not-allowed; background: rgba(255,255,255,.55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-style: dashed; border-top-style: solid; box-shadow: none; }
+.ap-card.cerrada .ap-foto, .ap-card.cerrada .ap-ic, .card.cerrada .num { filter: grayscale(1); opacity: .55; }
+.ap-card.cerrada:hover, .ap-card.cerrada:focus-visible { transform: none; box-shadow: none; }
+.btn.lc-cerrado { color: #DE0714; border-color: #f3b8b2; background: #fff5f4; cursor: not-allowed; }
+.btn.lc-cerrado .ic { width: 16px; height: 16px; vertical-align: -3px; }
+.lesson-strip .ls.cerrada { opacity: .6; } .lesson-strip .ls.cerrada .ic .ic, .lesson-strip .ls.cerrada svg { width: 16px; height: 16px; }
+.lc-toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; z-index: 9999; padding: 12px 18px; border-radius: 14px; background: rgba(30,40,55,.92); color: #fff; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,.25); transition: opacity .2s, transform .2s; max-width: 90vw; text-align: center; }
+.lc-toast.on { opacity: 1; transform: translate(-50%, 0); }
+.lc-bar { margin: 6px 0 14px; }

@@ -3,6 +3,7 @@ import { CircuitLab } from './circ/lab.js';
 import { ViviendaLab } from './viv/lab.js';
 import { PRACTICES } from './circ/practices.js';
 import { sinTokens } from './circ/guiadas.js';
+import { claveLab, claveAct, claveProy, abiertoParaMi, aviso as avisoCandado, AVISO_CERRADO, barraGrupoHTML, candadoHTML, cerradoParaGrupo, enlazar as enlazarCandados } from './ui/candados-labs.js';
 import { Viewer, WIRE_CSS } from './scene.js';
 import { LESSONS } from './lessons.js';
 import { MODULO, RA, SOFTWARE_STEPS, LIBS, TOOLS_BASE, SAFETY_BASE, BOARD_GUIDE, WIRE_TYPES, BOARD_URL } from './common.js';
@@ -11,7 +12,7 @@ import { BIBLIOTECA, asignatura } from './lms/biblioteca.js';
 import { bibliotecaHTML, enlazarBiblioteca, refrescarBiblioteca, tarjetaAsig } from './lms/vistas-biblio.js';
 import { asigHTML, pestañas, pestañaPorDefecto, pestañaValida, conSecciones, tabHTML, refrescarContadores } from './asig.js';
 import { Actividad3D } from './act/motor.js';
-import { actividad, enlaceActividad, enlaceExamen, SUFIJO_EXAMEN } from './act/registro.js';
+import { ACTIVIDADES, actividad, enlaceActividad, enlaceExamen, SUFIJO_EXAMEN } from './act/registro.js';
 import { instalarIconos, ic } from './ui/iconos.js';
 import { LABS, PaginaLab } from './labs/pagina.js';
 import './labs/p5-lab.js';
@@ -417,6 +418,8 @@ function abrirActividad(asig, id) {
   const examen = !!(dx && dx.examen); if (examen) id = exId;
   const def = actividad(asig, id);
   if (!def) { history.replaceState(null, '', `#asig/${asig}/actividades`); return route(); }
+  // Candado del profesor: la práctica de la actividad cerrada no se abre (el examen tiene su propio candado)
+  if (!examen && !abiertoParaMi(claveAct(asig, id))) { history.replaceState(null, '', `#asig/${asig}/${conSecciones(asig) ? 'laboratorio' : 'actividades'}`); setTimeout(() => avisoCandado(AVISO_CERRADO, 4500), 150); return route(); }
   showScreen('act'); mostrarBarraAsig(asig, conSecciones(asig) ? 'laboratorio' : 'actividades');
   if (act) act.destruir();
   const a = asignatura(asig); const P = portal(); const url = examen ? enlaceExamen(def) : enlaceActividad(def);
@@ -464,11 +467,22 @@ function motorItem(montar) {
 
 const TAB_NAMES = [['pasos', 'Paso a paso'], ['ficha', 'Ficha'], ['material', 'Material'], ['software', 'Preparar PC'], ['esquema', 'Esquema'], ['codigo', 'Código'], ['prueba', 'Prueba'], ['reto', 'Reto']];
 
+// Proyecto de ESP32 en la portada: el alumno ve el candado si el profesor lo ha cerrado; el profesor, el candado para abrir/cerrar
+function proyectoCardHTML(L) {
+  const k = claveProy(L.n); const cuerpo = `<span class="num">${L.n}</span><div><b>${esc(L.title)}</b><div class="muted small">${esc(L.level)} · ${esc(L.duration)}</div><div class="small">${esc(L.short)}</div></div>`;
+  if (!abiertoParaMi(k)) return `<div class="card cerrada" role="button" tabindex="0" data-lccerrado aria-disabled="true" aria-label="Proyecto ${L.n}: cerrado, lo abrirá tu profesor">${cuerpo}<span class="lc-cerr">${ic('lock')} Cerrado</span></div>`;
+  const cand = portal()?.esProfesor ? candadoHTML('eee', k, `Proyecto ${L.n}`) : '';
+  return `<a class="card${cand ? ' lc-con' : ''}" href="#p${L.n}">${cuerpo}${cand}${cand && cerradoParaGrupo('eee', k) ? `<span class="lc-cerr">${ic('lock')} Cerrado</span>` : ''}</a>`;
+}
+function stripHTML() {
+  return LESSONS.map(L => { const cerr = !abiertoParaMi(claveProy(L.n)); return `<a class="ls${cerr ? ' cerrada' : ''}" data-n="${L.n}" href="#p${L.n}"${cerr ? ' aria-disabled="true" title="Cerrado: lo abrirá tu profesor"' : ''}><span class="num">${L.n}</span><span class="ic">${cerr ? ic('lock') : L.icon}</span><span class="nm">${esc(L.title)}</span></a>`; }).join('');
+}
 // ---------- inicio (guía general) ----------
 function homeHTML() {
   return `<h3>Laboratorio ESP32 · Paso a paso en 3D</h3>
   <p class="lead">8 proyectos de dificultad creciente con la placa <b>ACEBOTT ESP32 Plus</b> y el kit de sensores y actuadores. Elige un proyecto abajo y sigue los pasos: el modelo 3D muestra en cada paso qué pieza coger y dónde va cada cable.</p>
-  <div class="cards">${LESSONS.map(L => `<a class="card" href="#p${L.n}"><span class="num">${L.n}</span><div><b>${esc(L.title)}</b><div class="muted small">${esc(L.level)} · ${esc(L.duration)}</div><div class="small">${esc(L.short)}</div></div></a>`).join('')}</div>
+  ${portal()?.esProfesor ? barraGrupoHTML('eee', 'Pulsa el candado de cada proyecto para abrirlo o cerrarlo a') : ''}
+  <div class="cards">${LESSONS.map(L => proyectoCardHTML(L)).join('')}</div>
   <div class="placa-cta"><b>⚡ Grabar la placa sin instalar nada.</b> El último paso de cada proyecto, «${GRABAR_T}», conecta la ESP32 por USB y graba el programa desde el navegador (Chrome o Edge), con monitor serie.</div>
   <h4>Conoce la placa ESP32 Plus</h4><table class="tbl">${BOARD_GUIDE.map(([t, d]) => `<tr><td><b>${t}</b></td><td class="small">${d}</td></tr>`).join('')}</table>
   <img class="pinout" src="img/esp32plus_pinout.jpg" alt="Pinout ESP32 Plus">
@@ -554,7 +568,7 @@ function buildUI() {
     </section>
     <aside class="side"><div id="tabs" class="tabs"></div><div id="panel" class="panel"></div></aside>
   </main>
-  <footer class="lesson-strip">${LESSONS.map(L => `<a class="ls" data-n="${L.n}" href="#p${L.n}"><span class="num">${L.n}</span><span class="ic">${L.icon}</span><span class="nm">${esc(L.title)}</span></a>`).join('')}</footer>`;
+  <footer class="lesson-strip">${stripHTML()}</footer>`;
 }
 function bind() {
   $('#prev').onclick = () => showStep(state.step - 1);
@@ -637,6 +651,7 @@ function route() {
   const lg = h.match(/^#([a-z0-9]{2,8})\/([a-z0-9-]{2,30})(?:\/([\w-]{1,40}))?$/);
   if (lg && LABS[`${lg[1]}/${lg[2]}`]) {
     if (!permitida(lg[1])) { history.replaceState(null, '', '#asignaturas'); return showScreen('subjects'); }
+    if (!abiertoParaMi(claveLab(lg[1], lg[2]))) { history.replaceState(null, '', `#asig/${lg[1]}/laboratorio`); setTimeout(() => avisoCandado(AVISO_CERRADO, 4500), 150); return route(); }
     return abrirLab(lg[1], lg[2], lg[3]);
   }
   // sin permiso para esta asignatura → listado de asignaturas
@@ -645,6 +660,7 @@ function route() {
   const vv = h.match(/^#eee\/vivienda(?:\/([\w-]+))?/);
   if (vv) {
     if (!apartadoPermitido('vivienda')) { history.replaceState(null, '', '#asig/eee/laboratorio'); return route(); }
+    if (!abiertoParaMi(claveLab('eee', 'vivienda'))) { history.replaceState(null, '', '#asig/eee/laboratorio'); setTimeout(() => avisoCandado(AVISO_CERRADO, 4500), 150); return route(); }
     if (!viv) viv = new ViviendaLab($('#viv'), { subject: SUBJ.nombre, profesor: SUBJ.profesor });
     showScreen('viv'); window.__viv = viv; mostrarBarraAsig(SUBJ.id);
     const v = vv[1] || 'home';
@@ -660,7 +676,11 @@ function route() {
   if (pl) { const L = pl[1] && LESSONS.find((x) => x.n === +pl[1]); history.replaceState(null, '', L ? `#p${L.n}-${nPasos(L)}` : '#eee/esp32'); return route(); }
   const c = h.match(/^#eee\/circuitos(?:\/([\w-]+))?/);
   if (c && !apartadoPermitido('circuitos')) { history.replaceState(null, '', '#asig/eee/laboratorio'); return route(); }
+  if (c && !abiertoParaMi(claveLab('eee', 'circuitos'))) { history.replaceState(null, '', '#asig/eee/laboratorio'); setTimeout(() => avisoCandado(AVISO_CERRADO, 4500), 150); return route(); }
   if (!c && !apartadoPermitido('esp32')) { history.replaceState(null, '', '#asig/eee/laboratorio'); return route(); }
+  if (!c && !abiertoParaMi(claveLab('eee', 'esp32'))) { history.replaceState(null, '', '#asig/eee/laboratorio'); setTimeout(() => avisoCandado(AVISO_CERRADO, 4500), 150); return route(); }
+  const pn = !c && h.match(/^#p(\d)/);
+  if (pn && !abiertoParaMi(claveProy(+pn[1]))) { history.replaceState(null, '', '#eee/esp32'); setTimeout(() => avisoCandado('Este proyecto todavía está cerrado: lo abrirá tu profesor.', 4500), 150); return route(); }
   if (c) {
     if (!lab) lab = new CircuitLab($('#circ'), { subject: SUBJ.nombre, profesor: SUBJ.profesor });
     showScreen('circ'); window.__circ = lab; mostrarBarraAsig(SUBJ.id);
@@ -706,6 +726,7 @@ else {
   window.PORTAL_CATALOGO = {
     practicas: PRACTICES.map(p => ({ id: p.id, n: p.n, titulo: p.title })),
     proyectos: LESSONS.map(L => ({ id: 'p' + L.n, n: L.n, titulo: L.title })),
+    actividades: ACTIVIDADES.map(a => ({ id: a.id, asig: a.asig, titulo: a.titulo })),
     subjects: SUBJECTS, apartados: APARTADOS, biblioteca: BIBLIOTECA,
   };
   // El curso escolar del profesor llega después de cargar: refrescar la lista de asignaturas si está a la vista.
@@ -767,6 +788,15 @@ else {
     try { await portal()?.aula?.alternarExamenActividad?.(b.dataset.exlock); } catch (er) { alert('No se ha podido cambiar el examen: ' + (er?.message || 'revisa la conexión.')); }
     finally { b.disabled = false; if (curScreen === 'asig' && asigActual) pintarAsig(asigActual); }
   });
+  // Candados de laboratorios, actividades y proyectos (profesor: abrir/cerrar por grupo; alumno: ve el candado en directo)
+  const repintarCandados = () => {
+    if (curScreen === 'asig' && asigActual) pintarAsig(asigActual);
+    else if (!curScreen && !state.lesson && $('#panel')) $('#panel').innerHTML = homeHTML();
+    const f = document.querySelector('.lesson-strip'); if (f) { f.innerHTML = stripHTML(); f.querySelectorAll('.ls').forEach(b => b.classList.toggle('on', state.lesson && +b.dataset.n === state.lesson.n)); }
+  };
+  enlazarCandados(repintarCandados);
+  window.addEventListener('portal-apartados', repintarCandados);
+  document.addEventListener('keydown', (e) => { const c = e.target.closest?.('[data-lccerrado]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); avisoCandado(AVISO_CERRADO, 4000); } });
   // Estética: iconos de línea en lugar de emoji, y cristal más ligero en ordenadores modestos (Chromebook).
   instalarIconos(document.body);
   try { if (calidad().baja) document.documentElement.classList.add('glass-lite'); } catch (e) { /* sin navegador */ }
