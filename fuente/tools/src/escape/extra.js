@@ -1,5 +1,6 @@
 // ===================================================================================================
 //  CONTENIDO EDITABLE DEL ESCAPE ROOM (lo que NO viene en el JSON de Pablo: contenido.json)
+//  Título visible (también en contenido.json «actividad»): «Sobrevive al sistema» (antes «Sobrevive a la vida real»).
 //  Revísalo y cámbialo con libertad: son textos cortos para CFGB. Las empresas del mapa son FICTICIAS
 //  (inventadas para el juego); las empresas reales las busca el alumno y las escribe en su evidencia.
 //  No pongas aquí nombres de alumnos, códigos de grupo, PIN ni datos personales.
@@ -112,7 +113,7 @@ export const TEXTOS = {
   casa: 'En casa puedes jugar y escribir, pero la puerta solo la abre tu profesor en clase.',
   pegar: 'Aquí no se puede pegar. Escríbelo tú con tus palabras.',
   sospecha: 'Escribe con tus palabras. Tu profesor verá un aviso si el texto parece no escrito aquí.',
-  fin: '¡Has sobrevivido a la vida real! Enhorabuena.',
+  fin: '¡Has sobrevivido al sistema! Enhorabuena.',
 };
 
 // ---- Dónde está cada cosa en cada sala (en %, x de izquierda a derecha, y de arriba abajo) e icono.

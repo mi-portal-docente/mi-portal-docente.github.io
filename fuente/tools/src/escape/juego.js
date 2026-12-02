@@ -114,7 +114,7 @@ export class EscapeRoom {
       : !this.fb ? `<p class="esc-banda">${ic('info')} Sin sesión: se guarda solo en este navegador y las puertas no se abren.</p>`
       : this.sinReglas ? `<p class="esc-banda mal">${ic('triangle-exclamation-point')} El escape room aún no está activado: avisa a tu profesor.</p>` : '';
     R.innerHTML = `${tabs}${aviso}
-      <header class="esc-top"><div class="esc-tit"><h1>${ic('door-open')} Sobrevive a la vida real</h1></div>
+      <header class="esc-top"><div class="esc-tit"><h1>${ic('door-open')} Sobrevive al sistema</h1></div>
         <div class="esc-btns"><div class="esc-ener" title="Energía">${ic('battery-charging')}<span class="esc-ener-b" id="escEnergia" style="--v:${s.energia}%"></span></div><span class="esc-nube" id="escNube" title="Guardado">${ic('save')}</span>
           <button type="button" class="esc-b ic" data-e="sencillo" aria-pressed="${!!s.sencillo}" title="${s.sencillo ? 'Modo juego' : 'Modo sencillo'}" aria-label="${s.sencillo ? 'Modo juego' : 'Modo sencillo'}">${ic(s.sencillo ? 'gamepad-2' : 'layout-grid')}</button>
           <button type="button" class="esc-b ic" data-e="mudo" aria-label="${this.mudo ? 'Activar sonido' : 'Quitar sonido'}" title="Sonido">${ic(this.mudo ? 'volume-x' : 'volume-2')}</button>
@@ -632,7 +632,7 @@ export class EscapeRoom {
   }
   fin() {
     const a = this.opts.asignacion?.();
-    this.modal(`<h2>${ic('trophy')} ¡Has sobrevivido a la vida real!</h2><p class="esc-big">${esc(X.TEXTOS.fin)}</p>${this.fichaEmpresa()}
+    this.modal(`<h2>${ic('trophy')} ¡Has sobrevivido al sistema!</h2><p class="esc-big">${esc(X.TEXTOS.fin)}</p>${this.fichaEmpresa()}
       ${a ? `<p class="esc-muted">Tu profesor lo ha puesto como tarea: entrégalo para que te lo corrija.</p>` : ''}<p class="esc-msg" id="escMsg"></p>
       <div class="esc-acts"><button class="esc-b" data-e="imprimir">${ic('printer')} Imprimir o guardar en PDF</button>${a ? `<button class="esc-b pri" data-e="entregarT">${ic('send')} Entregar al cuaderno</button>` : `<button class="esc-b pri" data-e="cerrar">Cerrar</button>`}</div>`, async (k) => {
       if (k === 'imprimir') return imprimirTexto(this.resumen());
