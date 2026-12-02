@@ -18,7 +18,9 @@ await pg.goto(base + '#inicio'); await pg.waitForTimeout(1500);
 await pg.evaluate(() => { window.__exAbierto = false; window.__exEnt = []; window.__exHecho = null; const P = window.PORTAL; P.esProfesor = false;
   P.aula = Object.assign(P.aula || {}, { activa: () => false, actividadEstado: () => null,
     asignacionActividad: (url) => (/cables-examen$/.test(url) && window.__exAbierto ? { itemId: 'itEx', titulo: 'Examen: Cables', entregado: !!window.__exHecho, texto: window.__exHecho || '', nota: null } : null),
-    entregarActividad: async (id, txt) => { window.__exEnt.push({ id, txt }); window.__exHecho = txt; } }); });
+    entregarActividad: async (id, txt) => { window.__exEnt.push({ id, txt }); window.__exHecho = txt; },
+    iniciarIntentoActividad: async () => ({ k: 1 }), /* desde v5-20261201h (oportunidades): el intento se anota al empezar */
+    entregarIntentoActividad: async (id, k, res, txt) => { window.__exEnt.push({ id, txt }); window.__exHecho = txt; } }); });
 // 1) la tarea sigue igual: con ayudas y corrección en cada reto
 await go('#asig/eee/actividades/cables');
 ok(!/Examen/.test(await lado()) && await pg.locator('[data-ac="empezar"]').count() === 1, 'tarea: la actividad de siempre (sin «Examen»)');

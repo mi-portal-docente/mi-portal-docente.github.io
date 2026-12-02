@@ -33,13 +33,14 @@ const scr = async (r, ex = 13, ey = 9) => { const q = await pg.evaluate(([p, t])
 const clic = async (s) => { await pg.mouse.move(s.x, s.y, { steps: 3 }); await wait(300); await pg.mouse.down(); await pg.mouse.up(); await wait(800); };
 const vacio = async () => { await pg.mouse.move(5, 5); await wait(200); };
 // 1) cuadro (PIA) → tornillo del interruptor
-await clic(await scr(info.mod));
+const cam0 = await pg.evaluate(() => { const v = window.__viv; return [v.camera.position.toArray(), v.controls.target.toArray()]; });
+const volver = async () => { await pg.evaluate(([p, t]) => { const v = window.__viv; v.camera.position.fromArray(p); v.controls.target.fromArray(t); v.controls.update(); }, cam0); await wait(1200); };
+await clic(await scr(info.mod, 3, 2));
+if (!(await pg.evaluate(() => window.__viv.cableIni))) { await wait(400); await clic(await scr(info.mod, 3, 2)); } /* si las bocas del cuadro estaban juntas (tablet), el primer toque acerca y el segundo empieza el cable */
 ok(await pg.evaluate(() => !!window.__viv.cableIni), 'pinchar el borne del magnetotérmico empieza un cable');
 const nDest = await pg.evaluate(() => { let n = 0; window.__viv.scene.traverse((o) => { if (o.name === 'aroDestino') n++; }); return n; });
 ok(nDest > 5, 'con el cable en curso se resaltan los bornes/agujeros de destino (' + nDest + ')');
 const zoom = async (id, z) => { await pg.evaluate(([id, z]) => { const v = window.__viv; const p = v.m.parts.find((x) => x.id === id); v.camera.position.set(p.x, p.y - z * 0.35, z); v.controls.target.set(p.x, p.y + 0.5, 2); v.controls.update(); }, [id, z]); await wait(1500); };
-const cam0 = await pg.evaluate(() => { const v = window.__viv; return [v.camera.position.toArray(), v.controls.target.toArray()]; });
-const volver = async () => { await pg.evaluate(([p, t]) => { const v = window.__viv; v.camera.position.fromArray(p); v.controls.target.fromArray(t); v.controls.update(); }, cam0); await wait(1200); };
 await zoom(info.int.p, 22);
 { const s = await scr(info.int); await pg.mouse.move(s.x, s.y, { steps: 3 }); await wait(500); await pg.screenshot({ path: OUT + 'borne_seleccionado_destinos.png' }); await pg.mouse.down(); await pg.mouse.up(); await wait(800); }
 await volver();
