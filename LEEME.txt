@@ -164,3 +164,38 @@ PROGRESO DE LABORATORIOS Y CONCURSO (26/11/2026)
 - Reglas nuevas en tools/firebase/firestore.rules (concursos y clasificacion), con pruebas en
   tools/firebase/test/concurso.test.mjs. HAY QUE PEGARLAS en la consola de Firebase (prepara-reglas.mjs las genera con el correo).
 - Sin librerías nuevas (iconos Lucide ya incluidos: trophy, cpu, house, lock-open…).
+
+ESCAPE ROOM «SOBREVIVE A LA VIDA REAL» (PIAC · Proyecto 2º CFGB · 02/12/2026, rama grok-escape)
+- Dónde: Proyecto 2º CFGB › Laboratorio › Actividades 3D › «Escape room: Sobrevive a la vida real»
+  (#asig/proy2/actividades/escape). Es individual. Cada alumno juega 5 escenas: E1 Mi habitación (CV por bloques y
+  correo), E2 La ciudad (empresas ficticias que aceptan o rechazan el CV y 3 empresas reales escritas por el alumno),
+  E3 Mi primer día (6 peligros), E4 Jefe de turno (cuadrante y factura) y E5 Mi propia empresa (el inversor revisa cada paso).
+- Contenido: fuente/tools/src/escape/contenido.json (el JSON del profesor, tal cual, SIN el PIN) y
+  fuente/tools/src/escape/extra.js (lo inventado para el juego y editable: bloques del CV con trampas, empresas
+  ficticias, motivos de rechazo, posiciones de los peligros, lo que pide el inversor, textos). Tras cambiarlos: npm run build.
+- Puertas: al terminar el reto de una escena el alumno pulsa «Llamar al guardián» y sale en la cola del profesor.
+  La puerta se abre (a) con el PIN del profesor escrito en el dispositivo del alumno o (b) con «Abrir puerta» en el panel.
+  «Repetir» manda un comentario de 1 línea y cuelga la llamada. En casa se puede jugar y escribir, pero no abrir puertas.
+  Saltar escenas cambiando la dirección (…/escape/E3) no sirve: se vuelve a la última escena abierta.
+- PIN del guardián: lo pone el profesor la primera vez que abre el escape room (pestaña «Panel del guardián») y lo
+  cambia ahí mismo. No se guarda: solo una sal aleatoria y su huella SHA-256 en escapeConf/pin (que solo lee el profesor).
+  Límite: las comprobaciones del navegador se pueden mirar; con un PIN de 4 cifras alguien con conocimientos podría
+  probar números a escondidas (las reglas no limitan intentos). Lo más seguro es «Abrir puerta» desde el panel.
+- Escribir ellos: en todos los campos de texto no se puede pegar ni arrastrar (sale un aviso) y no hay autocompletar.
+  Además se apuntan señales: intentos de pegar, texto que aparece de golpe, escritura demasiado rápida, más texto que
+  pulsaciones y cambios de pestaña. El alumno ve un aviso y el profesor una marca «posible texto no escrito aquí».
+  NO es una prueba de IA ni de copia: es un aviso para preguntarle.
+- Datos nuevos (solo añaden; no tocan exámenes, entregas, progreso ni notas): escape/{grupo_nº} (estado del alumno),
+  escapeProf/{grupo_nº} (repetir), escapeAbre/{grupo_nº_E1..E5} (puertas abiertas) y escapeConf/pin (sal + huella).
+  Solo números de lista: ningún nombre. Al terminar E5, si el profesor lo asignó como tarea, «Entregar al cuaderno»
+  manda el resumen de todo y se corrige con la rúbrica del portal. Panel: cola en directo, detalle con la pregunta del
+  guardián, clasificación por nº y «Imprimir todo» (Imprimir › Guardar como PDF).
+- REGLAS: bloque «escape» nuevo en fuente/tools/firebase/firestore.rules, probado en el emulador
+  (fuente/tools/firebase/test/escape.test.mjs). NO están desplegadas. Para desplegar: cd fuente/tools/firebase &&
+  node prepara-reglas.mjs <correo del profesor> → pegar firestore.rules.desplegar en la consola de Firebase.
+  Mientras no se desplieguen: el juego funciona y guarda solo en el navegador (sale un aviso), pero no se guarda en la
+  nube, el profesor no ve la cola, no se puede poner el PIN y las puertas no se abren.
+- Pruebas: escape_test.mjs (importar el JSON, puertas y saltos por URL, guardar y recuperar, minijuegos, anti-pegar),
+  escape_e2e.mjs (alumno en ordenador y móvil, guardián, E3–E5) y firebase/test/escape.test.mjs (reglas).
+- Sin librerías nuevas: iconos Lucide (ISC) ya incluidos, más 29 iconos Lucide añadidos a src/ui/iconos-datos.js.
+  Sonidos generados en el navegador (Web Audio), sin archivos. Sin fotos ni textos con derechos.
