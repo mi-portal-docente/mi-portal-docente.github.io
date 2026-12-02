@@ -120,6 +120,8 @@ await m(A, 'tutofin'); await pg.waitForTimeout(600);
 ok('No sale ningún aviso raro al empezar', !(await pg.locator('.esc-toast:visible').count()) || !/cerrada/i.test(await pg.locator('.esc-toast').innerText()));
 ok('Sin aviso de «reglas no desplegadas» ni «sin sesión»', !(await pg.locator('.esc-banda').count()), await pg.locator('.esc-banda').allInnerTexts().then((x) => x.join(' | ')));
 await foto(pg, 'escritorio_E1_inicio.png');
+await foto(pg, 'escritorio_titulo.png');
+ok('Título visible: Sobrevive al sistema', /Sobrevive al sistema/.test(await pg.locator('.esc-tit h1').innerText()) && !/vida real/.test(await pg.locator('#escRoot').innerText()));
 ok('E1: banda «Paso 1 de 3» y el ordenador brilla', /Paso\s*1\s*de\s*3/i.test(await objetivo(pg)) && (await pg.locator('.esc-hs.objetivo[data-e="ir:obj:ordenador"]').count()) === 1);
 // puerta antes de tiempo
 await usar(A, 'puerta'); ok('E1: la puerta cerrada dice qué falta', /te falta/i.test(await mtxt(pg))); await cerrar(pg);
@@ -246,7 +248,7 @@ await cerrar(pg); await foto(pg, 'escritorio_E5_amueblado.png');
 ok('E5: paso 2, llamar', /Paso\s*2/i.test(await objetivo(pg)));
 await pulsa(A, '#escObjetivo [data-e="objetivo"]'); await pg.waitForTimeout(300); await m(A, 'llamar'); await pg.waitForTimeout(500);
 await pg.fill('#escPin', '4821'); await m(A, 'pin'); await pg.waitForTimeout(1500); await m(A, 'usar:puerta'); await pg.waitForTimeout(800);
-ok('Final: «¡Has sobrevivido a la vida real!» con la ficha de la empresa', /Has sobrevivido/.test(await mtxt(pg)) && /paraTec|Re/.test(await mtxt(pg)));
+ok('Final: «¡Has sobrevivido al sistema!» con la ficha de la empresa', /Has sobrevivido al sistema/.test(await mtxt(pg)) && /paraTec|Re/.test(await mtxt(pg)));
 await foto(pg, 'escritorio_final.png');
 await cerrar(pg);
 // volver a escenas superadas

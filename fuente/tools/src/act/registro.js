@@ -141,7 +141,7 @@ if (!anatomiaPC.rondas) anatomiaPC.rondas = anatomiaPC.niveles.flatMap((n) => n.
 // Escape room individual del PIAC (Proyecto 2º CFGB): juego 2D en DOM (src/escape). No usa rondas ni nota automática.
 const escapeRoom = {
   id: 'escape', asig: 'proy2', escape: true, juego: EscapeRoom, icon: '🚪', lucide: 'door-open', color: '#DE0714', tipo: 'Escape room', tema: 'PIAC SA1 · Proyecto final', duracion: '5 sesiones',
-  titulo: 'Escape room: Sobrevive a la vida real',
+  titulo: 'Escape room: Sobrevive al sistema',
   desc: 'Juego individual en 5 escenas: tu CV, buscar empresa, el primer día en el taller, jefe de turno y tu propia empresa. Cada puerta la abre el guardián (tu profesor).',
   rondas: [],
 };
