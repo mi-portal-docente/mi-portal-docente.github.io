@@ -41,7 +41,7 @@ const lado = (pg) => pg.locator('#acLado').innerText();
 const apartadosDe = async (id) => { const d = await (await fetch(`${REST}/grupos/${id}`, owner)).json(); return (d.fields?.apartados?.arrayValue?.values || []).map((v) => v.stringValue); };
 const cuenta = async (col) => ((await (await fetch(`${REST}/${col}?pageSize=100`, owner)).json()).documents || []).length;
 const SHOTS = process.env.SHOTS || '';
-const sh = async (pg, n) => { if (SHOTS) await pg.screenshot({ path: `${SHOTS}/${n}.png` }); };
+const sh = async (pg, n) => { if (!SHOTS) return; await pg.evaluate(() => Promise.all([...document.images].map((i) => i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r; })))).catch(() => {}); await pg.waitForTimeout(4200); await pg.screenshot({ path: `${SHOTS}/${n}.png` }); };
 try {
   // ---- profesor: curso y grupo
   const P = await contexto('profesor'); await P.pg.goto(BASE); await loginProfe(P.pg, 'profe@test.es');
