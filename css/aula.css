@@ -481,12 +481,13 @@ html[data-theme="dark"] .ap-resp li.med { background: rgba(255,159,10,.16); }
 
 
 /* Cuaderno de calificaciones (v5-20261202c): cabeceras legibles, grupos por tema, sticky */
-.ap-tabla-wrap { overflow: auto; max-height: min(72vh, 740px); -webkit-overflow-scrolling: touch; border: .5px solid var(--sep2, #d8dee6); background: var(--card, #fff); box-shadow: var(--sh1, 0 1px 4px rgba(0,0,0,.06)); }
-.ap-tabla-calif { font-size: 13.5px; border-collapse: separate; border-spacing: 0; background: var(--card, #fff); }
+.ap-tabla-wrap { overflow: auto; max-width: 100%; max-height: min(72vh, 740px); -webkit-overflow-scrolling: touch; border: .5px solid var(--sep2, #d8dee6); background: var(--card, #fff); box-shadow: var(--sh1, 0 1px 4px rgba(0,0,0,.06)); }
+.ap-tabla-calif { font-size: 13.5px; border-collapse: separate; border-spacing: 0; background: var(--card, #fff); overflow: visible !important; }
 .ap-tabla-calif thead tr.ap-grupos th { position: sticky; top: 0; z-index: 4; background: #506C88 !important; color: #fff !important; font-size: 12px; font-weight: 650; text-transform: none !important; letter-spacing: .02em; text-align: center; padding: 7px 8px; border-right: .5px solid rgba(255,255,255,.22); white-space: nowrap; }
-.ap-tabla-calif thead tr.ap-grupos th.ap-n { background: #506C88 !important; color: #fff !important; z-index: 6; left: 0; min-width: 48px; }
+.ap-tabla-calif thead tr.ap-grupos th.ap-n { position: sticky; background: #506C88 !important; color: #fff !important; z-index: 6; left: 0; min-width: 48px; }
 .ap-tabla-calif thead tr.ap-cols th { position: sticky; top: 32px; z-index: 3; background: #f4f6f8 !important; color: #2a3a48 !important; text-transform: none !important; letter-spacing: 0; font-size: 12px; font-weight: 600; vertical-align: bottom; min-width: 118px; max-width: 200px; white-space: normal; line-height: 1.3; padding: 8px 8px 6px; border-bottom: 2px solid #506C88; border-right: .5px solid #e2e7ec; }
-.ap-tabla-calif thead tr.ap-cols th.ap-n { left: 0; z-index: 5; min-width: 48px; max-width: 56px; background: #eef1f4 !important; }
+.ap-tabla-calif th.ap-n, .ap-tabla-calif tbody th.ap-n { width: 52px; min-width: 52px; max-width: 52px; box-sizing: border-box; }
+.ap-tabla-calif thead tr.ap-cols th.ap-n { position: sticky; left: 0; z-index: 5; width: 52px; min-width: 52px; max-width: 52px; background: #eef1f4 !important; box-shadow: 3px 0 6px -2px rgba(0,0,0,.15); }
 .ap-tabla-calif thead tr.ap-cols th.ap-n .ap-n-vis { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
 .ap-tabla-calif th.ap-col.cat-examenes { box-shadow: inset 0 3px 0 #DE0714; }
 .ap-tabla-calif .ap-cth { overflow-wrap: anywhere; word-break: break-word; }
