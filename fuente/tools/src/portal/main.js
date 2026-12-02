@@ -5,6 +5,7 @@ import { asignaturasEfectivas, bajasDe } from '../lms/matricula.js';
 import { onAuthStateChanged, signInAnonymously, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, signOut, deleteUser } from 'firebase/auth';
 import { doc, getDoc, setDoc, deleteDoc, updateDoc, onSnapshot, serverTimestamp, collection, query, where, writeBatch } from 'firebase/firestore';
 import { iniciarFirebase } from './fb.js';
+import { crearEscapeFB } from './escape-fb.js';
 import { normalizaCodigo, formatoCodigo } from './codigos.js';
 import { crearPanel } from './panel.js';
 import { esc, enHorario, conTimeout } from './util.js';
@@ -96,6 +97,8 @@ const PORTAL = window.PORTAL = {
   estadoEntrega(practica) { return entregas.get(practica) || null; },
   alId() { return rol === 'alumno' && ses ? idAl(ses.grupo, ses.numero) : null; },
   entregasLab() { return [...entregas.values()]; },
+  // Escape room «Sobrevive a la vida real» (src/escape): estado del alumno, puertas y panel del profesor
+  escape: crearEscapeFB({ fb: () => fb, rol: () => rol, ses: () => ses, idAl }),
   entregar,
   calificar(id, nota, comentario) { return panel ? panel.calificar(id, nota, comentario) : Promise.reject(new Error('no-profesor')); },
   renderPanel(el, sub) { if (panel) panel.render(el, sub); },
