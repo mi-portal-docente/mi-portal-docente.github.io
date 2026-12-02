@@ -509,7 +509,7 @@ export class ViviendaLab {
     const P = partePorId(this.m, b.p); if (this._camAntes || !P || !TIPOS[P.type].modulo || !this.renderer || !e) return false;
     const pb = this.pbV(b); if (!pb) return false; const s0 = this.pantalla(pb.x, pb.y, pb.z); let dm = Infinity;
     for (const p of this.m.parts) if (TIPOS[p.type].modulo) for (const x of bornes(p)) { if (p.id === b.p && x.t === b.t) continue; const v = this.pbV({ p: p.id, t: x.t }); if (!v) continue; const s = this.pantalla(v.x, v.y, v.z); dm = Math.min(dm, Math.hypot(s.x - s0.x, s.y - s0.y)); }
-    if (dm >= (e.pointerType === 'touch' ? 26 : 9)) return false;
+    if (e.pointerType !== 'touch' || dm >= 26) return false; /* en escritorio el ratón es preciso: no se acerca (evitar «al pinchar se amplía»); en tablet, si las bocas están a menos de 26 px */
     const Q = partePorId(this.m, P.cuadro) || P; const c = posParte(this.m, Q); if (!c) return false;
     if (!this._camAntes) this._camAntes = [this.camera.position.clone(), this.controls.target.clone()]; const t = this.controls.target, cam = this.camera; const dir = cam.position.clone().sub(t).normalize(); t.set(c.x, c.y, ZMOD); const d0 = this._camAntes[0].distanceTo(this._camAntes[1]); cam.position.copy(t).addScaledVector(dir, Math.max(14, d0 * Math.max(dm, 2) / 36)); this.controls.update(); this.construir?.();
     this.toast('Cuadro acercado: ahora toca la boca (aro resaltado) donde va el cable.'); return true;
