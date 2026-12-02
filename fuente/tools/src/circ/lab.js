@@ -19,7 +19,7 @@ const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const LS = 'circ:v1:';
 import { guiadaAbierta, evaluacionAbierta, alternarBloqueo } from './guiadas.js';
-import { escribirOportunidades, oportunidadesMax, resumenEval, puedeReentregar, datosAlReentregar, esEvalCircuitos } from './oportunidades.js';
+import { escribirOportunidades, oportunidadesMax, resumenEval, puedeReentregar, datosAlReentregar, esEvalCircuitos, notaAutoLab } from './oportunidades.js';
 import { EVALS, evalDe, practicaDe, corregirNivel, autonomaDe, idAutonoma } from './evaluaciones.js';
 import { confirmar } from '../portal/dialogo.js';
 import { montarPracticaColores } from '../portal/colores-ui.js';
@@ -125,7 +125,7 @@ export class CircuitLab {
       const sg = e.target.closest('[data-cxgrupo]'); if (sg) { store.set('pref:grupoCand', sg.value); this.refrescarHome(); }
     });
     // cambios en directo: el profesor abre o cierra (alumno) / llegan los grupos (profesor)
-    window.addEventListener('portal-apartados', () => this.refrescarHome());
+    window.addEventListener('portal-apartados', () => { this.refrescarHome(); if (this.solo) this.renderSide(); });
     window.addEventListener('portal-aula', () => { if (portal()?.rol === 'profesor') this.refrescarHome(); });
     this.host.addEventListener('pointerdown', (e) => { const c = e.target.closest('[data-add]'); if (c && this.isEditor() && !this.readOnly) this.catalogDown(e, c); });
   }
@@ -257,7 +257,7 @@ export class CircuitLab {
       ${alumno && cerr ? `<p class="cx-bloq-aviso">${ic('lock')} Tu profesor abre los niveles cuando toca hacer la prueba. Los que tienen candado todavía están cerrados.</p>` : ''}
       <div class="cx-cards">${EVALS.map(e => { const ab = evAbierta(e.id); const tag = ab ? 'a' : 'div'; const r = store.get('evres:' + e.id); const ent = portal()?.estadoEntrega?.(e.id); const C = this.grupoCandado(); const pc = C && !this.candadoAbierto(C.g, e.id);
         const nOp = C ? oportunidadesMax(C.g.apartados, e.id) : (alumno ? oportunidadesMax(window.PORTAL_SESION?.apartados, e.id, portal()?.alId?.()) : 1);
-        const badge = !ab ? `<span class="cx-badge">${ic('lock')} Cerrado</span>` : pc ? `<span class="cx-badge" title="Cerrado para ${esc(C.g.nombre)}">Cerrado</span>` : ent?.nota != null ? `<span class="cx-badge ok">Nota ${esc(String(ent.nota).replace('.', ','))}</span>` : r ? `<span class="cx-badge ${r.ok ? 'ok' : ''}">Enviado · ${fNota(r.nota)}</span>` : '';
+        const notaEv = ent?.nota ?? notaAutoLab(ent)?.nota ?? r?.nota; const badge = !ab ? `<span class="cx-badge">${ic('lock')} Cerrado</span>` : pc ? `<span class="cx-badge" title="Cerrado para ${esc(C.g.nombre)}">Cerrado</span>` : ent?.nota != null ? `<span class="cx-badge ok">Nota ${esc(String(ent.nota).replace('.', ','))}</span>` : notaEv != null ? `<span class="cx-badge ${r?.ok ? 'ok' : ''}">Enviado · ${fNota(notaEv)}</span>` : '';
         return `<${tag} class="cx-card cx-evcard ${ab ? '' : 'locked'} ${pc ? 'cerrada' : ''}" ${ab ? `href="#eee/circuitos/${e.id}"` : 'aria-disabled="true"'}>
         <div class="cx-card-h"><span class="cx-num">N${e.nivel}</span><span class="cx-ic">${ic('clipboard-check')}</span>${badge}${this.candadoHTML(e.id, 'Nivel ' + e.nivel)}</div>
         <h3>Nivel ${e.nivel} · ${esc(e.title)}</h3><div class="cx-sub">${esc(e.sub)}</div>
@@ -302,10 +302,12 @@ export class CircuitLab {
     const R = P?.rol === 'alumno' ? resumenEval(ap, S.id, al, ent) : null;
     const reintenta = P?.rol !== 'alumno' || !!(R && puedeReentregar(ap, S.id, al, ent));
     if (r) {
+      const oficial = ent?.nota != null ? ent.nota : (S.oficial?.nota ?? notaAutoLab(ent)?.nota ?? r.nota);
+      const esteDistinto = ent?.nota == null && oficial != null && Math.abs(oficial - r.nota) > 1e-6;
       const avisoAl = ent?.nota != null ? '<div class="cx-small">Nota puesta por tu profesor.</div>'
-        : P?.rol === 'alumno' ? `<div class="cx-small">Entregada. Tu profesor la verá y puede revisarla.${R && R.max > 1 ? ` Has usado ${R.usados} de ${R.max} oportunidades; cuenta la mejor nota.` : ''}${R && R.quedan > 0 ? ` Te ${R.quedan === 1 ? 'queda 1' : 'quedan ' + R.quedan}: puedes volver a intentarlo.` : ''}</div>`
+        : P?.rol === 'alumno' ? `<div class="cx-small">Entregada. Tu profesor la verá y puede revisarla.${R && R.max > 1 ? ` Has usado ${R.usados} de ${R.max} oportunidades; cuenta la mejor nota.` : ''}${esteDistinto ? ` Este intento: ${fNota(r.nota)}. Cuenta la mejor (${fNota(oficial)}).` : ''}${R && R.quedan > 0 ? ` Te ${R.quedan === 1 ? 'queda 1' : 'quedan ' + R.quedan}: puedes volver a intentarlo.` : ''}</div>`
         : '<div class="cx-small">Modo de prueba: no se guarda como entrega.</div>';
-      h += `<div class="cx-evres ${r.ok ? 'ok' : 'ko'}" role="status"><div class="cx-evnota"><span>Nota</span><b>${fNota(ent?.nota ?? r.nota)}</b></div><div><b>${r.correctos} de ${r.circuitos.length} circuitos correctos</b>${avisoAl}</div></div>
+      h += `<div class="cx-evres ${(ent?.nota ?? oficial) >= 10 || r.ok ? 'ok' : 'ko'}" role="status"><div class="cx-evnota"><span>Nota</span><b>${fNota(oficial)}</b></div><div><b>${r.correctos} de ${r.circuitos.length} circuitos correctos</b>${avisoAl}</div></div>
         <ul class="cx-evlist">${r.circuitos.map((x, i) => `<li class="${x.ok ? 'ok' : 'ko'}">${x.ok ? ic('circle-check') : ic('circle-x')} <b>Circuito ${i + 1}</b> · ${esc(x.titulo)}: ${x.ok ? 'correcto' : 'no correcto'} <span class="cx-small">(${x.bien}/${x.n} requisitos)</span></li>`).join('')}</ul>`;
       if (ent?.comentario) h += `<div class="cx-ent-com">💬 ${esc(ent.comentario)}</div>`;
       h += this.navFinHTML();
@@ -372,11 +374,12 @@ export class CircuitLab {
       try { await P.entregar({ practica: S.id, tipo: 'circuitos', titulo: `Evaluación · Nivel ${S.ev.nivel}: ${S.ev.title}`.slice(0, 120), datos }); }
       catch (e) { this._entregando = false; this.renderSide(); this.toast('❌ No se ha podido enviar: ' + esc(e?.mensaje || 'revisa la conexión.'), 6000); return; }
       this._entregando = false;
+      if (datos.comprobacion?.nota != null) S.oficial = { nota: datos.comprobacion.nota };
       if (datos.comprobacion?.nota != null && datos.comprobacion.nota !== res.nota) {
         this.toast(`Se conserva tu mejor nota: ${fNota(datos.comprobacion.nota)} (este intento: ${fNota(res.nota)}).`, 5000);
       }
     }
-    S.res = res; store.set('evres:' + S.id, res);
+    S.res = res; store.set('evres:' + S.id, S.oficial ? { ...res, nota: S.oficial.nota } : res);
     this.toast(res.ok ? `✅ ¡Todos los circuitos están bien! Nota: ${fNota(res.nota)}` : `Nota: ${fNota(res.nota)} · ${res.correctos} de ${res.circuitos.length} circuitos correctos`, 5000);
     this.renderSide();
   }
