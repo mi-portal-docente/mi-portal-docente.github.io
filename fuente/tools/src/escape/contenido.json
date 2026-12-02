@@ -1,0 +1,420 @@
+{
+ "actividad": "PIAC SA1 · Proyecto final · Escape Room: Sobrevive a la vida real",
+ "historia": "Acabas de terminar tus estudios. Ahora empieza la vida real: encontrar trabajo, sobrevivir al primer día, organizar a tu equipo y, algún día, montar tu propia empresa. Supera los 5 escenarios. Cada puerta la abre el guardián (tu profesor) cuando le enseñes lo que has hecho.",
+ "escenarios": [
+  {
+   "id": "E1",
+   "titulo": "Mi habitación",
+   "intro": "Ya tienes el título. Para salir de casa a buscar trabajo necesitas un buen CV.",
+   "objetos": [
+    {
+     "id": "ordenador",
+     "texto": "Abre Canva y busca la plantilla «Currículum». Elige una sencilla, de 1 página."
+    },
+    {
+     "id": "corcho",
+     "texto": "Tu CV debe tener: foto o avatar, datos de contacto, estudios, habilidades (informática, idiomas) y experiencia o prácticas."
+    },
+    {
+     "id": "movil",
+     "texto": "Pista: no pongas tu dirección completa. Basta con la ciudad."
+    },
+    {
+     "id": "cajon",
+     "texto": "Correo de candidatura: saludo, quién eres, qué puesto quieres, por qué y despedida. Máximo 6 líneas."
+    }
+   ],
+   "reto": [
+    "Haz tu CV en Canva (1 página).",
+    "Escribe el correo con el que lo enviarías a una empresa.",
+    "Entrega el enlace o el PDF del CV y el texto del correo en el buzón."
+   ],
+   "minijuego": null,
+   "evidencia": {
+    "tipo": "mixto",
+    "campos": [
+     {
+      "id": "cv",
+      "tipo": "archivo_o_enlace",
+      "etiqueta": "Tu CV (PDF o enlace de Canva)"
+     },
+     {
+      "id": "correo",
+      "tipo": "texto",
+      "etiqueta": "Tu correo de candidatura",
+      "min_caracteres": 150
+     }
+    ]
+   },
+   "pregunta_guardian": "¿Qué habilidad has puesto que te diferencia de otro candidato?"
+  },
+  {
+   "id": "E2",
+   "titulo": "La ciudad",
+   "intro": "Sales a la calle a buscar trabajo. En el Campo de Gibraltar hay empresas de informática y comunicaciones. Encuéntralas.",
+   "objetos": [
+    {
+     "id": "oficina_empleo",
+     "texto": "Busca en internet empresas reales de informática, redes, telecomunicaciones o reparación de equipos en Algeciras, La Línea, San Roque, Los Barrios o Tarifa."
+    },
+    {
+     "id": "tablon",
+     "texto": "De cada empresa apunta: nombre, qué hace (productos o servicios), dónde está y su web."
+    },
+    {
+     "id": "kiosco",
+     "texto": "Piensa en qué departamento trabajarías tú: técnico, montaje, atención al cliente, ventas, administración…"
+    },
+    {
+     "id": "farola",
+     "texto": "Pista: las grandes cadenas valen, pero mejor si una de las tres es una empresa pequeña de la zona."
+    }
+   ],
+   "reto": [
+    "Encuentra 3 empresas reales del sector.",
+    "Escribe de cada una: qué hace, dónde está y su web.",
+    "Elige una y explica en qué departamento trabajarías y por qué."
+   ],
+   "minijuego": null,
+   "evidencia": {
+    "tipo": "mixto",
+    "campos": [
+     {
+      "id": "empresas",
+      "tipo": "texto",
+      "etiqueta": "Tus 3 empresas (qué hacen, dónde, web)",
+      "min_caracteres": 200
+     },
+     {
+      "id": "eleccion",
+      "tipo": "texto",
+      "etiqueta": "Empresa elegida, departamento y por qué",
+      "min_caracteres": 80
+     }
+    ]
+   },
+   "pregunta_guardian": "¿Qué vende o qué servicio da la empresa que has elegido?"
+  },
+  {
+   "id": "E3",
+   "titulo": "Mi primer día",
+   "intro": "¡Te han contratado en un taller de reparación de ordenadores! Pero el puesto está lleno de peligros. Encuéntralos antes de empezar.",
+   "objetos": [
+    {
+     "id": "jefe",
+     "texto": "La empresa debe darte un puesto seguro. Tú debes cumplir las normas y usar los EPI."
+    },
+    {
+     "id": "cartel",
+     "texto": "Señales: prohibición (círculo rojo), obligación (círculo azul), advertencia (triángulo amarillo), salvamento (verde), incendios (rojo cuadrado)."
+    }
+   ],
+   "reto": [
+    "Encuentra los 6 peligros del taller.",
+    "De cada uno elige el tipo de riesgo, la señal y la medida o EPI.",
+    "Propón 1 mejora para que el taller sea más seguro y di cuánto costaría más o menos."
+   ],
+   "minijuego": {
+    "tipo": "caza_peligros",
+    "peligros": [
+     {
+      "id": "p1",
+      "objeto": "Cable con la funda rota en una regleta",
+      "riesgo": "Contacto eléctrico",
+      "senal": "Advertencia: riesgo eléctrico",
+      "medida": "Cambiar el cable y desconectar antes de manipular"
+     },
+     {
+      "id": "p2",
+      "objeto": "Regleta con demasiados enchufes encadenados",
+      "riesgo": "Incendio",
+      "senal": "Advertencia: riesgo eléctrico",
+      "medida": "No encadenar regletas; usar enchufes de la pared"
+     },
+     {
+      "id": "p3",
+      "objeto": "Caja de ordenadores en mitad del pasillo",
+      "riesgo": "Caída al mismo nivel",
+      "senal": "Advertencia: peligro en general",
+      "medida": "Mantener el pasillo despejado"
+     },
+     {
+      "id": "p4",
+      "objeto": "Extintor tapado por cajas",
+      "riesgo": "Incendio",
+      "senal": "Incendios: extintor",
+      "medida": "Dejar el extintor visible y accesible"
+     },
+     {
+      "id": "p5",
+      "objeto": "Pantalla muy baja y silla sin respaldo",
+      "riesgo": "Postura forzada / pantallas",
+      "senal": "Ninguna",
+      "medida": "Pantalla a la altura de los ojos y silla regulable"
+     },
+     {
+      "id": "p6",
+      "objeto": "Técnico soldando sin gafas",
+      "riesgo": "Proyección de partículas / quemaduras",
+      "senal": "Obligación: protección ocular",
+      "medida": "EPI: gafas de protección"
+     }
+    ],
+    "opciones_riesgo": [
+     "Contacto eléctrico",
+     "Incendio",
+     "Caída al mismo nivel",
+     "Postura forzada / pantallas",
+     "Proyección de partículas / quemaduras",
+     "Corte"
+    ],
+    "opciones_senal": [
+     "Advertencia: riesgo eléctrico",
+     "Advertencia: peligro en general",
+     "Incendios: extintor",
+     "Obligación: protección ocular",
+     "Obligación: guantes",
+     "Ninguna"
+    ],
+    "opciones_medida": [
+     "Cambiar el cable y desconectar antes de manipular",
+     "No encadenar regletas; usar enchufes de la pared",
+     "Mantener el pasillo despejado",
+     "Dejar el extintor visible y accesible",
+     "Pantalla a la altura de los ojos y silla regulable",
+     "EPI: gafas de protección",
+     "EPI: guantes"
+    ]
+   },
+   "evidencia": {
+    "tipo": "mixto",
+    "campos": [
+     {
+      "id": "resultado_minijuego",
+      "tipo": "automatico",
+      "etiqueta": "Peligros encontrados"
+     },
+     {
+      "id": "mejora",
+      "tipo": "texto",
+      "etiqueta": "Tu mejora y su coste aproximado",
+      "min_caracteres": 80
+     }
+    ]
+   },
+   "pregunta_guardian": "Señálame el peligro eléctrico. ¿Quién es responsable de arreglarlo: tú o la empresa?"
+  },
+  {
+   "id": "E4",
+   "titulo": "Jefe de turno",
+   "intro": "Te ascienden. Ahora organizas a tu equipo y revisas las facturas. Cuidado: hay trampas.",
+   "objetos": [
+    {
+     "id": "pizarra",
+     "texto": "Cada día hay turno de mañana y de tarde. Cada turno necesita al menos 1 persona; por la tarde, 2."
+    },
+    {
+     "id": "telefono",
+     "texto": "Llamada: «Soy Ana, el miércoles no puedo trabajar, tengo médico»."
+    },
+    {
+     "id": "archivador",
+     "texto": "Revisa la factura del proveedor antes de pagarla. IVA = 21 %."
+    }
+   ],
+   "reto": [
+    "Coloca a las 4 personas en el cuadrante cumpliendo las 3 reglas.",
+    "Encuentra el error de la factura y escribe el total correcto."
+   ],
+   "minijuego": [
+    {
+     "tipo": "cuadrante",
+     "personas": [
+      "Ana",
+      "Luis",
+      "Marta",
+      "Youssef"
+     ],
+     "dias": [
+      "Lunes",
+      "Martes",
+      "Miércoles",
+      "Jueves",
+      "Viernes"
+     ],
+     "turnos": [
+      "Mañana",
+      "Tarde"
+     ],
+     "reglas": [
+      {
+       "id": "r1",
+       "texto": "Nadie trabaja más de 5 turnos a la semana",
+       "tipo": "max_turnos_persona",
+       "valor": 5
+      },
+      {
+       "id": "r2",
+       "texto": "Por la tarde siempre 2 personas; por la mañana al menos 1",
+       "tipo": "min_por_turno",
+       "valor": {
+        "Mañana": 1,
+        "Tarde": 2
+       }
+      },
+      {
+       "id": "r3",
+       "texto": "Ana no trabaja el miércoles",
+       "tipo": "persona_no_dia",
+       "valor": {
+        "persona": "Ana",
+        "dia": "Miércoles"
+       }
+      }
+     ]
+    },
+    {
+     "tipo": "factura_trampa",
+     "proveedor": "InfoSur Componentes S.L.",
+     "lineas": [
+      {
+       "id": "l1",
+       "concepto": "Disco SSD 500 GB",
+       "cantidad": 4,
+       "precio": 35.0,
+       "importe": 140.0
+      },
+      {
+       "id": "l2",
+       "concepto": "Memoria RAM 8 GB",
+       "cantidad": 3,
+       "precio": 22.0,
+       "importe": 66.0
+      },
+      {
+       "id": "l3",
+       "concepto": "Cable de red 2 m",
+       "cantidad": 10,
+       "precio": 2.5,
+       "importe": 25.0
+      },
+      {
+       "id": "base",
+       "concepto": "Base imponible",
+       "importe": 231.0
+      },
+      {
+       "id": "iva",
+       "concepto": "IVA 21 %",
+       "importe": 46.2
+      },
+      {
+       "id": "total",
+       "concepto": "TOTAL",
+       "importe": 277.2
+      }
+     ],
+     "linea_erronea": "iva",
+     "total_correcto": 279.51,
+     "explicacion": "El IVA está mal: 21 % de 231,00 = 48,51 €. Total correcto = 279,51 €."
+    }
+   ],
+   "evidencia": {
+    "tipo": "automatico",
+    "campos": [
+     {
+      "id": "cuadrante",
+      "tipo": "automatico",
+      "etiqueta": "Cuadrante"
+     },
+     {
+      "id": "factura",
+      "tipo": "automatico",
+      "etiqueta": "Factura"
+     }
+    ]
+   },
+   "pregunta_guardian": "¿Cómo has calculado el IVA?"
+  },
+  {
+   "id": "E5",
+   "titulo": "Mi propia empresa",
+   "intro": "No encuentras la empresa de tus sueños… ¡así que la creas tú! Una spin-off tecnológica que nace de la empresa donde trabajabas. El local está vacío: cada paso lo amuebla.",
+   "objetos": [
+    {
+     "id": "socio",
+     "texto": "Spin-off: empresa nueva que nace de otra empresa (o de una universidad) para explotar una idea o producto nuevo."
+    },
+    {
+     "id": "pizarra",
+     "texto": "Organización lineal: un jefe arriba y departamentos debajo. Circular: la dirección en el centro y los departamentos alrededor, todos conectados."
+    },
+    {
+     "id": "planta",
+     "texto": "ODS: los 17 Objetivos de Desarrollo Sostenible de la ONU. Elige uno con el que tu empresa ayude (p. ej. 12 Consumo responsable, 9 Industria e innovación)."
+    }
+   ],
+   "reto": [
+    "Nombre y logo de tu empresa.",
+    "Qué producto o servicio tecnológico ofrece y de qué empresa nace.",
+    "2 ventajas y 2 inconvenientes de ser una spin-off.",
+    "Organización: lineal o circular, con sus departamentos.",
+    "Qué tecnología usa para ser más competitiva y con qué ODS ayuda."
+   ],
+   "minijuego": {
+    "tipo": "construye_empresa",
+    "pasos": [
+     {
+      "id": "nombre_logo",
+      "etiqueta": "Nombre y logo",
+      "tipo": "texto_y_archivo",
+      "mueble": "Cartel de la fachada"
+     },
+     {
+      "id": "producto",
+      "etiqueta": "Producto o servicio y empresa de la que nace",
+      "tipo": "texto",
+      "min_caracteres": 80,
+      "mueble": "Mostrador con el producto"
+     },
+     {
+      "id": "ventajas",
+      "etiqueta": "2 ventajas y 2 inconvenientes de ser spin-off",
+      "tipo": "texto",
+      "min_caracteres": 100,
+      "mueble": "Mesa de reuniones"
+     },
+     {
+      "id": "organizacion",
+      "etiqueta": "Organización (lineal o circular) y departamentos",
+      "tipo": "eleccion_y_texto",
+      "opciones": [
+       "Lineal",
+       "Circular"
+      ],
+      "min_caracteres": 60,
+      "mueble": "Puestos de trabajo"
+     },
+     {
+      "id": "tecnologia_ods",
+      "etiqueta": "Tecnología para ser competitiva y ODS",
+      "tipo": "texto",
+      "min_caracteres": 80,
+      "mueble": "Servidor y planta"
+     }
+    ]
+   },
+   "evidencia": {
+    "tipo": "automatico",
+    "campos": [
+     {
+      "id": "ficha_empresa",
+      "tipo": "automatico",
+      "etiqueta": "Ficha de la empresa"
+     }
+    ]
+   },
+   "pregunta_guardian": "¿Por qué tu empresa es una spin-off y no una empresa normal?"
+  }
+ ]
+}
