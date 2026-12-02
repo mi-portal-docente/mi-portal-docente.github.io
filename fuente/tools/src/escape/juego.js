@@ -9,6 +9,8 @@ import { CSS, CSS2 } from './estilo.js';
 import { PanelEscape } from './panel.js';
 import { imprimirTexto } from './imprimir.js';
 import { ARTE } from './arte.js';
+// Objetos que son personas dibujadas en la escena: su diana es un aro transparente para que se vea la persona.
+const PERSONAS = new Set(['jefe', 'jefe_turno', 'socio', 'inversor']);
 
 const AVATAR = `<svg viewBox="0 0 40 48" aria-hidden="true"><ellipse cx="20" cy="45" rx="11" ry="3" fill="#000" opacity=".18"/><rect x="9" y="22" width="22" height="20" rx="9" fill="#DE0714"/><rect x="9" y="34" width="22" height="8" rx="4" fill="#506C88"/><circle cx="20" cy="15" r="10" fill="#f2c9a0"/><path d="M10 14 q1-10 10-10 q9 0 10 10 q-4-5 -10-5 q-6 0 -10 5z" fill="#3b2a20"/><circle cx="16.5" cy="16" r="1.3" fill="#2b2b2b"/><circle cx="23.5" cy="16" r="1.3" fill="#2b2b2b"/><path d="M17 20 q3 2 6 0" stroke="#a0522d" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>`;
 
@@ -73,7 +75,7 @@ export class EscapeRoom {
     this.s.escena = ok; this.marcarURL();
     if (this.prof_doc && Object.keys(this.prof_doc).length) this.alProf(this.prof_doc);
     if (this.s.llamada) this.vigilarPuertas();
-    this.pintar();
+    this.pintarTodo();
   }
   marcarURL() { const base = this.def ? `#asig/${this.def.asig}/actividades/${this.def.id}` : location.hash; const u = `${base}/${this.s.escena}`; if (location.hash !== u && this.vista === 'juego') history.replaceState(null, '', u); }
   guardar() {
@@ -91,14 +93,23 @@ export class EscapeRoom {
   toast(html, ms = 3200) { const t = this.$('#escToast'); t.innerHTML = html; t.classList.add('on'); clearTimeout(this.tToast); this.tToast = setTimeout(() => t.classList.remove('on'), ms); }
 
   // --------------------------------------------------------------------------- pintado general
+  // El portal llama a pintar() cada vez que cambian sus datos (tareas, avisos…): antes de cargar no hace nada y,
+  // con la sala ya pintada, solo refresca el lateral (no rehace la sala, el panel del guardián ni abre el tutorial otra vez).
   pintar() {
     const R = this.$('#escRoot'); if (!R) return;
+    if (this.vista === 'juego' && !this.s) return;
+    if (this.vista === 'juego' && R.querySelector('#escSala')) return this.pintarLado();
+    if (this.vista === 'panel' && this.panel?.el && R.contains(this.panel.el)) return;
+    return this.pintarTodo();
+  }
+  pintarTodo() {
+    const R = this.$('#escRoot'); if (!R) return; if (this.vista === 'juego' && !this.s) return;
     const tabs = this.prof ? `<div class="esc-tabs" role="tablist"><button role="tab" data-e="vista:panel" class="${this.vista === 'panel' ? 'on' : ''}">${ic('shield-check')} Panel del guardián</button><button role="tab" data-e="vista:juego" class="${this.vista === 'juego' ? 'on' : ''}">${ic('gamepad-2')} Probar el juego</button></div>` : '';
     if (this.vista === 'panel') { R.innerHTML = tabs + '<div id="escPanel"></div>'; cancelAnimationFrame(this.raf); this.panel = this.panel || new PanelEscape(this.P, this.C); this.panel.montar(R.querySelector('#escPanel')); return; }
     this.panel?.destruir(); this.panel = null;
     const s = this.s; const E = this.E;
     const mapa = M.ESCENAS.map((id, i) => { const sup = this.abiertas.has(id); const act = id === s.escena; const acc = M.escenasPermitidas(this.abiertas).includes(id);
-      return `<li class="${sup ? 'sup' : act ? 'act' : acc ? 'acc' : 'cer'}"><button type="button" data-e="${acc ? 'ir:' + id : 'cerrada'}" aria-label="${esc(this.C.escenarios[i].titulo)}: ${sup ? 'superada' : act ? 'estás aquí' : acc ? 'abierta' : 'cerrada'}"><b>${sup ? ic('check') : act ? ic(ICO_ESC[id]) : acc ? ic('lock-open') : ic('lock')}</b><span>${esc(this.C.escenarios[i].titulo)}</span></button></li>`; }).join('');
+      return `<li class="${sup ? 'sup' : ''} ${act ? 'act' : ''} ${!sup && !act ? (acc ? 'acc' : 'cer') : ''}"><button type="button" data-e="${acc ? 'ir:' + id : 'cerrada'}" aria-label="${esc(this.C.escenarios[i].titulo)}: ${sup ? 'superada' : ''}${sup && act ? ', ' : ''}${act ? 'estás aquí' : ''}${!sup && !act ? (acc ? 'abierta' : 'cerrada') : ''}" ${act ? 'aria-current="step"' : ''}><b>${sup ? ic('check') : act ? ic(ICO_ESC[id]) : acc ? ic('lock-open') : ic('lock')}</b><span>${esc(this.C.escenarios[i].titulo)}</span></button></li>`; }).join('');
     const aviso = this.prof ? `<p class="esc-banda">${ic('info')} Vista del profesor: las puertas se abren sin PIN y no se guarda en el portal.</p>`
       : !this.fb ? `<p class="esc-banda">${ic('info')} Sin sesión: se guarda solo en este navegador y las puertas no se abren.</p>`
       : this.sinReglas ? `<p class="esc-banda mal">${ic('triangle-exclamation-point')} El escape room aún no está activado: avisa a tu profesor.</p>` : '';
@@ -114,7 +125,7 @@ export class EscapeRoom {
         <aside class="esc-lado" id="escLado" aria-live="polite"></aside></div>`;
     this.pintarSala(); this.pintarLado();
     let visto = false; try { visto = localStorage.getItem('escape:tuto') === '1'; } catch (e) { /* nada */ }
-    if (!visto) this.tutorial(0);
+    if (!visto && this.$('#escModal').hidden) this.tutorial(0);
   }
   // Mini tutorial de 3 pasos (se puede saltar y volver a abrir con «?»)
   tutorial(i = 0) {
@@ -207,7 +218,7 @@ export class EscapeRoom {
       ${C.map((c) => { const e = est(c); const puerta = c.id === 'puerta'; const ab = puerta && this.abiertas.has(this.s.escena);
         if (c.mueble && arte) return c.id === 'mueble:nombre_logo' ? rotulo(c) : '';
         if (c.deco) return `<span class="esc-hs deco ${c.mueble ? 'mueble' : ''}" style="left:${c.x}%;top:${c.y}%" aria-hidden="true"><span class="esc-hs-c">${ic(c.i)}</span>${c.n ? `<span class="esc-et">${esc(c.n)}</span>` : ''}</span>`;
-        return `<button type="button" class="esc-hs esc-obj ${e.join(' ')} ${c.oculto ? 'oculto' : ''} ${c.bien ? 'bien' : ''} ${c.emp ? 'emp' : ''} ${puerta ? 'puerta' + (ab ? ' abierta' : '') : ''}" style="left:${c.x}%;top:${c.y}%" data-e="ir:obj:${c.id}" aria-label="${esc(c.n || (c.bien ? 'Esto está bien' : 'Algo sospechoso'))}${e.includes('objetivo') ? ' (ahora)' : ''}">
+        return `<button type="button" class="esc-hs esc-obj ${e.join(' ')} ${c.oculto ? 'oculto' : ''} ${c.bien ? 'bien' : ''} ${arte && PERSONAS.has(c.id) ? 'persona' : ''} ${c.x > 85 ? 'der' : c.x < 12 ? 'izq' : ''} ${c.emp ? 'emp' : ''} ${puerta ? 'puerta' + (ab ? ' abierta' : '') : ''}" style="left:${c.x}%;top:${c.y}%" data-e="ir:obj:${c.id}" aria-label="${esc(c.n || (c.bien ? 'Esto está bien' : 'Algo sospechoso'))}${e.includes('objetivo') ? ' (ahora)' : ''}">
           ${e.includes('objetivo') ? `<i class="esc-flecha">${ic('chevron-down')}</i>` : ''}<span class="esc-hs-c">${ic(ab ? 'door-open' : c.i)}</span>${c.n && !c.oculto ? `<span class="esc-et">${esc(c.n)}</span>` : ''}
           ${e.includes('hecho') ? `<i class="esc-ok">${ic('check')}</i>` : e.includes('no') ? `<i class="esc-ok no">${ic('x')}</i>` : e.includes('pista') ? `<i class="esc-bpista" title="Pista">${ic('lightbulb')}</i>` : ''}</button>`; }).join('')}
       <div class="esc-av" id="escAv" style="left:${this.av.x}%;top:${this.av.y}%" aria-hidden="true">${AVATAR}</div>
@@ -280,17 +291,17 @@ export class EscapeRoom {
   onClick(e) {
     const b = e.target.closest('[data-e]'); if (!b || !this.host.contains(b)) return;
     const [k, ...r] = b.dataset.e.split(':'); const v = r.join(':');
-    if (k === 'vista') { this.vista = v; if (v === 'juego' && !this.s) return; this.pintar(); return; }
+    if (k === 'vista') { this.vista = v; if (v === 'juego' && !this.s) return; this.pintarTodo(); return; }
     if (k === 'cerrar') return this.cerrarModal();
     if (k === 'nada') return;
     if (k === 'suelo') { if (e.target.closest('.esc-obj,.esc-usar')) return; const R = b.getBoundingClientRect(); this.dest = { x: ((e.clientX - R.left) / R.width) * 100, y: ((e.clientY - R.top) / R.height) * 100 }; return; }
-    if (k === 'ir' && r[0] === 'obj') { const id = r.slice(1).join(':'); const o = b; this.dest = { x: parseFloat(o.style.left), y: parseFloat(o.style.top) + 7, f: () => this.usar(id) }; if (Math.hypot(this.dest.x - this.av.x, this.dest.y - this.av.y) < 9) { this.dest = null; this.usar(id); } return; }
+    if (k === 'ir' && r[0] === 'obj') { const id = r.slice(1).join(':'); const o = b; this.dest = { x: Math.max(3, Math.min(97, parseFloat(o.style.left))), y: Math.max(5, Math.min(95, parseFloat(o.style.top) + 7)), f: () => this.usar(id) }; if (Math.hypot(this.dest.x - this.av.x, this.dest.y - this.av.y) < 9) { this.dest = null; this.usar(id); } return; }
     if (k === 'ir') return this.irEscena(v);
     if (k === 'cerrada') return this.toast(`${ic('lock')} Cerrada. Antes tiene que abrirte la puerta el guardián.`);
     if (k === 'usar') return this.usar(v);
     if (k === 'usarCerca') return this.cercano && this.usar(this.cercano.dataset.e.slice(7));
-    if (k === 'sencillo') { this.s.sencillo = !this.s.sencillo; this.guardar(); return this.pintar(); }
-    if (k === 'mudo') { this.mudo = !this.mudo; localStorage.setItem('escape:mudo', this.mudo ? '1' : '0'); return this.pintar(); }
+    if (k === 'sencillo') { this.s.sencillo = !this.s.sencillo; this.guardar(); return this.pintarTodo(); }
+    if (k === 'mudo') { this.mudo = !this.mudo; localStorage.setItem('escape:mudo', this.mudo ? '1' : '0'); return this.pintarTodo(); }
     if (k === 'ayuda') return this.tutorial(0);
     if (k === 'objetivo') { const a = this.objetivo().actual; if (a.obj === 'guardian') return this.guardian(); if (!a.obj) return; if (this.s.sencillo) return this.usar(a.obj); const b2 = this.host.querySelector(`[data-e="ir:obj:${a.obj}"]`); if (b2) b2.click(); else this.usar(a.obj); return; }
     if (k === 'historia') return this.modal(`<h2>${ic('info')} Historia</h2><p class="esc-big">${esc(this.C.historia)}</p>${this.ayudaControles()}<div class="esc-acts"><button class="esc-b pri" data-e="cerrar">Seguir</button></div>`);
@@ -299,7 +310,7 @@ export class EscapeRoom {
     if (k === 'guardian') return this.guardian();
     if (this.accion) this.accion(k, v, b, e);
   }
-  irEscena(id) { if (!M.escenasPermitidas(this.abiertas).includes(id)) return; this.s.escena = id; this.cerrarModal(); this.guardar(); this.marcarURL(); this.pintar(); }
+  irEscena(id) { if (!M.escenasPermitidas(this.abiertas).includes(id)) return; this.s.escena = id; this.cerrarModal(); this.guardar(); this.marcarURL(); this.pintarTodo(); }
   // --------------------------------------------------------------------------- modal
   modal(html, accion = null, opts = {}) {
     const m = this.$('#escModal'); this.accion = accion; this.alEscribir = null;
@@ -437,7 +448,7 @@ export class EscapeRoom {
   empresa(eid) {
     const e = X.EMPRESAS.find((x) => x.id === eid); const m = this.mi(); m.env = m.env || {};
     const prev = m.env[eid]; const paso = prev ? 3 : 1;
-    const pasos = `<div class="esc-wpuntos chico">${['Oferta', 'Envía', 'Respuesta'].map((t, i) => `<button type="button" tabindex="-1" class="${i + 1 === paso ? 'on' : i + 1 < paso ? 'ok' : ''}">${i + 1 < paso ? ic('check') : i + 1}</button><small>${t}</small>`).join('<i></i>')}</div>`;
+    const pasos = `<div class="esc-wpuntos chico">${['Oferta', 'Envía', 'Respuesta'].map((t, i) => `<button type="button" tabindex="-1" disabled aria-hidden="true" class="${i + 1 === paso ? 'on' : i + 1 < paso ? 'ok' : ''}">${i + 1 < paso ? ic('check') : i + 1}</button><small>${t}</small>`).join('<i></i>')}</div>`;
     const res = prev ? `<div class="esc-resp ${prev.ok ? 'ok' : 'no'}"><span>${ic(prev.ok ? 'circle-check' : 'circle-x')}</span><div><b>${prev.ok ? '¡Te llaman!' : 'No te cogen'}</b><p>${esc(prev.motivo)}</p></div></div>` : '';
     this.modal(`<h2>${ic('building')} ${esc(e.nombre)}</h2>${pasos}
       <div class="esc-oferta"><div><small>${ic('map-pin')} ${esc(e.lugar)} · empresa inventada</small><p>${esc(e.hace)}</p></div><div class="esc-busca"><small>Busca</small><b>${esc(e.busca)}</b></div></div>
@@ -453,7 +464,7 @@ export class EscapeRoom {
     });
   }
   // --------------------------------------------------------------------------- E3 · caza de peligros
-  puntos(L, paso) { return `<div class="esc-wpuntos chico">${L.map((t, i) => `<button type="button" tabindex="-1" class="${i + 1 === paso ? 'on' : i + 1 < paso ? 'ok' : ''}">${i + 1 < paso ? ic('check') : i + 1}</button>${t ? `<small>${esc(t)}</small>` : ''}`).join('<i></i>')}</div>`; }
+  puntos(L, paso) { return `<div class="esc-wpuntos chico">${L.map((t, i) => `<button type="button" tabindex="-1" disabled aria-hidden="true" class="${i + 1 === paso ? 'on' : i + 1 < paso ? 'ok' : ''}">${i + 1 < paso ? ic('check') : i + 1}</button>${t ? `<small>${esc(t)}</small>` : ''}`).join('<i></i>')}</div>`; }
   resp(ok, t, d, icono) { return `<div class="esc-resp ${ok ? 'ok' : 'no'}"><span>${ic(icono || (ok ? 'circle-check' : 'circle-x'))}</span><div><b>${t}</b>${d ? `<p>${d}</p>` : ''}</div></div>`; }
   peligro(pid) {
     const C = this.E.mini.caza; const p = C.peligros.find((x) => x.id === pid); const m = this.mi(); m.hallados = m.hallados || {};
@@ -489,7 +500,7 @@ export class EscapeRoom {
         ${comprobar ? (r.ok ? this.resp(true, '¡Cuadrante correcto!', 'Cumple las 3 reglas.') : this.resp(false, `Aún no: ${r.avisos.length} ${r.avisos.length === 1 ? 'fallo' : 'fallos'}`, 'Mira lo marcado en rojo.')) : ''}
         <p class="esc-pasoq">${ic('hand')} <b>1</b> Toca una persona <b>2</b> Toca su turno</p>
         <div class="esc-pers">${D.personas.map((p) => `<button type="button" class="esc-chip ${elegido === p ? 'on' : ''} ${malP.has(p) ? 'mal' : ''}" draggable="true" data-p="${esc(p)}" data-e="cpers:${esc(p)}">${ic('user')} ${esc(p)} <small>${r.turnosDe[p]}</small></button>`).join('')}</div>
-        <div class="esc-tabla-w"><table class="esc-tabla"><thead><tr><th></th>${D.dias.map((d) => `<th>${esc(d)}</th>`).join('')}</tr></thead><tbody>${D.turnos.map((t) => `<tr><th>${esc(t)}</th>${D.dias.map((d) => { const k = `${d}|${t}`; return `<td class="esc-celda ${malas.has(k) ? 'mal' : ''}" data-celda="${esc(k)}" data-e="ccel:${esc(k)}">${(A[k] || []).map((p) => `<button type="button" class="esc-chip pq" data-e="cquita:${esc(k)}|${esc(p)}">${esc(p)}</button>`).join('')}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
+        <div class="esc-tabla-w"><table class="esc-tabla"><thead><tr><th></th>${D.dias.map((d) => `<th><span class="esc-largo">${esc(d)}</span><span class="esc-corto">${esc(d.slice(0, 3))}</span></th>`).join('')}</tr></thead><tbody>${D.turnos.map((t) => `<tr><th><span class="esc-largo">${esc(t)}</span><span class="esc-corto">${esc(t.slice(0, 3))}</span></th>${D.dias.map((d) => { const k = `${d}|${t}`; return `<td class="esc-celda ${malas.has(k) ? 'mal' : ''}" data-celda="${esc(k)}" data-e="ccel:${esc(k)}">${(A[k] || []).map((p) => `<button type="button" class="esc-chip pq" data-e="cquita:${esc(k)}|${esc(p)}" aria-label="${esc(p)} (tocar para quitar)">${esc(p)}${ic('x')}</button>`).join('')}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
         ${comprobar ? (r.ok ? '' : `<ul class="esc-avisos">${[...r.avisos].sort((a, b) => (a.regla === 'r2') - (b.regla === 'r2')).slice(0, 8).map((a) => `<li>${ic('triangle-exclamation-point')} ${esc(a.texto)}</li>`).join('')}</ul>`) : ''}
         <div class="esc-acts">${comprobar && r.ok ? `<button class="esc-b pri grande" data-e="cerrar">${ic('check')} Seguir</button>` : `<button class="esc-b" data-e="cvaciar">${ic('rotate-ccw')} Vaciar</button><button class="esc-b pri" data-e="ccomp">${ic('circle-check')} Comprobar</button>`}</div>`;
     };
@@ -502,9 +513,11 @@ export class EscapeRoom {
     };
     this.modal(pinta(), (k, v) => {
       if (k === 'cpers') { elegido = elegido === v ? null : v; return re(false); }
-      if (k === 'ccel') { if (!elegido) return this.toast('Primero toca una persona.'); poner(v, elegido); return re(false); }
+      if (k === 'ccel') { if (!elegido) return this.toast(`${ic('hand')} Primero toca una persona (arriba) y luego su turno.`); poner(v, elegido); return re(false); }
+      // con una persona elegida, tocar la celda (aunque sea encima de otro nombre) la añade; si no, el nombre se quita
+      if (k === 'cquita' && elegido && v.split('|')[2] !== elegido) { const [d, t] = v.split('|'); poner(`${d}|${t}`, elegido); return re(false); }
       if (k === 'cquita') { const [d, t, p] = v.split('|'); const kk = `${d}|${t}`; A[kk] = (A[kk] || []).filter((x) => x !== p); m.cuadranteOk = false; this.guardar(); return re(false); }
-      if (k === 'cvaciar') { for (const kk of Object.keys(A)) delete A[kk]; m.cuadranteOk = false; this.guardar(); return re(false); }
+      if (k === 'cvaciar') { elegido = null; for (const kk of Object.keys(A)) delete A[kk]; m.cuadranteOk = false; this.guardar(); return re(false); }
       if (k === 'ccomp') { const r = M.cuadranteComprobar(D, A); m.cuadranteOk = r.ok; if (r.ok) { this.inv('cuadrante', 'calendar', 'Cuadrante correcto'); this.energia(+6); pitido('ok', this.mudo); } else { this.energia(-6); pitido('mal', this.mudo); } this.guardar(); return re(true); }
     }, { ancho: true });
     arrastre();
@@ -593,7 +606,7 @@ export class EscapeRoom {
   abierta(id) {
     this.abiertas.add(id); if (this.s.llamada?.esc === id) this.s.llamada = null; this.guardar(); clearInterval(this.tPuertas);
     pitido('puerta', this.mudo); this.inv('llave:' + id, 'key', `Llave de «${this.C.escenarios[M.ESCENAS.indexOf(id)].titulo}»`);
-    this.pintar();
+    this.pintarTodo();
     this.modal(`<h2>${ic('door-open')} ¡Puerta abierta!</h2><p class="esc-big">${id === 'E5' ? esc(X.TEXTOS.fin) : 'Has superado esta escena.'}</p><div class="esc-acts"><button class="esc-b pri" data-e="usar:puerta">${id === 'E5' ? 'Ver el final' : 'Pasar a la siguiente escena'}</button></div>`);
   }
   vigilarPuertas() {
