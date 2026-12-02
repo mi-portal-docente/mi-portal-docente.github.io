@@ -10,7 +10,7 @@ import { BIBLIOTECA, asignatura } from '../lms/biblioteca.js';
 import { planMigracion, sinDuplicadas } from '../lms/entrega.js';
 import { confirmar } from './dialogo.js';
 import { PRACTICES } from '../circ/practices.js';
-import { leerGuiadas, escribirGuiadas, sinTokens, leerEvaluaciones, escribirEvaluaciones, leerViv, escribirViv, leerVivEv, escribirVivEv } from '../circ/guiadas.js';
+import { leerGuiadas, escribirGuiadas, sinTokens, leerEvaluaciones, escribirEvaluaciones, leerViv, escribirViv, leerVivEv, escribirVivEv, leerCerradas, escribirCerradas, claveLab, claveAct, claveProy } from '../circ/guiadas.js';
 import { VIV_TODAS as VIV_PR, VIV_EV, VIV_REGISTRO, progresoRegistro } from '../viv/indice.js';
 import { EVALS, idAutonoma } from '../circ/evaluaciones.js';
 import { crearClase } from './clase-ui.js';
@@ -262,11 +262,13 @@ export function crearPanel({ db, PORTAL, email, aula }) {
   // Antes vivía en «Grupos y códigos»: prácticas guiadas (desbloqueo), progreso en Circuitos y en Vivienda. Ahora, además,
   // el concurso: un interruptor por grupo que muestra a los alumnos la clasificación anónima (solo nº de lista).
   const gruposLab = () => [...st.grupos.values()].filter((g) => (g.asignaturas || []).includes('eee')).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-  const VISTAS_PG = [['concurso', 'trophy', 'Concurso'], ['circ', 'chart-column', 'Circuitos'], ['viv', 'house', 'Vivienda'], ['guiadas', 'lock-open', 'Prácticas guiadas']];
-  function grupoPg() { const L = gruposLab(); return L.find((g) => g.id === st.pg.grupo) || L[0] || null; }
+  const VISTAS_PG = [['concurso', 'trophy', 'Concurso'], ['circ', 'chart-column', 'Circuitos'], ['viv', 'house', 'Vivienda'], ['guiadas', 'lock-open', 'Prácticas guiadas'], ['labs', 'lock', 'Candados de laboratorios']];
+  const todosGrupos = () => [...st.grupos.values()].filter((g) => (g.asignaturas || []).some((a) => (window.PORTAL_CATALOGO?.apartados?.[a] || []).length || (window.PORTAL_CATALOGO?.actividades || []).some((x) => x.asig === a))).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  const gruposVista = () => (st.pg.vista === 'labs' ? todosGrupos() : gruposLab());
+  function grupoPg() { const L = gruposVista(); return L.find((g) => g.id === st.pg.grupo) || L[0] || null; }
   function pintarProgreso(todo) {
     const bar = $('#pnProgBar'), cuerpo = $('#pnProg'); if (!bar || !cuerpo) return;
-    const L = gruposLab(); const g = grupoPg();
+    const L = gruposVista(); const g = grupoPg();
     if (todo || !bar.firstChild || bar.dataset.n !== String(L.length + ':' + (g?.id || '') + ':' + st.pg.vista)) {
       bar.dataset.n = L.length + ':' + (g?.id || '') + ':' + st.pg.vista;
       if (!g) { bar.innerHTML = ''; cuerpo.innerHTML = `<p class="pn-vacio">${st.listo.g ? 'No hay ningún grupo con Electricidad y electrónica (EEE). Crea uno en «Grupos y códigos».' : 'Cargando…'}</p>`; return; }
@@ -275,7 +277,7 @@ export function crearPanel({ db, PORTAL, email, aula }) {
     } else if (!g) return;
     if (!todo && cuerpo.contains(document.activeElement) && st.pg.vista === 'guiadas') return; // no pisar lo que se está tocando
     const v = st.pg.vista;
-    cuerpo.innerHTML = `<div data-grupo="${esc(g.id)}">${v === 'circ' ? progresoHTML(g) : v === 'viv' ? progresoVivHTML(g) : v === 'guiadas' ? guiadasHTML(g) : concursoProfeHTML(g)}</div>`;
+    cuerpo.innerHTML = `<div data-grupo="${esc(g.id)}">${v === 'circ' ? progresoHTML(g) : v === 'viv' ? progresoVivHTML(g) : v === 'guiadas' ? guiadasHTML(g) : v === 'labs' ? labsHTML(g) : concursoProfeHTML(g)}</div>`;
   }
   // Una fila por nº de lista con las entregas reales (la fuente fiable) y, si el alumno publicó otro resumen, un aviso.
   function filasConcurso(g) {
@@ -328,8 +330,27 @@ export function crearPanel({ db, PORTAL, email, aula }) {
       <div class="pn-gl">${VIV_EV.map(e => `<label class="pn-chk"><input type="checkbox" data-gvev="${esc(e.id)}" ${leerVivEv(g.apartados).has(e.id) ? 'checked' : ''}> Nivel ${e.nivel} · ${esc(e.title)}</label>`).join('')}</div>
       <span class="pn-msg" id="pnGdMsg"></span></section>`;
   }
+  // Candados de laboratorios, actividades 3D y proyectos de ESP32, de todas las asignaturas del grupo (token «cerradas:» en «apartados»).
+  // Por defecto todo abierto; cerrar solo impide entrar (avance, entregas y notas no se tocan). Los mismos candados salen en cada tarjeta.
+  function labsHTML(g) {
+    const C = window.PORTAL_CATALOGO || {}; const cer = leerCerradas(g.apartados);
+    const fila = (clave, nombre, ic) => `<label class="pn-chk pn-sw pn-gl-fila"><input type="checkbox" data-gl="${esc(clave)}" ${cer.has(clave) ? '' : 'checked'}> <span class="pn-sw-t">${lucide(cer.has(clave) ? 'lock' : 'lock-open')} ${esc(nombre)} <small>${cer.has(clave) ? 'cerrado' : 'abierto'}</small></span></label>`;
+    const bloques = (g.asignaturas || []).map((a) => {
+      const labs = (C.apartados?.[a] || []).filter((x) => x.active); const acts = (C.actividades || []).filter((x) => x.asig === a);
+      if (!labs.length && !acts.length) return '';
+      const proy = a === 'eee' ? (C.proyectos || []) : [];
+      return `<h4>${esc(asignatura(a)?.corto || a)}</h4>
+        ${labs.length ? `<div class="pn-gl">${labs.map((x) => fila(claveLab(a, x.id), x.nombre)).join('')}</div>` : ''}
+        ${proy.length ? `<p class="pn-small">Proyectos de ESP32 (cada uno, por separado):</p><div class="pn-gl">${proy.map((x) => fila(claveProy(x.n), `Proyecto ${x.n} · ${x.titulo}`)).join('')}</div>` : ''}
+        ${acts.length ? `<p class="pn-small">Actividades 3D (el examen de cada una tiene su propio candado en la actividad):</p><div class="pn-gl">${acts.map((x) => fila(claveAct(a, x.id), x.titulo)).join('')}</div>` : ''}`;
+    }).join('');
+    return `<section class="pn-guiadas pn-labs" aria-label="Candados de laboratorios de ${esc(g.nombre)}">
+      <p class="pn-small">${lucide('lock')} Abre o cierra a <b>${esc(g.nombre)}</b> cada laboratorio, actividad 3D y proyecto. <b>Todo está abierto</b> hasta que cierres algo. Al cerrar, el alumno ve la tarjeta con candado y no puede entrar; lo que ya hizo (avance, entregas y notas) se conserva y vuelve al abrirlo. Dentro de Circuitos y Vivienda, cada práctica y cada nivel tienen su candado en «Prácticas guiadas». También puedes pulsar el candado de cada tarjeta, en <b>Laboratorio</b>.</p>
+      ${bloques || '<p class="pn-vacio">Este grupo no tiene laboratorios.</p>'}
+      <span class="pn-msg" id="pnGdMsg" role="status"></span></section>`;
+  }
   async function guardarGuiadas(g, ids, ev) {
-    const apartados = ev === 'viv' ? escribirViv(g.apartados, ids) : ev === 'vivev' ? escribirVivEv(g.apartados, ids) : ev ? escribirEvaluaciones(g.apartados, ids) : escribirGuiadas(g.apartados, ids);
+    const apartados = ev === 'cerr' ? escribirCerradas(g.apartados, ids) : ev === 'viv' ? escribirViv(g.apartados, ids) : ev === 'vivev' ? escribirVivEv(g.apartados, ids) : ev ? escribirEvaluaciones(g.apartados, ids) : escribirGuiadas(g.apartados, ids);
     const msg = () => document.getElementById('pnGdMsg');
     try {
       const b = writeBatch(db);
@@ -371,6 +392,7 @@ export function crearPanel({ db, PORTAL, email, aula }) {
         v.apartados = escribirEvaluaciones(v.apartados, v.asignaturas.includes('eee') ? [...leerEvaluaciones(g.apartados)] : []);
         v.apartados = escribirViv(v.apartados, v.asignaturas.includes('eee') && leerViv(g.apartados) ? [...leerViv(g.apartados)] : null);
         v.apartados = escribirVivEv(v.apartados, v.asignaturas.includes('eee') ? [...leerVivEv(g.apartados)] : []);
+        v.apartados = escribirCerradas(v.apartados, [...leerCerradas(g.apartados)]);
         v.apartados = conUnion(v.apartados, (g.apartados || []).find(esTokenUnion) || null);
         v.apartados = conBajas(v.apartados, g.apartados, v.asignaturas);
         b.update(doc(db, 'grupos', g.id), { nombre: v.nombre, asignaturas: v.asignaturas, apartados: v.apartados, horario: v.horario, curso: v.curso, alumnos: v.alumnos });
@@ -667,6 +689,11 @@ export function crearPanel({ db, PORTAL, email, aula }) {
       if (t.dataset.gd === 'modo') return guardarGuiadas(g, t.checked ? [] : null);
       const sel = new Set(leerGuiadas(g.apartados) || []); if (t.checked) sel.add(t.dataset.gd); else sel.delete(t.dataset.gd);
       return guardarGuiadas(g, PRACTICES.map(p => p.id).filter(id => sel.has(id)));
+    }
+    if (t.dataset.gl) {
+      const g = st.grupos.get(t.closest('[data-grupo]')?.dataset.grupo || ''); if (!g) return;
+      const sel = leerCerradas(g.apartados); if (t.checked) sel.delete(t.dataset.gl); else sel.add(t.dataset.gl);
+      return guardarGuiadas(g, [...sel], 'cerr');
     }
     if (t.dataset.gev) {
       const g = st.grupos.get(t.closest('[data-grupo]')?.dataset.grupo || ''); if (!g) return;

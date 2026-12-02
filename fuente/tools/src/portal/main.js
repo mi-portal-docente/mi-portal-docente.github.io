@@ -205,10 +205,10 @@ const PORTAL = window.PORTAL = {
   // Laboratorio de Circuitos (profesor): grupos con EEE y guardar sus «apartados» (candados de prácticas y
   // niveles). Escribe lo mismo que el panel (grupo + su código de acceso), sin reglas nuevas.
   circ: {
-    grupos() {
+    grupos(asig = 'eee') {
       if (rol !== 'profesor' || !aula) return [];
-      let L = PORTAL.aula.gruposConAsignatura('eee');
-      if (!L.length) L = [...aula.st.grupos.values()].filter((g) => (g.asignaturas || []).includes('eee'));
+      let L = PORTAL.aula.gruposConAsignatura(asig);
+      if (!L.length) L = [...aula.st.grupos.values()].filter((g) => (g.asignaturas || []).includes(asig));
       return L.map((g) => ({ id: g.id, nombre: g.nombre || g.id, apartados: (g.apartados || []).slice() })).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
     },
     async guardarApartados(grupoId, apartados) {

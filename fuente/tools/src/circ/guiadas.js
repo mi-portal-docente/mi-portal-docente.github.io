@@ -15,7 +15,7 @@ export function escribirGuiadas(apartados, ids) {
   return [...resto, PREFIJO + [...new Set(ids)].join(',')];
 }
 export const guiadaAbierta = (apartados, id) => { const s = leerGuiadas(apartados); return !s || s.has(id); };
-export const sinTokens = (apartados) => (Array.isArray(apartados) ? apartados : []).filter((x) => !esToken(x) && !esTokenEv(x) && !(typeof x === 'string' && (x.startsWith('vivienda:') || x.startsWith('vivev:') || x.startsWith('union:') || x.startsWith('baja:'))));
+export const sinTokens = (apartados) => (Array.isArray(apartados) ? apartados : []).filter((x) => !esToken(x) && !esTokenEv(x) && !(typeof x === 'string' && (x.startsWith('vivienda:') || x.startsWith('vivev:') || x.startsWith('union:') || x.startsWith('baja:') || x.startsWith('cerradas:'))));
 // «Evaluación de circuitos»: los niveles (n1, n2…) van en otro token, «evaluacion:n1,n2». A diferencia de
 // las prácticas guiadas, sin token están TODOS cerrados para los alumnos: el profesor abre cada nivel.
 export const PREFIJO_EV = 'evaluacion:';
@@ -73,3 +73,26 @@ export function escribirVivEv(apartados, ids) {
 }
 export const vivEvAbierta = (apartados, id) => leerVivEv(apartados).has(id);
 export function alternarVivEv(apartados, id, abrir, ids) { const s = leerVivEv(apartados); if (abrir) s.add(id); else s.delete(id); return escribirVivEv(apartados, ids.filter((x) => s.has(x))); }
+
+// Candado de laboratorios y actividades (todas las asignaturas): el profesor cierra o abre cada laboratorio, actividad 3D o
+// proyecto de ESP32 para un grupo. Token «cerradas:eee.circuitos,tic1.web,eee.act-cables,eee.p3» en «apartados» (mismo sitio y mismo
+// criterio que los demás candados: sin token, todo abierto, como siempre). Clave = «<asignatura>.<id>»; actividades «<asig>.act-<id>»;
+// proyectos de ESP32 «eee.p<n>». Cerrar solo impide ENTRAR: no toca avance, entregas ni notas.
+export const PREFIJO_CERR = 'cerradas:';
+export const esTokenCerr = (x) => typeof x === 'string' && x.startsWith(PREFIJO_CERR);
+export const claveLab = (asig, id) => `${asig}.${id}`;
+export const claveAct = (asig, id) => `${asig}.act-${id}`;
+export const claveProy = (n) => `eee.p${n}`;
+export function leerCerradas(apartados) {
+  const t = (Array.isArray(apartados) ? apartados : []).find(esTokenCerr);
+  return new Set(t == null ? [] : t.slice(PREFIJO_CERR.length).split(',').map((x) => x.trim()).filter((x) => /^[a-z0-9_.-]{1,30}$/i.test(x)));
+}
+export function escribirCerradas(apartados, ids) {
+  const resto = (Array.isArray(apartados) ? apartados : []).filter((x) => !esTokenCerr(x));
+  const L = [...new Set(ids || [])]; return L.length ? [...resto, PREFIJO_CERR + L.join(',')] : resto;
+}
+export const labAbierto = (apartados, clave) => !leerCerradas(apartados).has(clave);
+export function alternarCerrada(apartados, clave, abrir) {
+  const s = leerCerradas(apartados); if (abrir) s.delete(clave); else s.add(clave);
+  return escribirCerradas(apartados, [...s]);
+}
