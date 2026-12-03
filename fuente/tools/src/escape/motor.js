@@ -1,5 +1,5 @@
 // Escape room «Rumbo al empleo» (antes «Sobrevive a la vida real»): lógica pura (sin DOM ni Firebase). Probada en escape_test.mjs.
-import { CV_BLOQUES, CORREO, EMPRESAS, EMPRESA_OK, INVERSOR, CV_CAMPOS, CV_FOTO, REGLA_CORREO, REGLA_CARTA, LIBRETA, REGLA_ELECCION, PELIGRO_TEXTO, REGLA_MEJORA, REGLA_INF_CUADRANTE, REGLA_INF_FACTURA, INV_REGLAS, CURSOS, COMPETENCIA, contarItems } from './extra.js';
+import { CV_BLOQUES, CORREO, EMPRESAS, EMPRESA_OK, INVERSOR, CV_CAMPOS, CV_FOTO, REGLA_CORREO, REGLA_CARTA, LIBRETA, REGLA_ELECCION, PELIGRO_TEXTO, REGLA_MEJORA, PROTECCION, RESPONSABLE, REGLA_INF_CUADRANTE, REGLA_INF_FACTURA, INV_REGLAS, CURSOS, COMPETENCIA, contarItems } from './extra.js';
 
 export const ESCENAS = ['E1', 'E2', 'E3', 'E4', 'E5'];
 export const VERSION = 1;
@@ -78,6 +78,19 @@ export function escenasJugables(abiertas, sesiones = null) {
   const ok = []; for (const e of P) { if (!sesiones.has(e)) break; ok.push(e); } return ok.length ? ok : ['E1'];
 }
 export function escenaJugable(pedida, abiertas, sesiones = null) { const ok = escenasJugables(abiertas, sesiones); return ok.includes(pedida) ? pedida : ok[ok.length - 1]; }
+// A7 · En casa no se abre ninguna puerta: el PIN del guardián solo vale en horario de clase (L–V 8:00–15:00, hora de Madrid).
+//  Si el grupo tiene horario propio en el portal, manda ese. El profesor siempre puede abrir desde su panel.
+export const HORARIO_PUERTA = { dias: [1, 2, 3, 4, 5], desde: 8 * 60, hasta: 15 * 60 };
+export function minutosMadrid(ahora = Date.now()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ahora)).map((x) => [x.type, x.value]));
+  return { dia: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday) + 1, min: (+p.hour) * 60 + (+p.minute) };
+}
+export function puertaEnClase(ahora = Date.now(), horario = null) {
+  const h = horario && Array.isArray(horario.dias) ? horario : HORARIO_PUERTA;
+  let dia, min;
+  if (h === horario && h.offset != null) { const t = new Date(ahora + h.offset * 60000); dia = t.getUTCDay() || 7; min = t.getUTCHours() * 60 + t.getUTCMinutes(); } else ({ dia, min } = minutosMadrid(ahora));
+  return h.dias.includes(dia) && min >= h.desde && min < h.hasta;
+}
 export const terminado = (abiertas) => (abiertas instanceof Set ? abiertas : new Set(abiertas || [])).has('E5');
 
 // ---------------------------------------------------------------- E1 · CV y correo
@@ -224,7 +237,7 @@ export function listaTextos(C, escId, s = {}) {
     for (const c of CURSOS) if (ev['curso_' + c.id]?.t) L.push({ id: 'curso_' + c.id, etiqueta: 'Curso · ' + c.titulo });
     if (ev.empresas?.t) L.push({ id: 'empresas', etiqueta: 'Tus 3 empresas (versión anterior)' });
   }
-  if (escId === 'E3') { for (const p of C.escenarios[2].mini.caza.peligros) if (ev['pel_' + p.id]?.t) L.push({ id: 'pel_' + p.id, etiqueta: 'Peligro · ' + p.objeto }); L.push({ id: 'mejora', etiqueta: 'Tu mejora y su coste aproximado' }); }
+  if (escId === 'E3') { for (const p of C.escenarios[2].mini.caza.peligros) if (ev['pel_' + p.id]?.t) { const pr = s?.mini?.E3?.prot?.[p.id]; L.push({ id: 'pel_' + p.id, etiqueta: 'Peligro · ' + p.objeto + (pr ? ` (colectiva: ${pr.colectiva} · EPI: ${pr.epi})` : '') }); } L.push({ id: 'mejora', etiqueta: 'Tu mejora y su coste aproximado' }); L.push({ id: 'responsable', etiqueta: '¿Quién es responsable? ' + (({ empresa: 'Solo la empresa', trabajador: 'Solo el trabajador', ambos: 'La empresa y el trabajador' })[s?.mini?.E3?.quien] || '') }); }
   if (escId === 'E4') { L.push({ id: 'inf_cuadrante', etiqueta: 'Informe · ' + REGLA_INF_CUADRANTE.titulo }); L.push({ id: 'inf_factura', etiqueta: 'Informe · ' + REGLA_INF_FACTURA.titulo }); }
   if (escId === 'E5') for (const p of C.escenarios[4].mini.empresa.pasos) L.push({ id: 'inv_' + p.id, etiqueta: p.etiqueta + (s.mini?.E5?.pasos?.[p.id]?.eleccion ? ' (' + s.mini.E5.pasos[p.id].eleccion + ')' : '') });
   return L;
@@ -243,6 +256,19 @@ export function campoTextoOk(campo, valor) {
 export function cazaComprobar(peligro, eleccion = {}) {
   const mal = ['riesgo', 'senal', 'medida'].filter((k) => norm(eleccion[k]) !== norm(peligro[k]));
   return { ok: mal.length === 0, mal };
+}
+
+// D2: protección colectiva y EPI de un peligro (índices o textos de PROTECCION). Peligros sin datos: no se pregunta.
+export function protComprobar(pid, eleccion = {}) {
+  const P = PROTECCION[pid]; if (!P) return { ok: true, mal: [] };
+  const mal = ['colectiva', 'epi'].filter((k) => norm(eleccion[k]) !== norm(PROTECCION[k][P[k]]));
+  return { ok: mal.length === 0, mal };
+}
+// D3: quién es responsable (empresa, trabajador o ambos) + por qué.
+export function revisarResponsable(quien, texto) {
+  const t = revisarTexto(RESPONSABLE.regla, texto); const eleccionOk = quien === RESPONSABLE.ok;
+  const fallos = [...(!quien ? ['Elige quién es responsable.'] : !eleccionOk ? [RESPONSABLE.mal[quien] || 'Revisa quién es responsable.'] : []), ...t.fallos];
+  return { ok: eleccionOk && t.ok, eleccionOk, texto: t, fallos };
 }
 
 // ---------------------------------------------------------------- E4 · cuadrante y factura
@@ -296,7 +322,7 @@ export function reto(esc, s, retoJuego = {}) {
     pasos = [{ t: R[0] || 'Consigue una entrevista.', ok: !!mi.entrevista }, { t: R[1] || esc.reto[0] + ' ' + esc.reto[1], ok: L.ok }, { t: R[2] || esc.reto[2], ok: L.ok && L.eleccion.ok && !!ev._entregado }];
   } else if (esc.id === 'E3') {
     const n = esc.mini.caza.peligros.length; const hall = Object.keys(mi.hallados || {}).length;
-    pasos = [{ t: `${esc.reto[0]} (${hall}/${n})`, ok: hall >= n }, { t: R[1] || esc.reto[1], ok: hall >= n }, { t: esc.reto[2], ok: revisarMejora(txt(ev, 'mejora')).ok && !!ev._entregado }];
+    pasos = [{ t: `${esc.reto[0]} (${hall}/${n})`, ok: hall >= n }, { t: R[1] || esc.reto[1], ok: hall >= n }, { t: esc.reto[2], ok: revisarMejora(txt(ev, 'mejora')).ok && revisarResponsable(mi.quien, txt(ev, 'responsable')).ok && !!ev._entregado }];
   } else if (esc.id === 'E4') {
     const I = revisarInforme(ev);
     pasos = [{ t: esc.reto[0], ok: !!mi.cuadranteOk }, { t: esc.reto[1], ok: !!mi.facturaOk }, { t: R[2] || 'Escribe tu informe al jefe de turno.', ok: I.cuadrante.ok && I.factura.ok && !!ev._entregado }];

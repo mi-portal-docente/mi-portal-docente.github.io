@@ -383,7 +383,7 @@ function entrarAlumno(uid, s, c) {
   rol = 'alumno'; PORTAL.rol = 'alumno'; PORTAL.esProfesor = false;
   ses = { uid, ...s, grupoNombre: c.nombre }; codDoc = c;
   // Matrícula por asignatura: las asignaturas en las que este nº está de baja no se ven (el resto de la clase sí)
-  window.PORTAL_SESION = { asignaturas: asignaturasEfectivas(c.asignaturas, c.apartados, s.numero), apartados: (c.apartados || []).slice(), bajas: bajasDe(c.apartados, s.numero), grupo: c.nombre, numero: s.numero };
+  window.PORTAL_SESION = { asignaturas: asignaturasEfectivas(c.asignaturas, c.apartados, s.numero), apartados: (c.apartados || []).slice(), bajas: bajasDe(c.apartados, s.numero), grupo: c.nombre, numero: s.numero, horario: c.horario || null };
   aula = crearAula({ db: fb.db, rol: 'alumno', ses: { ...ses, asignaturas: (c.asignaturas || []).slice() } });
   vistas = crearVistas({ db: fb.db, aula, rol: 'alumno', ses, uid: () => uid });
   clase = crearClase({ db: fb.db, aula, rol: 'alumno', ses, estado: vistas.estado });
