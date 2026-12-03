@@ -1,5 +1,6 @@
 // Escape room «Rumbo al empleo» (antes «Sobrevive a la vida real»): lógica pura (sin DOM ni Firebase). Probada en escape_test.mjs.
-import { CV_BLOQUES, CORREO, EMPRESAS, EMPRESA_OK, INVERSOR, CV_CAMPOS, CV_FOTO, REGLA_CORREO, REGLA_CARTA, LIBRETA, REGLA_ELECCION, PELIGRO_TEXTO, REGLA_MEJORA, REGLA_INF_CUADRANTE, REGLA_INF_FACTURA, INV_REGLAS, CURSOS, COMPETENCIA, contarItems } from './extra.js';
+import { CV_BLOQUES, CORREO, EMPRESAS, EMPRESA_OK, INVERSOR, CV_CAMPOS, CV_FOTO, REGLA_CORREO, REGLA_CARTA, LIBRETA, REGLA_ELECCION, PELIGRO_TEXTO, REGLA_MEJORA, PROTECCION, RESPONSABLE, REGLA_INF_CUADRANTE, REGLA_INF_FACTURA, INV_REGLAS, CURSOS, COMPETENCIA, contarItems } from './extra.js';
+import { PASOS_E5, leerSpin, textosE5, aprobados as aprobadosE5, resumenE5 } from './e5/modelo.js'; // E5 spin-off (bloque F)
 
 export const ESCENAS = ['E1', 'E2', 'E3', 'E4', 'E5'];
 export const VERSION = 1;
@@ -50,16 +51,37 @@ export function restaurar(servidor, local) {
   return s;
 }
 // Escenas a las que se puede entrar: E1 y cada una cuya puerta anterior esté abierta (en orden).
-export function escenasPermitidas(abiertas) {
-  const A = abiertas instanceof Set ? abiertas : new Set(abiertas || []);
-  const ok = ['E1'];
-  for (let i = 0; i < ESCENAS.length - 1; i++) { if (A.has(ESCENAS[i])) ok.push(ESCENAS[i + 1]); else break; }
+// «saltos» (I2, «Abrir escenario» del profesor): escenas a las que puede entrar aunque no haya superado las anteriores.
+export function escenasPermitidas(abiertas, saltos = null) {
+  const A = abiertas instanceof Set ? abiertas : new Set(abiertas || []); const S = saltos instanceof Set ? saltos : new Set(saltos || []);
+  const ok = ['E1']; let prev = true;
+  for (let i = 1; i < ESCENAS.length; i++) { const e = ESCENAS[i]; const si = S.has(e) || (prev && A.has(ESCENAS[i - 1])); if (si) ok.push(e); prev = si; }
   return ok;
 }
 // Una escena pedida (por URL o por el estado guardado) solo vale si está permitida; si no, la última permitida.
-export function escenaPermitida(pedida, abiertas) {
-  const ok = escenasPermitidas(abiertas);
+export function escenaPermitida(pedida, abiertas, saltos = null) {
+  const ok = escenasPermitidas(abiertas, saltos);
   return ok.includes(pedida) ? pedida : ok[ok.length - 1];
+}
+// ---------------------------------------------------------------- I2 · «Abrir escenario» (por alumno o para todo el grupo)
+// Claves en el mismo token «cerradas:» de «apartados» (sin cambiar reglas): «proy2.escsalto-E5» = todo el grupo;
+// «proy2.escsalto-E5-n7» = solo el nº 7. Saltar NO abre puertas ni borra nada: las escenas saltadas quedan «no superada».
+export const claveSalto = (e, numero = null) => `proy2.escsalto-${e}${numero ? '-n' + (+numero) : ''}`;
+const clavesCerr = (apartados) => { const t = (Array.isArray(apartados) ? apartados : []).find((x) => typeof x === 'string' && x.startsWith('cerradas:')); return new Set(t ? t.slice(9).split(',').map((x) => x.trim()) : []); };
+// Escenas con salto para este alumno (numero = su nº de lista; null = solo las del grupo).
+export function saltosDe(apartados, numero = null) {
+  const L = clavesCerr(apartados); return new Set(ESCENAS.filter((e) => e !== 'E1' && (L.has(claveSalto(e)) || (numero != null && L.has(claveSalto(e, numero))))));
+}
+// Todos los saltos del grupo: { grupo: Set, alumnos: Map(nº → Set) } (para el panel)
+export function saltosGrupo(apartados) {
+  const L = clavesCerr(apartados); const grupo = new Set(); const alumnos = new Map();
+  for (const k of L) { const m = /^proy2\.escsalto-(E[2-5])(?:-n(\d{1,3}))?$/.exec(k); if (!m) continue; if (!m[2]) grupo.add(m[1]); else { const n = +m[2]; if (!alumnos.has(n)) alumnos.set(n, new Set()); alumnos.get(n).add(m[1]); } }
+  return { grupo, alumnos };
+}
+// Escenas anteriores al salto más alto que no tienen la puerta abierta: se muestran como «no superada».
+export function noSuperadas(abiertas, saltos) {
+  const A = abiertas instanceof Set ? abiertas : new Set(abiertas || []); const S = saltos instanceof Set ? saltos : new Set(saltos || []);
+  const max = Math.max(-1, ...[...S].map((e) => ESCENAS.indexOf(e))); return ESCENAS.slice(0, Math.max(0, max)).filter((e) => !A.has(e));
 }
 // ---------------------------------------------------------------- sesiones: el profesor abre cada escena para la clase
 // Se guarda en «apartados» del grupo, dentro del token de candados «cerradas:» que ya existe (sin cambiar reglas).
@@ -73,11 +95,27 @@ export function sesionesAbiertas(apartados) {
   return new Set(ESCENAS.filter((e) => e === 'E1' || (SESION_DEFECTO.has(e) !== L.has(claveSesion(e)))));
 }
 // Escenas en las que puede jugar ahora: puerta anterior abierta Y sesión abierta por el profesor.
-export function escenasJugables(abiertas, sesiones = null) {
-  const P = escenasPermitidas(abiertas); if (!sesiones) return P;
-  const ok = []; for (const e of P) { if (!sesiones.has(e)) break; ok.push(e); } return ok.length ? ok : ['E1'];
+// Con «saltos» (I2): la escena saltada se puede jugar aunque su sesión esté cerrada (lo ha decidido el profesor).
+export function escenasJugables(abiertas, sesiones = null, saltos = null) {
+  const S = saltos instanceof Set ? saltos : new Set(saltos || []);
+  const P = escenasPermitidas(abiertas, S); if (!sesiones) return P;
+  const ok = []; for (let i = 0; i < P.length; i++) { const e = P[i]; if (sesiones.has(e) || S.has(e)) ok.push(e); else if (!P.slice(i + 1).some((x) => S.has(x))) break; }
+  return ok.length ? ok : ['E1'];
 }
-export function escenaJugable(pedida, abiertas, sesiones = null) { const ok = escenasJugables(abiertas, sesiones); return ok.includes(pedida) ? pedida : ok[ok.length - 1]; }
+export function escenaJugable(pedida, abiertas, sesiones = null, saltos = null) { const ok = escenasJugables(abiertas, sesiones, saltos); return ok.includes(pedida) ? pedida : ok[ok.length - 1]; }
+// A7 · En casa no se abre ninguna puerta: el PIN del guardián solo vale en horario de clase (L–V 8:00–15:00, hora de Madrid).
+//  Si el grupo tiene horario propio en el portal, manda ese. El profesor siempre puede abrir desde su panel.
+export const HORARIO_PUERTA = { dias: [1, 2, 3, 4, 5], desde: 8 * 60, hasta: 15 * 60 };
+export function minutosMadrid(ahora = Date.now()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ahora)).map((x) => [x.type, x.value]));
+  return { dia: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday) + 1, min: (+p.hour) * 60 + (+p.minute) };
+}
+export function puertaEnClase(ahora = Date.now(), horario = null) {
+  const h = horario && Array.isArray(horario.dias) ? horario : HORARIO_PUERTA;
+  let dia, min;
+  if (h === horario && h.offset != null) { const t = new Date(ahora + h.offset * 60000); dia = t.getUTCDay() || 7; min = t.getUTCHours() * 60 + t.getUTCMinutes(); } else ({ dia, min } = minutosMadrid(ahora));
+  return h.dias.includes(dia) && min >= h.desde && min < h.hasta;
+}
 export const terminado = (abiertas) => (abiertas instanceof Set ? abiertas : new Set(abiertas || [])).has('E5');
 
 // ---------------------------------------------------------------- E1 · CV y correo
@@ -224,9 +262,10 @@ export function listaTextos(C, escId, s = {}) {
     for (const c of CURSOS) if (ev['curso_' + c.id]?.t) L.push({ id: 'curso_' + c.id, etiqueta: 'Curso · ' + c.titulo });
     if (ev.empresas?.t) L.push({ id: 'empresas', etiqueta: 'Tus 3 empresas (versión anterior)' });
   }
-  if (escId === 'E3') { for (const p of C.escenarios[2].mini.caza.peligros) if (ev['pel_' + p.id]?.t) L.push({ id: 'pel_' + p.id, etiqueta: 'Peligro · ' + p.objeto }); L.push({ id: 'mejora', etiqueta: 'Tu mejora y su coste aproximado' }); }
+  if (escId === 'E3') { for (const p of C.escenarios[2].mini.caza.peligros) if (ev['pel_' + p.id]?.t) { const pr = s?.mini?.E3?.prot?.[p.id]; L.push({ id: 'pel_' + p.id, etiqueta: 'Peligro · ' + p.objeto + (pr ? ` (colectiva: ${pr.colectiva} · EPI: ${pr.epi})` : '') }); } L.push({ id: 'mejora', etiqueta: 'Tu mejora y su coste aproximado' }); L.push({ id: 'responsable', etiqueta: '¿Quién es responsable? ' + (({ empresa: 'Solo la empresa', trabajador: 'Solo el trabajador', ambos: 'La empresa y el trabajador' })[s?.mini?.E3?.quien] || '') }); }
   if (escId === 'E4') { L.push({ id: 'inf_cuadrante', etiqueta: 'Informe · ' + REGLA_INF_CUADRANTE.titulo }); L.push({ id: 'inf_factura', etiqueta: 'Informe · ' + REGLA_INF_FACTURA.titulo }); }
-  if (escId === 'E5') for (const p of C.escenarios[4].mini.empresa.pasos) L.push({ id: 'inv_' + p.id, etiqueta: p.etiqueta + (s.mini?.E5?.pasos?.[p.id]?.eleccion ? ' (' + s.mini.E5.pasos[p.id].eleccion + ')' : '') });
+  if (escId === 'E5') { L.push(...textosE5(s).map(({ id, etiqueta }) => ({ id, etiqueta })));
+    for (const p of C.escenarios[4].mini.empresa.pasos) if (ev['inv_' + p.id]?.t) L.push({ id: 'inv_' + p.id, etiqueta: '(versión anterior) ' + p.etiqueta + (s.mini?.E5?.pasos?.[p.id]?.eleccion ? ' (' + s.mini.E5.pasos[p.id].eleccion + ')' : '') }); }
   return L;
 }
 // Cursos hechos en el Centro de formación, tal y como salen en el CV
@@ -243,6 +282,19 @@ export function campoTextoOk(campo, valor) {
 export function cazaComprobar(peligro, eleccion = {}) {
   const mal = ['riesgo', 'senal', 'medida'].filter((k) => norm(eleccion[k]) !== norm(peligro[k]));
   return { ok: mal.length === 0, mal };
+}
+
+// D2: protección colectiva y EPI de un peligro (índices o textos de PROTECCION). Peligros sin datos: no se pregunta.
+export function protComprobar(pid, eleccion = {}) {
+  const P = PROTECCION[pid]; if (!P) return { ok: true, mal: [] };
+  const mal = ['colectiva', 'epi'].filter((k) => norm(eleccion[k]) !== norm(PROTECCION[k][P[k]]));
+  return { ok: mal.length === 0, mal };
+}
+// D3: quién es responsable (empresa, trabajador o ambos) + por qué.
+export function revisarResponsable(quien, texto) {
+  const t = revisarTexto(RESPONSABLE.regla, texto); const eleccionOk = quien === RESPONSABLE.ok;
+  const fallos = [...(!quien ? ['Elige quién es responsable.'] : !eleccionOk ? [RESPONSABLE.mal[quien] || 'Revisa quién es responsable.'] : []), ...t.fallos];
+  return { ok: eleccionOk && t.ok, eleccionOk, texto: t, fallos };
 }
 
 // ---------------------------------------------------------------- E4 · cuadrante y factura
@@ -296,13 +348,14 @@ export function reto(esc, s, retoJuego = {}) {
     pasos = [{ t: R[0] || 'Consigue una entrevista.', ok: !!mi.entrevista }, { t: R[1] || esc.reto[0] + ' ' + esc.reto[1], ok: L.ok }, { t: R[2] || esc.reto[2], ok: L.ok && L.eleccion.ok && !!ev._entregado }];
   } else if (esc.id === 'E3') {
     const n = esc.mini.caza.peligros.length; const hall = Object.keys(mi.hallados || {}).length;
-    pasos = [{ t: `${esc.reto[0]} (${hall}/${n})`, ok: hall >= n }, { t: R[1] || esc.reto[1], ok: hall >= n }, { t: esc.reto[2], ok: revisarMejora(txt(ev, 'mejora')).ok && !!ev._entregado }];
+    pasos = [{ t: `${esc.reto[0]} (${hall}/${n})`, ok: hall >= n }, { t: R[1] || esc.reto[1], ok: hall >= n }, { t: esc.reto[2], ok: revisarMejora(txt(ev, 'mejora')).ok && revisarResponsable(mi.quien, txt(ev, 'responsable')).ok && !!ev._entregado }];
   } else if (esc.id === 'E4') {
     const I = revisarInforme(ev);
     pasos = [{ t: esc.reto[0], ok: !!mi.cuadranteOk }, { t: esc.reto[1], ok: !!mi.facturaOk }, { t: R[2] || 'Escribe tu informe al jefe de turno.', ok: I.cuadrante.ok && I.factura.ok && !!ev._entregado }];
   } else {
-    const P = esc.mini.empresa.pasos;
-    pasos = P.map((p, i) => ({ t: esc.reto[i] || p.etiqueta, ok: !!mi.pasos?.[p.id]?.ok }));
+    // E5 nuevo (spin-off, 7 pasos F1–F7): lo aprobado por el inversor está en mini.E5.spin.pasos
+    const P = leerSpin(s).pasos || {};
+    pasos = PASOS_E5.map((p) => ({ t: p.titulo, ok: !!P[p.id]?.ok }));
   }
   return { pasos, listo: pasos.every((p) => p.ok) };
 }
@@ -347,7 +400,7 @@ export function resumenAuto(C, s, e, id) {
   if (e === 'E3') return `${Object.keys(m.hallados || {}).length} de ${C.escenarios[2].mini.caza.peligros.length} peligros resueltos · ${m.fallos || 0} fallos.`;
   if (id === 'cuadrante') return m.cuadranteOk ? 'Cuadrante correcto: cumple las 3 reglas.' : 'Todavía no está resuelto.';
   if (id === 'factura') return m.facturaOk ? `Error encontrado (IVA). Total correcto: ${f2(C.escenarios[3].mini.factura.total_correcto)} €.` : 'Todavía no está resuelta.';
-  if (e === 'E5') { const P = m.pasos || {}; return `${Object.values(P).filter((p) => p.ok).length} de ${C.escenarios[4].mini.empresa.pasos.length} pasos aprobados por el inversor.`; }
+  if (e === 'E5') return `${aprobadosE5(s)} de ${PASOS_E5.length} pasos aprobados por el inversor.`;
   return '';
 }
 export function resumenTexto(C, s, abiertas = new Set(), marca = () => '') {
@@ -360,6 +413,7 @@ export function resumenTexto(C, s, abiertas = new Set(), marca = () => '') {
       const cur = cursosCV(s); L.push(`- Cursos del Centro de formación: ${cur.length ? cur.join('; ') : 'ninguno'}`);
       const env = Object.entries(m.env || {}); if (env.length) L.push(`- Candidaturas: ${env.map(([id, r]) => `${EMPRESAS.find((e) => e.id === id)?.nombre || id}: ${r.ok ? 'entrevista' : 'rechazo (' + r.motivo + ')'}`).join(' | ')}`);
     }
+    if (E.id === 'E5') L.push(...resumenE5(s));
     for (const x of listaTextos(C, E.id, s)) { const v = ev[x.id] || {}; L.push(`- ${x.etiqueta}${marca(v)}: ${v.t || '(vacío)'}`); }
     for (const c of E.evidencia.campos) if (c.tipo === 'automatico') L.push(`- ${c.etiqueta}: ${resumenAuto(C, s, E.id, c.id)}`);
   }

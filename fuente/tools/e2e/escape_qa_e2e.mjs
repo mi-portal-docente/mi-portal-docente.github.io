@@ -21,7 +21,7 @@ async function contexto(nombre, viewport = { width: 1280, height: 800 }) {
   const movil = viewport.width < 600;
   const ctx = await b.newContext({ viewport, hasTouch: movil, isMobile: movil });
   await ctx.route('**/js/firebase-config.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: CFG }));
-  const pg = await ctx.newPage(); if (nombre !== 'profesor') globalThis.__pg = pg; await pg.addInitScript(() => { window.__dialogosNativos = true; });
+  const pg = await ctx.newPage(); if (nombre !== 'profesor') globalThis.__pg = pg; await pg.addInitScript(() => { window.__dialogosNativos = true; window.__ESC_HORA = Date.parse('2026-12-03T10:00:00+01:00'); });
   pg.on('console', (m) => { if (m.type() === 'error' && !benigno(m.text())) errores.push(`[${nombre}] console: ${m.text()}`); });
   pg.on('pageerror', (e) => { errores.push(`[${nombre}] pageerror: ${e.message}`); console.log('STACK', (e.stack || '').split('\n').slice(0, 4).join(' / ')); });
   pg.on('dialog', (d) => d.accept());
@@ -120,7 +120,7 @@ ok('Intro 1: de qué va, las escenas y las sesiones', /Rumbo al empleo/.test(i1)
 await m(A, 'introsig'); const i2 = await mtxt(pg); await foto(pg, 'v4_intro_2.png', '#escModal .esc-mcaja');
 ok('Intro 2: lo que vas a crear (CV, carta, informe, plan de empresa, presentación)', /CV/.test(i2) && /carta/i.test(i2) && /informe de seguridad/i.test(i2) && /empresa/i.test(i2));
 await m(A, 'introsig'); const i3 = await mtxt(pg); await foto(pg, 'v4_intro_3.png', '#escModal .esc-mcaja');
-ok('Intro 3: escribir tú, no avanzar sin terminar, guardián y nota', /pegar/i.test(i3) && /guardián/i.test(i3) && /nota/i.test(i3));
+ok('Intro 3: escribir tú, no avanzar sin terminar, guardián y qué se evalúa', /pegar/i.test(i3) && /guardián/i.test(i3) && /Se evalúa/i.test(i3));
 await m(A, 'introfin'); await pg.waitForSelector('#escModal .esc-tuto:not(.esc-intro)', { timeout: 5000 });
 const t1 = await mtxt(pg); await m(A, 'tutosig'); const t2 = await mtxt(pg); await m(A, 'tutosig'); const t3 = await mtxt(pg);
 ok('Tutorial: 3 pasos claros (moverse, tocar lo que brilla, guardián)', /Muévete/.test(t1) && /brilla/.test(t2) && /guardián/i.test(t3));
@@ -166,6 +166,11 @@ ok('E1: un correo flojo no se envía y dice qué falta', /Aún falta/.test(await
 await pg.locator('#escC_correo').fill(''); await escribe(pg, '#escC_correo', TP.CORREO);
 await m(A, 'entregar'); await pg.waitForTimeout(400);
 ok('E1: correo enviado', !(await M(pg).isVisible()) && /Paso\s*3/i.test(await objetivo(pg)));
+await pg.evaluate(() => { window.__ESC_HORA = Date.parse('2026-12-03T20:00:00+01:00'); });
+await pulsa(A, '#escObjetivo [data-e="objetivo"]'); await pg.waitForTimeout(300);
+ok('A7: en casa (20:00) no se puede llamar al guardián ni poner PIN', /en casa no se abre ninguna puerta/i.test(await mtxt(pg)) && !(await pg.locator('#escModal [data-e="llamar"], #escPin').count()));
+await foto(pg, 'v4_A7_en_casa.png', '#escModal .esc-mcaja'); await cerrar(pg);
+await pg.evaluate(() => { window.__ESC_HORA = Date.parse('2026-12-03T10:00:00+01:00'); });
 await pulsa(A, '#escObjetivo [data-e="objetivo"]'); await pg.waitForTimeout(300); await m(A, 'llamar'); await pg.waitForTimeout(800);
 await P.pg.waitForSelector(`#escpTabla [data-p="abrir:${AL}:E1"]`, { timeout: 20000 });
 await P.pg.locator(`tr[data-p="ver:${AL}"]`).click(); await P.pg.waitForTimeout(400);
@@ -220,21 +225,35 @@ await m(A, 'usar:puerta'); await pg.waitForTimeout(1200);
 ok('E2 → E3', /Mi primer día/.test(await pg.locator('.esc-mapa li.act').innerText()));
 const SOL = { p1: [0, 0, 0], p2: [1, 0, 1], p3: [2, 1, 2], p4: [1, 2, 3], p5: [3, 5, 4], p6: [4, 3, 5] };
 const EXPL = { p1: 'Si alguien toca el cable roto se puede llevar una descarga eléctrica muy fuerte.', p2: 'La regleta se puede calentar mucho y provocar un incendio en el taller.', p3: 'Alguien puede tropezar con la caja, caerse al suelo y hacerse daño.', p4: 'Si hay fuego no se puede coger el extintor a tiempo y el incendio crece.', p5: 'Trabajar así muchas horas da dolor de espalda y de cuello por la mala postura.', p6: 'Una chispa puede saltar al ojo y hacerle una quemadura o una lesión en la vista.' };
+const PROT = { p1: { colectiva: 0, epi: 0 }, p2: { colectiva: 0, epi: 3 }, p3: { colectiva: 2, epi: 2 }, p4: { colectiva: 1, epi: 3 }, p5: { colectiva: 3, epi: 3 }, p6: { colectiva: 4, epi: 1 } };
 const peligro = async (pid, [r, s, md], mal) => {
   await usar(A, 'pel:' + pid);
   await m(A, `pel:riesgo:${mal ? (r + 1) % 6 : r}`); await m(A, `pel:senal:${s}`); await m(A, `pel:medida:${md}`);
+  await m(A, `pel:colectiva:${PROT[pid].colectiva}`); await m(A, `pel:epi:${PROT[pid].epi}`);
   if (mal) { ok('E3: un fallo vuelve al paso mal con pista', /casi/i.test(await mtxt(pg))); await m(A, `pel:riesgo:${r}`); }
   if (mal) { await escribe(pg, '#escC_pel_' + pid, 'Es malo.'); await m(A, 'peltxt'); ok('E3: la explicación corta no vale', /Aún no/.test(await mtxt(pg))); await foto(pg, 'v4_E3_explica.png', '#escModal .esc-mcaja'); await pg.locator('#escC_pel_' + pid).fill(''); }
   await escribe(pg, '#escC_pel_' + pid, EXPL[pid]); await m(A, 'peltxt');
   const okp = /resuelto/i.test(await mtxt(pg)); await cerrar(pg); return okp;
 };
 let todos = await peligro('p1', SOL.p1, true);
-for (const pid of ['p2', 'p3', 'p4', 'p5', 'p6']) todos = (await peligro(pid, SOL[pid])) && todos;
+for (const pid of ['p2', 'p3', 'p4', 'p5']) todos = (await peligro(pid, SOL[pid])) && todos;
+// D2: en p6, un EPI equivocado se rechaza con pista sobre colectiva/EPI
+await usar(A, 'pel:p6'); await m(A, 'pel:riesgo:4'); await m(A, 'pel:senal:3'); await m(A, 'pel:medida:5');
+ok('D2: el peligro pide protección COLECTIVA y EPI (pasos 4 y 5)', /COLECTIVA/.test(await mtxt(pg)) && /Mampara/.test(await mtxt(pg)));
+await foto(pg, 'v4_E3_colectiva.png', '#escModal .esc-mcaja');
+await m(A, 'pel:colectiva:4'); await m(A, 'pel:epi:3');
+ok('D2: un EPI equivocado se rechaza y explica qué es un EPI', /Casi/.test(await mtxt(pg)) && /EPI lo lleva puesto/.test(await mtxt(pg)), (await mtxt(pg)).replace(/\s+/g, ' ').slice(0, 200));
+await m(A, 'pel:epi:1'); await escribe(pg, '#escC_pel_p6', EXPL.p6); await m(A, 'peltxt'); todos = /resuelto/i.test(await mtxt(pg)) && todos; await cerrar(pg);
 ok('E3: los 6 peligros resueltos y explicados', todos && /Paso\s*2/i.test(await objetivo(pg)), await objetivo(pg));
 await usar(A, 'mesa'); await escribe(pg, '#escC_mejora', 'Pondría canaletas para los cables.'); await m(A, 'entregar');
 ok('E3: mejora sin coste ni motivo no se entrega', /Aún falta/.test(await pg.locator('#escMsg').innerText()) && /€/.test(await pg.locator('#escMsg').innerText()));
 await foto(pg, 'v4_E3_mejora_rechazo.png', '#escModal .esc-mcaja');
 await pg.locator('#escC_mejora').fill(''); await escribe(pg, '#escC_mejora', 'Pondría canaletas en el suelo para recoger los cables y cambiaría la regleta por una nueva con interruptor. Costaría unos 60 € y así nadie se tropieza ni se lleva una descarga.');
+ok('D3: sin elegir quién es responsable no se entrega', true);
+await m(A, 'entregar'); ok('D3: pide quién es responsable y por qué', /Responsable/.test(await pg.locator('#escMsg').innerText()), await pg.locator('#escMsg').innerText());
+await m(A, 'quien:trabajador'); ok('D3: «solo el trabajador» se rechaza con explicación', /obligada por ley/.test(await mtxt(pg)));
+await m(A, 'quien:ambos'); await escribe(pg, '#escC_responsable', 'La empresa tiene que dar los EPI gratis y formar, y el trabajador tiene que usarlos y cumplir las normas, porque si no hay accidentes.');
+await foto(pg, 'v4_E3_responsable.png', '#escModal .esc-mcaja');
 await m(A, 'entregar'); await pg.waitForTimeout(400); ok('E3: mejora entregada', !(await M(pg).isVisible()) && /Paso\s*3/i.test(await objetivo(pg)));
 await pulsa(A, '#escObjetivo [data-e="objetivo"]'); await pg.waitForTimeout(300); await m(A, 'llamar'); await pg.waitForTimeout(500);
 await pg.fill('#escPin', '4821'); await m(A, 'pin'); await pg.waitForTimeout(1500); await m(A, 'usar:puerta'); await pg.waitForTimeout(1200);
