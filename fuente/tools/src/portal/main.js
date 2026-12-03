@@ -97,7 +97,7 @@ const PORTAL = window.PORTAL = {
   estadoEntrega(practica) { return entregas.get(practica) || null; },
   alId() { return rol === 'alumno' && ses ? idAl(ses.grupo, ses.numero) : null; },
   entregasLab() { return [...entregas.values()]; },
-  // Escape room «Sobrevive a la vida real» (src/escape): estado del alumno, puertas y panel del profesor
+  // Escape room «Rumbo al empleo» (src/escape): estado del alumno, puertas y panel del profesor
   escape: crearEscapeFB({ fb: () => fb, rol: () => rol, ses: () => ses, idAl }),
   entregar,
   calificar(id, nota, comentario) { return panel ? panel.calificar(id, nota, comentario) : Promise.reject(new Error('no-profesor')); },

@@ -1,4 +1,4 @@
-// Escape room «Sobrevive a la vida real»: datos en Firestore (reglas en firebase/firestore.rules, bloque «escape»).
+// Escape room «Rumbo al empleo»: datos en Firestore (reglas en firebase/firestore.rules, bloque «escape»).
 //  escape/{grupo_nº}      estado del alumno (lo escribe él; nunca abre puertas)
 //  escapeProf/{grupo_nº}  «Repetir» con comentario y nota (solo el profesor)
 //  escapeAbre/{al_E1..5}  puertas abiertas: por el profesor, o por el alumno con el PIN (las reglas comparan el hash)
