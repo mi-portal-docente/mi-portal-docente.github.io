@@ -2,7 +2,7 @@
 // y muestra la nota automática ya guardada en la entrega. No escribe en Firestore ni cambia ids.
 import { leerResultado } from '../act/resultado.js';
 import { entregasExamen, mejorIntento } from '../act/intentos.js';
-import { notaAutoLab } from '../circ/oportunidades.js';
+import { notaAutoLab, entregaGuiada } from '../circ/oportunidades.js';
 import { seccionDe, esActividad3D } from '../lms/secciones.js';
 
 export const ORDEN_SECC_CALIF = { teoria: 0, clase: 1, tareas: 2, test: 3, examenes: 4, laboratorio: 5 };
@@ -66,12 +66,13 @@ export function notaDeEntrega(tr) {
 
 export function enriquecerCelda(v) {
   if (!v) return v;
-  if (v.estado === 'nota' && v.nota != null) return v; /* la nota del profesor no se toca */
+  const guiado = v.entrega && entregaGuiada(v.entrega) ? { guiado: true } : null; /* marca «guiado»: solo informa, no cambia la nota */
+  if (v.estado === 'nota' && v.nota != null) return guiado ? { ...v, ...guiado } : v; /* la nota del profesor no se toca */
   const r = notaDeEntrega(v.tr) || notaAutoLab(v.entrega);
   if (r && (v.estado === 'entregado' || v.estado === 'curso' || v.estado === 'devuelto')) {
-    return { ...v, nota: r.nota, auto: true, aciertos: r.aciertos, total: r.total };
+    return { ...v, nota: r.nota, auto: true, aciertos: r.aciertos, total: r.total, ...guiado };
   }
-  return v;
+  return guiado ? { ...v, ...guiado } : v;
 }
 
 function clsNota(v) {
@@ -99,10 +100,11 @@ export function htmlCeldaCalif(c, v, { esc, ic, fmtNota, abierta } = {}) {
   else if (v.estado === 'borrador') cuerpo = ic_('pencil') || '—';
   else if (v.estado === 'devuelto') cuerpo = ic_('undo-2') || '—';
   else cuerpo = '<span class="ap-vacio" aria-hidden="true">—</span>';
+  const gd = v.guiado ? `<span class="ap-gd" title="Hecha con el modo guiado">guiado</span>` : '';
   const tarde = v.tarde ? `<sup class="ap-tarde" title="Con retraso">${ic_('clock') || '!'}</sup>` : '';
   const auto = v.auto && v.estado !== 'nota' ? ' e-auto' : '';
   const baja = clsNota(v) ? ' ap-baja-nota' : '';
-  return `<td class="ap-c e-${E(v.estado)}${v.pub === false ? ' nopub' : ''}${auto}${baja}${sel}" data-celda="${E(c.k)}" data-n="${v._n}" tabindex="0" title="${E(title)}">${cuerpo}${tarde}</td>`;
+  return `<td class="ap-c e-${E(v.estado)}${v.pub === false ? ' nopub' : ''}${auto}${baja}${sel}" data-celda="${E(c.k)}" data-n="${v._n}" tabindex="0" title="${E(title)}">${cuerpo}${tarde}${gd}</td>`;
 }
 
 export function htmlTablaCalif({ cols, grupos, numeros, valor, esc, ic, fmtNota, pad, abierta, esBaja } = {}) {

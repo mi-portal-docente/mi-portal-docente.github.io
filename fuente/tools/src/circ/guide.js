@@ -61,6 +61,26 @@ export function stepDone(pr, i, ctx) {
   }
   return true;
 }
+// Ejercicio guiado de la evaluación: lo que el alumno ha puesto y NO está en la solución (piezas que no valen o
+// cables que unen cosas que el esquema no une). Solo avisa; no interviene en la nota. `map` = ids de la solución → ids del montaje.
+export function erroresGuiado(pr, model, map = {}) {
+  const out = [];
+  const used = new Set(Object.values(map));
+  const specs = pr.steps.filter(s => s.place).map(s => makePart(s.place));
+  for (const p of model.parts) {
+    if (used.has(p.id) || specs.some(s => partMatches(s, p))) continue;
+    const nom = PARTS[p.type].name;
+    out.push({ tipo: 'pieza', id: p.id, msg: specs.some(s => s.type === p.type) ? `${nom}: no está donde toca o su valor no es el del paso. Muévela o cámbiala.` : `${nom} no hace falta en este circuito. Selecciónala y bórrala (Supr).` });
+  }
+  const inv = {}; for (const [a, b] of Object.entries(map)) inv[b] = a;
+  const sol = solutionModel(pr); const uf = connectivity(sol, { structural: true });
+  const toSol = (k) => { const m = /^p:([^:]+):(.+)$/.exec(k); if (!m) return k; return inv[m[1]] ? `p:${inv[m[1]]}:${m[2]}` : null; };
+  for (const w of model.wires) {
+    const a = toSol(w.a), b = toSol(w.b); if (!a || !b) continue;
+    if (!sameNetStructural(sol, a, b, uf)) out.push({ tipo: 'cable', id: w.id, msg: 'Hay un cable que el esquema no tiene. Selecciónalo y bórrala (Supr), y sigue el paso.'.replace('bórrala', 'bórralo') });
+  }
+  return out;
+}
 export function stepTargetPartId(st) { return st.place?.id || st.act?.part || null; }
 
 export function runChecks(pr, model, ctx = {}) {

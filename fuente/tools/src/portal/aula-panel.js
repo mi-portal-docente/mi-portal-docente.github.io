@@ -7,7 +7,7 @@ import { enlacesVivosHTML, slotCopias, rellenarCopias } from './copias-ui.js';
 import { elegirYAbrirVisor } from './evidencias.js';
 import { leerResultado } from '../act/resultado.js';
 import { resumenIntentos, entregasExamen, mejorIntento, contenidoConIntentos } from '../act/intentos.js';
-import { escribirOportunidades, resumenEval, intentosDeEntrega, mejorIntentoLab, esEvalCircuitos } from '../circ/oportunidades.js';
+import { escribirOportunidades, entregaGuiada, resumenEval, intentosDeEntrega, mejorIntentoLab, esEvalCircuitos } from '../circ/oportunidades.js';
 import { esc, nombreArchivo } from './util.js';
 import { ic } from './ico.js';
 import { BIBLIOTECA, asignatura, TIPOS, CATEGORIAS, ETAPAS } from '../lms/biblioteca.js';
@@ -265,7 +265,7 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
       let extra = '';
       if (esEvalCircuitos(prac)) {
         const alId = `${g.id}_${ab.n}`; const R = resumenEval(g.apartados, prac, alId, e); const L = intentosDeEntrega(e); const mj = mejorIntentoLab(L);
-        extra = `<div class="pn-inf ap-ex"><b>Oportunidades:</b> ha usado ${R.usados} de ${R.max}${L.length ? `<ul class="pn-small">${L.map((x) => `<li>Intento ${esc(x.k)}: ${esc(x.a)}/${esc(x.t)} · nota ${esc(fmtNota(x.n))}${mj && mj.k === x.k && L.length > 1 ? ' · <b>la mejor (la que cuenta)</b>' : ''}</li>`).join('')}</ul>` : e ? '' : '<div class="pn-small">Todavía no ha entregado.</div>'}
+        extra = `<div class="pn-inf ap-ex"><b>Oportunidades:</b> ha usado ${R.usados} de ${R.max}${L.length ? `<ul class="pn-small">${L.map((x) => `<li>Intento ${esc(x.k)}: ${esc(x.a)}/${esc(x.t)} · nota ${esc(fmtNota(x.n))}${x.g ? ' · <span class="ap-gd">guiado</span>' : ''}${mj && mj.k === x.k && L.length > 1 ? ' · <b>la mejor (la que cuenta)</b>' : ''}</li>`).join('')}</ul>` : e ? '' : '<div class="pn-small">Todavía no ha entregado.</div>'}
         <div class="pn-acts"><button class="btn small" type="button" data-ap="masIntentoLab">${ic('rotate-ccw')} +1 oportunidad para el nº ${pad(ab.n)}</button></div></div>`;
       }
       D.innerHTML = `<h3>${esc(g.nombre)} · nº ${pad(ab.n)}</h3><div class="pn-small">${esc(tituloPractica(prac))}</div>${extra}<p>Las prácticas del laboratorio (ESP32 y Circuitos) se califican en la pestaña <a href="#panel/entregas">📥 Entregas</a>.</p><div class="pn-acts">${pinB}</div>`; return;
