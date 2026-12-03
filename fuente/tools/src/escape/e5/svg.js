@@ -13,16 +13,21 @@ export function flecha(a, b, W, H, w, h) {
   return { x1: ax + (dx / d) * k1, y1: ay + (dy / d) * k1, x2: bx - (dx / d) * (k2 + 1.5), y2: by - (dy / d) * (k2 + 1.5) };
 }
 // ficha = fichaE5(s). Devuelve un <svg> con las cajas (nombre + qué hace) y las flechas.
+// Parte un texto en n líneas de como mucho m letras (la última con «…» si no cabe).
+function partir(t, m, n) { const P = String(t || '').trim().split(/\s+/).filter(Boolean); const L = []; let a = '';
+  for (const w of P) { if ((a + ' ' + w).trim().length <= m) a = (a + ' ' + w).trim(); else { if (a) L.push(a); a = w; } }
+  if (a) L.push(a); if (L.length > n) { L.length = n; L[n - 1] = corta(L[n - 1] + ' …', m); } return L.map((l) => corta(l, m)); }
 export function svgOrganigrama(ficha, { ancho = 640 } = {}) {
-  const N = ficha?.org?.nodos || []; const F = ficha?.org?.flechas || []; const W = 200, H = 110, w = 38, h = 15;
+  const N = ficha?.org?.nodos || []; const F = ficha?.org?.flechas || []; const W = 200, H = 110, w = 38, h = 19;
   const pos = (n) => ({ x: n.x, y: Math.min(n.y, 92) * 0.95 + 2 });
   const flechas = F.map(([a, b]) => { const A1 = N.find((x) => x.id === a), B1 = N.find((x) => x.id === b); if (!A1 || !B1) return ''; const f = flecha(pos(A1), pos(B1), W, H, w, h);
     return `<line x1="${f.x1.toFixed(1)}" y1="${f.y1.toFixed(1)}" x2="${f.x2.toFixed(1)}" y2="${f.y2.toFixed(1)}" stroke="${A}" stroke-width="1" marker-end="url(#e5fl)"/>`; }).join('');
   const cajas = N.map((n) => { const p = pos(n); const x = (p.x / 100) * W - w / 2, y = (p.y / 100) * H - h / 2; const dir = n.id === 'dir';
     return `<g><rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w}" height="${h}" rx="2.5" fill="${dir ? R : '#fff'}" stroke="${dir ? R : A}" stroke-width=".8"/>
       <text x="${(x + w / 2).toFixed(1)}" y="${(y + 6.2).toFixed(1)}" font-size="4.4" font-weight="700" text-anchor="middle" fill="${dir ? '#fff' : '#1f2a37'}">${esc(corta(n.nombre || 'Dirección', 20))}</text>
-      <text x="${(x + w / 2).toFixed(1)}" y="${(y + 11.4).toFixed(1)}" font-size="3" text-anchor="middle" fill="${dir ? '#fff' : '#4b5563'}">${esc(corta(n.hace, 30))}</text></g>`; }).join('');
-  return `<svg class="e5-svg-org" viewBox="0 0 ${W} ${H}" width="${ancho}" style="width:${ancho}px!important;max-width:100%!important;height:auto!important;display:block" role="img" aria-label="Organigrama ${esc(ficha?.org?.tipo || '')}" font-family="system-ui,sans-serif">
+      ${partir(n.hace, 24, 2).map((l, i) => `<text x="${(x + w / 2).toFixed(1)}" y="${(y + 11 + i * 3.6).toFixed(1)}" font-size="3" text-anchor="middle" fill="${dir ? '#fff' : '#4b5563'}">${esc(l)}</text>`).join('')}</g>`; }).join('');
+  const ys = N.map((n) => (pos(n).y / 100) * H); const y0 = Math.max(0, Math.floor((ys.length ? Math.min(...ys) : 0) - h / 2 - 3)), y1 = Math.min(H, Math.ceil((ys.length ? Math.max(...ys) : H) + h / 2 + 3));
+  return `<svg class="e5-svg-org" viewBox="0 ${y0} ${W} ${y1 - y0}" width="${ancho}" style="width:${ancho}px!important;max-width:100%!important;height:auto!important;display:block" role="img" aria-label="Organigrama ${esc(ficha?.org?.tipo || '')}" font-family="system-ui,sans-serif">
     <defs><marker id="e5fl" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${A}"/></marker></defs>${flechas}${cajas}</svg>`;
 }
 // Esquema de 3 huecos con flechas. iconos: función (nombre) → SVG del icono (para no depender del DOM).
