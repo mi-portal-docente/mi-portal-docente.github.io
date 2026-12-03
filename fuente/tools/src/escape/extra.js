@@ -76,7 +76,7 @@ export const EMPRESAS = [
       { t: 'Ofimática (Word, Excel)', tipo: 'cv', donde: ['cv_informatica', 'cv_tecnicas'], re: /(word|excel|ofimatica|office|hoja(s)? de calculo|\bcalc\b|writer|libreoffice|google docs|documentos)/, motivo: 'Buscamos a alguien con ofimática (Word, Excel) y no aparece en tu apartado de Informática.' },
       { t: 'Trato con clientes', tipo: 'cv', donde: ['cv_personales', 'cv_perfil', 'cv_experiencia'], re: /(client|atencion|atender|trato|amable|comunica|simpat|public)/, motivo: 'En una tienda se atiende al público: no vemos trato con clientes en tus Competencias personales.' }],
     valora: [{ t: 'Inglés B1', tipo: 'curso', id: 'ingles' }] },
-  { id: 'cafe', nombre: 'Café Puerto Europa', lugar: 'Algeciras', icono: 'coffee', x: 47, y: 86, nivel: 'Rápido · no es de lo tuyo',
+  { id: 'cafe', nombre: 'Café Puerto Europa', lugar: 'Algeciras', icono: 'coffee', x: 43, y: 89, nivel: 'Rápido · no es de lo tuyo',
     hace: 'Cafetería del puerto, abierta de 6:00 a 22:00.', busca: 'Camarero/a de barra', sueldo: '16.600 € brutos/año (convenio de hostelería)', sueldoMes: 1185,
     contrato: 'Temporal 3 meses · 40 h · turnos y fines de semana', candidatos: 58, competencia: 1, clave: /(cafe|puerto europa)/, clavePuesto: /(camarer|barra|cafeteria|hosteleria)/,
     obligatorio: [{ t: 'Carnet de manipulador de alimentos', tipo: 'curso', id: 'manipulador' },
@@ -155,7 +155,7 @@ export const SENUELOS = [
   { id: 's3', texto: 'Estantería con las herramientas ordenadas', x: 92, y: 62, icono: 'toolbox' },
 ];
 export const SENUELO_MSG = 'Esto está bien. No es un peligro.';
-export const PISTAS_PELIGRO = { riesgo: 'Revisa el tipo de riesgo.', senal: 'Mira el cartel de las señales.', medida: 'Piensa qué lo soluciona.' };
+export const PISTAS_PELIGRO = { riesgo: 'Revisa el tipo de riesgo.', senal: 'Mira el cartel de las señales.', medida: 'Piensa qué lo soluciona.', colectiva: 'La protección colectiva protege a TODOS a la vez y la pone la empresa (en la instalación o el local).', epi: 'El EPI lo lleva puesto UNA persona. Si el peligro no se toca con el cuerpo, puede que no haga falta EPI.' };
 
 // ---- E4 · Jefe de turno
 export const JEFE_E4 = 'Antes de irte, el cuadrante tiene que cumplir las 3 reglas y la factura tiene que estar revisada.';
@@ -186,6 +186,7 @@ export const TEXTOS = {
   guardian: 'Llama al guardián (tu profesor) y enséñale lo que has hecho. Solo él abre la puerta.',
   esperando: 'Esperando al guardián…',
   casa: 'En casa puedes jugar y escribir, pero la puerta solo la abre tu profesor en clase.',
+  enCasa: 'Ahora no es hora de clase: en casa no se abre ninguna puerta. Tu avance está guardado: sigue mejorando tus textos y llama al guardián en clase.',
   pegar: 'Aquí no se puede pegar. Escríbelo tú con tus palabras.',
   sospecha: 'Escribe con tus palabras. Tu profesor verá un aviso si el texto parece no escrito aquí.',
   fin: '¡Has llegado a tu meta: tienes tu propia empresa! Enhorabuena.',
@@ -296,6 +297,23 @@ export const PELIGRO_TEXTO = { min: 40, palabras: 8, preg: '¿Qué le puede pasa
   re: { p1: /(calambre|descarga|electrocut|electric|quema|muer|corriente)/, p2: /(incendio|fuego|quema|calient|cortocircuit|humo|chispa|explot)/, p3: /(caer|caida|cae\b|tropez|golpe|resbal|herid|torc|romp|hueso)/,
     p4: /(incendio|fuego|apagar|tarde|tiempo|no se puede|no llega|encontrar|coger|alcanzar|quema)/, p5: /(espalda|cuello|dolor|postura|vista|ojos|lesion|cansancio|fatiga|columna)/, p6: /(\bojo|vista|quema|chispa|particula|ceguera|cieg|herid|lesion|salta)/ },
   msg: 'Di qué daño puede hacer (por ejemplo: un calambre, una caída, una quemadura…).' };
+// ---- E3 · D2: protección COLECTIVA (para todos, la pone la empresa) y EPI (individual, lo lleva el trabajador) en cada peligro.
+export const PROTECCION = {
+  colectiva: ['Diferencial y magnetotérmico en el cuadro eléctrico', 'Detector de humo y extintor señalizado', 'Pasillos marcados y sin obstáculos', 'Mesas, sillas y pantallas regulables para todos', 'Mampara de soldadura y extracción de humos'],
+  epi: ['Guantes aislantes', 'Gafas de protección', 'Calzado de seguridad', 'Ninguno: aquí no hace falta EPI'],
+  p1: { colectiva: 0, epi: 0 }, p2: { colectiva: 0, epi: 3 }, p3: { colectiva: 2, epi: 2 }, p4: { colectiva: 1, epi: 3 }, p5: { colectiva: 3, epi: 3 }, p6: { colectiva: 4, epi: 1 },
+  pistas: { colectiva: 'La protección colectiva protege a TODOS a la vez y la pone la empresa (en la instalación o el local).', epi: 'El EPI lo lleva puesto UNA persona. Si el peligro no se toca con el cuerpo, puede que no haga falta EPI.' },
+};
+// ---- E3 · D3: ¿quién es responsable de evitar el peligro? (obligatorio en el parte)
+export const RESPONSABLE = {
+  preg: '¿Quién es responsable de evitar los peligros del taller?',
+  opciones: [['empresa', 'Solo la empresa'], ['trabajador', 'Solo el trabajador'], ['ambos', 'Los dos: la empresa y el trabajador']], ok: 'ambos',
+  mal: { empresa: 'La empresa tiene que dar protección y formación, pero el trabajador también tiene que cumplir las normas y usar los EPI.', trabajador: 'El trabajador cumple las normas, pero la empresa está obligada por ley a evaluar los riesgos, dar los EPI gratis y formar.' },
+  regla: { titulo: '¿Por qué? Explica qué le toca a cada uno', min: 70, palabras: 14,
+    pide: [{ chip: 'La empresa', msg: 'Di qué tiene que hacer la empresa (dar EPI, formar, arreglar…).', re: /(empresa|jefe|empresario)/ },
+      { chip: 'El trabajador', msg: 'Di qué tiene que hacer el trabajador (usar los EPI, cumplir las normas, avisar…).', re: /(trabajador|empleado|yo |nosotros|cada uno|tecnico)/ },
+      { chip: 'Por qué', msg: 'Explica el motivo («porque…», «para que…»).', re: /(porque|para que|para no|ya que|asi |si no)/ }] },
+};
 export const REGLA_MEJORA = { titulo: 'Tu mejora y su coste aproximado', min: 120, palabras: 20,
   pide: [{ chip: 'Qué mejorarías', msg: 'Di qué cosa del taller mejorarías.', re: /(cable|regleta|extintor|pasillo|caja|silla|pantalla|gafas|epi|senal|enchufe|sold|luz|orden|formacion|botiquin|guantes|alfombr|estanter|cartel|mesa)/ },
     { chip: 'Coste en €', msg: 'Pon cuánto costaría, con número y euros (por ejemplo: 40 €).', re: /\d+([.,]\d+)?\s*(€|euros?)/ },
