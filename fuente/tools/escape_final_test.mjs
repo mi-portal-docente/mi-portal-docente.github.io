@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as M from './src/escape/motor.js';
 import * as FM from './src/escape/final/modelo.js';
+import * as E5M from './src/escape/e5/modelo.js';
 import { fichaE5, noSuperadas } from './src/escape/final/e5.js';
 import { informeCuerpo, documentoInforme } from './src/escape/final/informe.js';
 import { organigramaSVG, esquemaSVG } from './src/escape/final/dibujos.js';
@@ -74,7 +75,14 @@ test('adaptador E5: ficha nueva (7 pasos) y E5 antiguo sin perder nada; «no sup
   const g = fichaE5(viejo); assert.equal(g.nombre, 'ReparaYa'); assert.equal(g.logo.icono, 'rocket'); assert.equal(g.ods.n, 12); assert.equal(g.pasos.F1, true);
   assert.equal(fichaE5({}).nombre, ''); // sin E5: no falla
   assert.equal(fichaE5({ mini: { E5: { ficha: { F1: { logo: 'javascript:alert(1)' } } } } }).logo, null); // solo imágenes data: o iconos
-  assert.deepEqual(noSuperadas({ mini: { saltadas: ['E2'] } }, new Map([['g_7_E3', { saltada: true }]]), 'g_7').sort(), ['E2', 'E3']);
+  // I2 (E5 spin-off): «Abrir escenario» deja claves en «apartados»; las escenas anteriores sin puerta abierta salen «no superada»
+  const ap = ['cerradas:proy2.escsalto-E5-n7,proy2.escsalto-E3'];
+  assert.deepEqual(noSuperadas(new Set(['E1', 'E2']), ap, 7), ['E3', 'E4']); // nº 7 salta a E5 (y E3 por grupo): E3 y E4 sin superar
+  assert.deepEqual(noSuperadas(new Set(['E1', 'E2']), ap, 8), []); // nº 8: solo el salto de grupo a E3 y tiene E1 y E2 abiertas
+  assert.deepEqual(noSuperadas(['E1', 'E2', 'E3', 'E4'], ap, 7), []); // todo superado: nada «no superada»
+  assert.deepEqual(noSuperadas(new Set(['E1']), [], 7), []); // sin saltos, nada
+  const linea = FM.lineaTiempo(estadoNuevo(), { abiertas: ['E1', 'E2'], noSuperadas: noSuperadas(new Set(['E1', 'E2']), ap, 7), C });
+  assert.equal(linea.find((x) => x.id === 'E3').estado, 'nosup'); assert.equal(linea.find((x) => x.id === 'E4').estado, 'nosup'); assert.equal(linea.find((x) => x.id === 'E2').estado, 'hecho');
 });
 test('dibujos: organigrama con 4 departamentos y flechas; esquema cliente → red → nube', () => {
   const o = organigramaSVG(fichaE5(estadoNuevo()).org); assert.equal((o.match(/<rect/g) || []).length, 4); assert.equal((o.match(/<line/g) || []).length, 3); assert.match(o, /Dirección/);
@@ -109,4 +117,18 @@ test('adaptador E5: modelo definitivo (mini.E5.spin v2 + evid.E5[campo]) de E5-M
   assert.equal(f.seguridad.deps[0].dep, 'Técnico'); assert.equal(f.seguridad.total, 7); assert.equal(f.seguridad.epis.length, 1);
   assert.equal(f.ods.n, 7); assert.match(f.correo.texto, /Asunto: Hola/); assert.equal(f.pasos.F1, true); assert.equal(f.pasos.F4, true); assert.equal(f.pasos.F2, false);
   assert.match(organigramaSVG(f.org), /Gerencia/); assert.match(esquemaSVG(f.tec), /Red \/ Internet/);
+});
+
+test('escaparate y «Mi historia» leen el E5 real: la ficha del adaptador coincide con la del propio E5 (mini.E5.spin + evid.E5)', () => {
+  const T = (o) => Object.fromEntries(Object.entries(o).map(([k, t]) => [k, { t, r: {} }]));
+  const s = { mini: { E5: { spin: { v: 2, pasos: { ref: { ok: true }, producto: { ok: true }, spinoff: { ok: true }, organizacion: { ok: true }, tecnologia: { ok: true }, seguridad: { ok: true }, ods: { ok: true } },
+    img: { logo: 'data:image/webp;base64,AAAA' }, mejoras: ['consumo'], org: { tipo: 'lineal', n: 4, pos: { dir: [50, 10], d1: [20, 40], d2: [50, 40], d3: [80, 40], d4: [50, 70] }, fl: [{ de: 'dir', a: 'd1' }, { de: 'dir', a: 'd2' }] },
+    tec: ['nube'], esquema: { s1: 'cliente', s2: 'internet', s3: 'servidor' }, segDep: ['d1'], epi: [{ u: 2, p: 3.5 }, { u: 1, p: 10 }, { u: 4, p: 2.25 }], epiN: 3, ods: 12 } } },
+    evid: { E5: T({ ref_nombre: 'Nvidia', emp_nombre: 'ChipVerde', org_dir_n: 'Gerencia', org_d1_n: 'Técnico', org_d2_n: 'Ventas', org_d3_n: 'Compras', org_d4_n: 'Soporte', epi_1_n: 'Guantes', epi_2_n: 'Casco', epi_3_n: 'Gafas', ods_porque: 'Gastamos menos' }) } };
+  const a = fichaE5(s); const b = E5M.fichaE5(s);
+  assert.equal(a.nombre, b.nombre); assert.equal(a.nombre, 'ChipVerde'); assert.equal(a.ods.n, 12);
+  assert.equal(a.seguridad.total, E5M.totalEPI(s)); assert.equal(a.seguridad.total, 7 + 10 + 9);
+  assert.equal(a.org.deps.length, 5); assert.equal(a.org.flechas.length, 2);
+  assert.equal(Object.values(a.pasos).filter(Boolean).length, 7);
+  assert.equal(FM.lineaTiempo(s, { C, abiertas: ['E5'] }).find((x) => x.id === 'E5').detalle.startsWith('7/7'), true);
 });

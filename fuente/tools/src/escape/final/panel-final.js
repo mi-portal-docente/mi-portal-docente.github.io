@@ -34,7 +34,7 @@ export function montarFinalPanel(panel) {
 
   const datosAl = (f) => {
     const fechas = {}; for (const e of [...FM.ESC, 'H']) { const d = panel.st?.abre?.get(`${f.al}_${e}`); if (d) fechas[e] = ms(d.fecha) || Date.now(); }
-    return { s: f.s, C: panel.C, n: f.n, fechas, abiertas: Object.keys(fechas), repetir: panel.st?.prof?.get(f.al)?.repetir || {}, noSuperadas: noSuperadas(f.s, panel.st?.abre, f.al), votos: F.votos.filter((v) => v.a === f.al), rubrica: F.rub.get(f.al) || null };
+    const abiertasM = new Set(Object.keys(fechas)); return { s: f.s, C: panel.C, n: f.n, fechas, abiertas: Object.keys(fechas), repetir: panel.st?.prof?.get(f.al)?.repetir || {}, noSuperadas: noSuperadas(abiertasM, panel.G?.find((g) => g.id === panel.grupo)?.apartados, f.n), votos: F.votos.filter((v) => v.a === f.al), rubrica: F.rub.get(f.al) || null };
   };
   function pintar() {
     if (!panel.st) { caja.innerHTML = `<h3>${ic('store')} Final</h3><p class="esc-muted">Cargando…</p>`; return; }

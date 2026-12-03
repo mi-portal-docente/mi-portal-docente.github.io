@@ -6,6 +6,7 @@ import * as FM from './modelo.js';
 import { informeCuerpo, documentoInforme, abrirInforme } from './informe.js';
 import { ponerCSSFinal } from './estilo.js';
 import { esc } from './dibujos.js';
+import { noSuperadas as noSuperadasI2 } from './e5.js';
 
 // ---------------------------------------------------------------- marcas de tiempo (aditivas: no cambian nada de lo guardado)
 const suma = (o, k) => ({ ...(o || {}), [k]: (+o?.[k] || 0) + 1 });
@@ -25,6 +26,7 @@ export async function abrirHistoria(J, pag) {
   const validada = () => !!(F.validada || J._finFechas?.H);
   if (validada() && !F.validada) { F.validada = J._finFechas.H; J.guardar(); }
   let k = pag ?? (validada() ? 7 : F.pag ?? 0); let msg = '';
+  const nosup = () => noSuperadasI2(J.abiertas, window.PORTAL_SESION?.apartados, window.PORTAL_SESION?.numero); // I2: escenas saltadas por el profesor
   const rev = () => FM.revisarHistoria(s);
   const pagOk = (i, r = rev()) => (i === 0 ? true : i <= 5 ? r.frasesOk[FM.ESC[i - 1]] && r.estrellas[FM.ESC[i - 1]] > 0 : i === 6 ? r.concl.ok : r.ok && r.informe);
   const puntos = (r) => `<div class="fin-hpuntos">${Array.from({ length: N }, (_, i) => `<button type="button" class="${i === k ? 'on' : pagOk(i, r) && i ? 'ok' : ''}" data-e="hir:${i}" aria-label="${i === 0 ? 'Tu camino' : i <= 5 ? FM.TITULOS[FM.ESC[i - 1]] : i === 6 ? 'Conclusión' : 'Informe'}">${i === 0 ? ic('clock') : i === 7 ? ic('file-text') : pagOk(i, r) && i !== k ? ic('check') : i}</button>`).join('<i></i>')}</div>`;
@@ -34,7 +36,7 @@ export async function abrirHistoria(J, pag) {
   const pinta = () => {
     const r = rev(); F.pag = k; let cuerpo;
     if (k === 0) {
-      const LT = FM.lineaTiempo(s, { fechas: fechas(), abiertas: [...J.abiertas, ...(validada() ? ['H'] : [])], repetir: J.prof_doc?.repetir || {}, C: J.C });
+      const LT = FM.lineaTiempo(s, { fechas: fechas(), abiertas: [...J.abiertas, ...(validada() ? ['H'] : [])], repetir: J.prof_doc?.repetir || {}, noSuperadas: nosup(), C: J.C });
       cuerpo = `<h2>${ic('trophy')} Mi historia</h2><p class="esc-big">Has llegado al final. Ahora cuenta tu camino.</p>
         <ol class="esc-reto"><li>${ic('pen-line')} 1 frase por escena y tus estrellas</li><li>${ic('lightbulb')} Tu conclusión</li><li>${ic('file-text')} Tu informe en PDF y el guardián</li></ol>
         <h3>${ic('clock')} Tu camino</h3><ol class="fin-lt">${LT.map((x) => `<li class="${x.estado}"><b>${esc(x.titulo)}</b><span>${FM.fechaCorta(x.fecha)} · ${x.estado === 'hecho' ? 'superada' : x.estado === 'nosup' ? 'no superada' : 'pendiente'}${x.repite ? ` · repetiste ${x.repite}` : ''}${x.detalle ? ' · ' + esc(x.detalle) : ''}</span></li>`).join('')}</ol>${nav('Empezar')}`;
@@ -90,7 +92,7 @@ export async function abrirHistoria(J, pag) {
     if (c === 'hinforme') {
       const r = rev(); if (!r.ok) { msg = `${ic('info')} Antes termina lo que falta.`; return re(); }
       F.informe = { ms: Date.now(), n: (F.informe?.n || 0) + 1 }; J.guardar();
-      const html = documentoInforme(informeCuerpo({ s, C: J.C, n: s.numero || J.P?.alId?.()?.split('_').pop(), fechas: fechas(), abiertas: [...J.abiertas, ...(validada() ? ['H'] : [])], repetir: J.prof_doc?.repetir || {} }), 'Mi historia · Rumbo al empleo');
+      const html = documentoInforme(informeCuerpo({ s, C: J.C, n: s.numero || J.P?.alId?.()?.split('_').pop(), fechas: fechas(), abiertas: [...J.abiertas, ...(validada() ? ['H'] : [])], repetir: J.prof_doc?.repetir || {}, noSuperadas: nosup() }), 'Mi historia · Rumbo al empleo');
       J._finUltimoInforme = html; abrirInforme(html); return re();
     }
     if (c === 'hentregar') {
