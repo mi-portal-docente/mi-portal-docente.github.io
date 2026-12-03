@@ -4,6 +4,7 @@ import * as X from './extra.js';
 import { alternarCerrada } from '../circ/guiadas.js';
 import { ic } from '../ui/iconos.js';
 import { imprimirTexto } from './imprimir.js';
+import { montarFinalPanel } from './final/panel-final.js';
 
 const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const min = (ms) => Math.max(0, Math.round(ms / 60000));
@@ -25,7 +26,7 @@ export class PanelEscape {
         <div id="escpTabla"><p class="esc-muted">Cargando…</p></div></section><section class="esc-caja" id="escpDet" hidden></section></div>`;
     el.querySelector('.escp').insertAdjacentHTML('afterbegin', '<section class="esc-caja" id="escpSes"></section>'); this.pintarSesiones();
     el.querySelector('#escpGrupo').addEventListener('change', (e) => { this.grupo = e.target.value; localStorage.setItem('escape:grupoProf', this.grupo); this.sel = null; this.escuchar(); this.pintarSesiones(); });
-    this.pinCaja(); this.escuchar(); this.tReloj = setInterval(() => this.tabla(), 30000);
+    this.pinCaja(); this.escuchar(); montarFinalPanel(this); this.tReloj = setInterval(() => this.tabla(), 30000);
   }
   // Sesiones: el profesor abre cada escena para la clase (E1 siempre abierta). Se guarda en «apartados» del grupo.
   pintarSesiones() {

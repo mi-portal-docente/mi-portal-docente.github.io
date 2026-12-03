@@ -9,6 +9,8 @@ import { CSS, CSS2 } from './estilo.js';
 import { PanelEscape } from './panel.js';
 import { imprimirTexto } from './imprimir.js';
 import { ARTE } from './arte.js';
+import { abrirHistoria, anotarPuerta, anotarLlamada, anotarRepetir } from './final/historia.js';
+import { iniciarVoto } from './final/voto.js';
 // Objetos que son personas dibujadas en la escena: su diana es un aro transparente para que se vea la persona.
 const PERSONAS = new Set(['jefe', 'jefe_turno', 'socio', 'inversor']);
 
@@ -79,6 +81,7 @@ export class EscapeRoom {
     if (this.prof_doc && Object.keys(this.prof_doc).length) this.alProf(this.prof_doc);
     if (this.s.llamada) this.vigilarPuertas();
     this.pintarTodo();
+    if (this.fb) iniciarVoto(this); // escaparate (G3): botón «Votar» cuando el profesor abre la votación
   }
   marcarURL() { const base = this.def ? `#asig/${this.def.asig}/actividades/${this.def.id}` : location.hash; const u = `${base}/${this.s.escena}`; if (location.hash !== u && this.vista === 'juego') history.replaceState(null, '', u); }
   guardar() {
@@ -307,7 +310,7 @@ export class EscapeRoom {
     if (!d || !this.s) { if (d) this.prof_doc = d; return; } this.prof_doc = d; let cambio = false;
     for (const [id, r] of Object.entries(d.repetir || {})) {
       if (r.ms === this.s.log.repVisto?.[id]) continue;
-      this.s.log.repVisto = { ...(this.s.log.repVisto || {}), [id]: r.ms }; cambio = true;
+      this.s.log.repVisto = { ...(this.s.log.repVisto || {}), [id]: r.ms }; cambio = true; anotarRepetir(this.s, id);
       if (this.s.llamada?.esc === id) { this.s.llamada = null; pitido('aviso', this.mudo); this.toast(`${ic('rotate-ccw')} El guardián dice: repite. «${esc(r.txt)}»`, 8000); if (!this.$('#escModal').hidden && this.$('#escPin')) this.cerrarModal(); }
     }
     if (cambio) this.guardar(); if (this.vista === 'juego') this.pintarLado();
@@ -749,7 +752,7 @@ export class EscapeRoom {
   async accionGuardian(k) {
     const E = this.E;
     if (k === 'abrirprof') { this.abiertas.add(E.id); localStorage.setItem(this.clave + ':puertas', JSON.stringify([...this.abiertas])); return this.abierta(E.id); }
-    if (k === 'llamar') { const ms = Date.now(); this.s.llamada = { esc: E.id, ms }; this.s.log.ultLlamada = { ...(this.s.log.ultLlamada || {}), [E.id]: ms }; this.guardar(); clearTimeout(this.tGuardar); this.fb?.guardar(this.s).catch(() => {}); pitido('aviso', this.mudo); this.vigilarPuertas(); this.pintarLado(); return this.guardian(); }
+    if (k === 'llamar') { const ms = Date.now(); this.s.llamada = { esc: E.id, ms }; anotarLlamada(this.s, E.id); this.s.log.ultLlamada = { ...(this.s.log.ultLlamada || {}), [E.id]: ms }; this.guardar(); clearTimeout(this.tGuardar); this.fb?.guardar(this.s).catch(() => {}); pitido('aviso', this.mudo); this.vigilarPuertas(); this.pintarLado(); return this.guardian(); }
     if (k === 'nollamar') { this.s.llamada = null; this.guardar(); return this.cerrarModal(); }
     if (k === 'pin') {
       const pin = this.$('#escPin')?.value || ''; if (!M.pinValido(pin)) return this.guardian(`${ic('circle-x')} El PIN tiene de 4 a 8 cifras.`);
@@ -761,7 +764,7 @@ export class EscapeRoom {
     }
   }
   abierta(id) {
-    this.abiertas.add(id); if (this.s.llamada?.esc === id) this.s.llamada = null; this.guardar(); clearInterval(this.tPuertas);
+    this.abiertas.add(id); anotarPuerta(this.s, id); if (this.s.llamada?.esc === id) this.s.llamada = null; this.guardar(); clearInterval(this.tPuertas);
     pitido('puerta', this.mudo); this.inv('llave:' + id, 'key', `Llave de «${this.C.escenarios[M.ESCENAS.indexOf(id)].titulo}»`);
     this.pintarTodo();
     this.modal(`<h2>${ic('door-open')} ¡Puerta abierta!</h2><p class="esc-big">${id === 'E5' ? esc(X.TEXTOS.fin) : 'Has superado esta escena.'}</p><div class="esc-acts"><button class="esc-b pri" data-e="usar:puerta">${id === 'E5' ? 'Ver el final' : 'Pasar a la siguiente escena'}</button></div>`);
@@ -775,13 +778,6 @@ export class EscapeRoom {
   }
   // --------------------------------------------------------------------------- final y entrega al cuaderno
   resumen() { return M.resumenTexto(this.C, this.s, this.abiertas); }
-  fin() {
-    const a = this.opts.asignacion?.();
-    this.modal(`<h2>${ic('trophy')} ¡Meta conseguida!</h2><p class="esc-big">${esc(X.TEXTOS.fin)}</p>${this.fichaEmpresa()}
-      ${a ? `<p class="esc-muted">Tu profesor lo ha puesto como tarea: entrégalo para que te lo corrija.</p>` : ''}<p class="esc-msg" id="escMsg"></p>
-      <div class="esc-acts"><button class="esc-b" data-e="imprimir">${ic('printer')} Imprimir o guardar en PDF</button>${a ? `<button class="esc-b pri" data-e="entregarT">${ic('send')} Entregar al cuaderno</button>` : `<button class="esc-b pri" data-e="cerrar">Cerrar</button>`}</div>`, async (k) => {
-      if (k === 'imprimir') return imprimirTexto(this.resumen());
-      if (k === 'entregarT') { const msg = this.$('#escMsg'); try { await this.opts.entregar(a.itemId, this.resumen()); msg.innerHTML = `${ic('circle-check')} Entregado.`; } catch (e) { msg.innerHTML = `${ic('circle-x')} No se ha podido entregar. Prueba otra vez.`; } }
-    }, { ancho: true });
-  }
+  // Final: pantalla «Mi historia» (src/escape/final/historia.js). Sustituye al antiguo resumen con «Entregar».
+  fin() { return abrirHistoria(this); }
 }

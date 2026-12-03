@@ -199,3 +199,24 @@ ESCAPE ROOM «SOBREVIVE A LA VIDA REAL» (PIAC · Proyecto 2º CFGB · 02/12/202
   escape_e2e.mjs (alumno en ordenador y móvil, guardián, E3–E5) y firebase/test/escape.test.mjs (reglas).
 - Sin librerías nuevas: iconos Lucide (ISC) ya incluidos, más 29 iconos Lucide añadidos a src/ui/iconos-datos.js.
   Sonidos generados en el navegador (Web Audio), sin archivos. Sin fotos ni textos con derechos.
+
+ESCAPE «RUMBO AL EMPLEO» · FINAL: ESCAPARATE, VOTO ODS, «MI HISTORIA», RÚBRICA Y PDF (rama grok-escape-final, 03/12/2026)
+- Código: fuente/tools/src/escape/final/ (e5.js adaptador único del E5 · modelo.js · dibujos.js · estilo.js · informe.js ·
+  historia.js · voto.js · escaparate.js · panel-final.js) y fuente/tools/src/portal/escape-final-fb.js (Firestore).
+  Enganches mínimos en juego.js (fin() → «Mi historia», anotar puertas/llamadas/repeticiones, botón de voto),
+  panel.js (montarFinalPanel) y portal/main.js (PORTAL.escapeFinal).
+- Sin presentación en Canva/Slides: el E5 se presenta en «Modo escaparate» (pantalla completa, desde el panel).
+- Voto: el profesor abre la votación del alumno que presenta; los compañeros votan 1 ODS (de 17) + comentario corto
+  desde su móvil. Nadie se vota a sí mismo. Se guarda en escapeVoto/{presentado__votante}.
+- «Mi historia»: línea del tiempo automática, 1–2 frases por escena, estrellas 1–5, conclusión (mín. 4 frases) y
+  «Generar mi informe» (PDF con la impresión del navegador: SIN librerías nuevas). La puerta final H la valida el
+  profesor (PIN o «Abrir puerta» en el panel). La evidencia guardada son los datos; el PDF se regenera cuando se quiera.
+- Rúbrica I5 (12 criterios con su evidencia; autoría: copia o IA = 0) en escapeRubrica/{alumno} con historial.
+  Al cuaderno se pasa solo si NO hay nota: nunca sobrescribe. I6: PDF con todas las evidencias (uno o todo el grupo).
+- Datos nuevos (solo añaden): escape.mini.final, evid.E5.fin_E1..fin_E5 y fin_concl, log.puertas/repN/llamN,
+  escapeAbre/{grupo_nº}_H, escapeVivo/{grupo}, escapeVoto/{id}, escapeRubrica/{grupo_nº}. No se borra nada.
+- REGLAS: bloques escapeVivo, escapeVoto y escapeRubrica + puerta 'H' en fuente/tools/firebase/firestore.rules,
+  probados en el emulador (firebase/test/escape-final.test.mjs). NO están desplegadas: hay que generarlas con
+  prepara-reglas.mjs y pegarlas en la consola de Firebase.
+- Pruebas: escape_final_test.mjs (unitarias), firebase/test/escape-final.test.mjs (reglas) y
+  e2e/run_escape_final.sh (profesor + 3 alumnos, ordenador y móvil, con emuladores en puertos propios: firebase.final.json).
