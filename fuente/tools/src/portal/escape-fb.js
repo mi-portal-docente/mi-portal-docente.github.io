@@ -28,7 +28,12 @@ export function crearEscapeFB({ fb, rol, ses, idAl }) {
     async guardar(estado) {
       const s = S(); const d = JSON.parse(JSON.stringify({ ...estado, al: yo(), grupo: s.grupo, numero: s.numero }));
       for (const k of Object.keys(d)) if (!['al', 'grupo', 'numero', 'escena', 'pos', 'inv', 'mini', 'evid', 'energia', 'llamada', 'log', 'sencillo', 'v'].includes(k)) delete d[k];
-      await setDoc(doc(db(), 'escape', yo()), { ...d, act: serverTimestamp() });
+      try { await setDoc(doc(db(), 'escape', yo()), { ...d, act: serverTimestamp() }); api.hSinReglas = false; }
+      catch (e) {
+        // Reglas nuevas aún sin desplegar: la llamada «H» (Mi historia) no se admite. Se guarda todo lo demás sin ella: no se pierde nada.
+        if (d.llamada?.esc !== 'H' || !sinPermiso(e)) throw e;
+        await setDoc(doc(db(), 'escape', yo()), { ...d, llamada: null, act: serverTimestamp() }); api.hSinReglas = true;
+      }
     },
     async puertas() {
       const A = new Set(); let sinReglas = false;

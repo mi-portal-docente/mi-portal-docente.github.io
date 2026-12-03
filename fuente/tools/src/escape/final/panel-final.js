@@ -18,11 +18,11 @@ export function montarFinalPanel(panel) {
   const FB = panel.P?.escapeFinal; const raiz = panel.el?.querySelector('.escp'); if (!raiz || !FB) return;
   const caja = document.createElement('section'); caja.className = 'esc-caja'; caja.id = 'escpFinal'; raiz.appendChild(caja);
   const det = document.createElement('section'); det.className = 'esc-caja'; det.id = 'finDet'; det.hidden = true; raiz.appendChild(det);
-  const F = (panel._fin = { rub: new Map(), votos: [], sel: null, borr: null, U: [] });
+  const F = (panel._fin = { rub: new Map(), votos: [], sel: null, borr: null, U: [], sinReglas: false });
   const escuchar = () => {
     F.U.forEach((u) => u()); F.U = []; if (!panel.grupo) return;
-    F.U.push(FB.escucharRubricas(panel.grupo, (m) => { F.rub = m; pintar(); }, () => {}));
-    F.U.push(FB.escucharVotos(panel.grupo, (L) => { F.votos = L; pintar(); }, () => {}));
+    F.U.push(FB.escucharRubricas(panel.grupo, (m) => { F.rub = m; pintar(); }, (e) => { if (FM.esPermiso(e)) { F.sinReglas = true; pintar(); } }));
+    F.U.push(FB.escucharVotos(panel.grupo, (L) => { F.votos = L; pintar(); }, (e) => { if (FM.esPermiso(e)) { F.sinReglas = true; pintar(); } }));
   };
   // ganchos sobre esta instancia (sin tocar la lógica del panel): repintar con sus datos y detalle de la puerta «H»
   // la llamada «H» ya atendida (puerta abierta) no cuenta como llamada aunque el alumno haya cerrado la pestaña
@@ -41,6 +41,7 @@ export function montarFinalPanel(panel) {
     const L = panel.filas().sort((a, b) => a.n - b.n);
     caja.innerHTML = `<div class="escp-cab"><h3>${ic('presentation')} Final: escaparate, «Mi historia» y rúbrica</h3>
       <button type="button" class="esc-b pri" data-f="escap">${ic('store')} Modo escaparate</button><button type="button" class="esc-b" data-f="pdfTodos">${ic('printer')} Evidencias del grupo (PDF)</button></div>
+      ${F.sinReglas ? `<p class="esc-banda mal">${ic('triangle-exclamation-point')} ${esc(FM.AVISO_REGLAS)}</p>` : ''}
       ${L.length ? `<div class="esc-tabla-w"><table class="escp-t"><thead><tr><th>Nº</th><th>Empresa</th><th>Mi historia</th><th>Votos</th><th>Nota</th><th></th></tr></thead><tbody>${L.map((f) => {
         const ff = FM.fichaE5(f.s); const h = FM.revisarHistoria(f.s); const val = panel.st.abre.has(`${f.al}_H`); const R = F.rub.get(f.al); const nr = R ? FM.notaRubrica(R) : null; const nv = F.votos.filter((v) => v.a === f.al).length;
         return `<tr class="${F.sel === f.al ? 'sel' : ''}"><td><b>${dos(f.n)}</b></td><td>${esc(ff.nombre || '—')}</td>
@@ -116,7 +117,7 @@ export function montarFinalPanel(panel) {
         m.innerHTML = r.ya != null ? `${ic('info')} En el cuaderno ya hay una nota (${String(r.ya).replace('.', ',')}). No la he cambiado: si quieres otra, cámbiala allí.` : `${ic('circle-check')} Nota pasada al cuaderno (sin publicar). Publícala desde el cuaderno cuando quieras.`;
         b.disabled = false; return;
       }
-    } catch (er) { alert('No se ha podido hacer: ' + (er?.code || er?.message || er)); b.disabled = false; }
+    } catch (er) { alert(FM.esPermiso(er) ? FM.AVISO_REGLAS : 'No se ha podido hacer: ' + (er?.code || er?.message || er)); b.disabled = false; }
   }
   caja.addEventListener('click', clic); det.addEventListener('click', clic); panel.el.querySelector('#escpDet')?.addEventListener('click', clic);
   escuchar(); pintar();

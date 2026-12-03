@@ -10,11 +10,11 @@ export function abrirEscaparate(panel, alInicial = null) {
   const FB = panel.P?.escapeFinal; const grupo = panel.grupo;
   const el = document.createElement('div'); el.className = 'fin-escap esc-host'; el.id = 'finEscap'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Modo escaparate');
   document.body.appendChild(el); document.documentElement.style.overflow = 'hidden';
-  const st = { al: alInicial, votos: [], vivo: null, crono: 0, tCrono: 0 };
+  const st = { al: alInicial, votos: [], vivo: null, crono: 0, tCrono: 0, sinReglas: false };
   const U = [];
   const filas = () => panel.filas().filter((f) => f.s?.mini?.E5 || f.s?.evid?.E5).sort((a, b) => a.n - b.n);
   if (!st.al) st.al = filas()[0]?.al || null;
-  if (FB?.escucharVotos && grupo) U.push(FB.escucharVotos(grupo, (L) => { st.votos = L; pintarVotos(); }, () => {}));
+  if (FB?.escucharVotos && grupo) U.push(FB.escucharVotos(grupo, (L) => { st.votos = L; pintarVotos(); }, (e) => { if (FM.esPermiso(e)) { st.sinReglas = true; pintarVotos(); } }));
   if (FB?.escucharVivoProf && grupo) U.push(FB.escucharVivoProf(grupo, (d) => { st.vivo = d; pintarBarra(); pintarVotos(); }));
   const votando = () => !!(st.vivo?.abierta && st.vivo.al === st.al);
   const pintarBarra = () => {
@@ -30,6 +30,7 @@ export function abrirEscaparate(panel, alInicial = null) {
   const pintarVotos = () => {
     const v = el.querySelector('#finEvotos'); if (!v) return;
     const R = FM.recuento(st.votos.filter((x) => x.a === st.al)); const max = Math.max(1, ...R.orden.map((o) => o.k));
+    if (st.sinReglas) { v.innerHTML = `<h3>${ic('star')} Votos de la clase</h3><p class="esc-banda mal">${ic('triangle-exclamation-point')} ${esc(FM.AVISO_REGLAS)}</p>`; return; }
     v.innerHTML = `<h3>${ic('star')} Votos de la clase <small class="fin-muted">${R.total}</small> ${votando() ? `<span class="esc-est esp">${ic('bell')} Votación abierta</span>` : ''}</h3>
       ${R.orden.length ? `<div class="fin-barras">${R.orden.slice(0, 6).map((o) => { const d = FM.odsDe(o.n); return `<div class="fin-barra" style="--c:${d.color}" title="${esc(d.nombre)}"><b>${o.n}</b><i style="width:${(o.k / max) * 100}%"></i><span>${o.k}</span></div>`; }).join('')}</div>` : `<p class="fin-muted">${votando() ? 'Esperando votos: tus alumnos ven el botón «Votar» en su pantalla.' : 'Pulsa «Abrir votación» para que voten desde su dispositivo.'}</p>`}
       ${R.comentarios.length ? `<ul class="fin-coms">${R.comentarios.slice(-12).reverse().map((c) => `<li>${ic('message-circle')} ${esc(c)}</li>`).join('')}</ul>` : ''}`;
@@ -66,7 +67,7 @@ export function abrirEscaparate(panel, alInicial = null) {
       if (k === 'abrirV') { b.disabled = true; await abrirV(); return; }
       if (k === 'cerrarV') { b.disabled = true; await cerrarV(); return; }
       if (k === 'crono') { clearInterval(st.tCrono); if (st.crono) { st.crono = 0; return pintarBarra(); } st.crono = 120; pintarBarra(); st.tCrono = setInterval(() => { st.crono = Math.max(0, st.crono - 1); pintarBarra(); if (!st.crono) clearInterval(st.tCrono); }, 1000); return; }
-    } catch (er) { alert('No se ha podido hacer: ' + (er?.code || er?.message || er)); b.disabled = false; }
+    } catch (er) { alert(FM.esPermiso(er) ? FM.AVISO_REGLAS : 'No se ha podido hacer: ' + (er?.code || er?.message || er)); b.disabled = false; }
   });
   pintar();
   return { el, salir, st };
