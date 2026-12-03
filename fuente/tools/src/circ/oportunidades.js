@@ -4,6 +4,10 @@
 //     «evop:n1=2,n3=1,n1:grupoId/5=3»: N por nivel para todos (por defecto 1, sin token);
 //     «n1:grupoId/5=3» sube el total de UN alumno (nº de lista; nunca baja de N del nivel).
 //     Así no hace falta cambiar las reglas de Firestore (apartados es una lista corta de textos).
+//   · «Ejercicio guiado» (opción del profesor, por nivel, por defecto DESACTIVADO): va en el MISMO token como
+//     «g:n1» («evop:n2=3,g:n1,g:n3»). Así no ocupa otra casilla de apartados (límite de 20 en las reglas) ni hay que
+//     cambiar las reglas, y los clientes antiguos ya lo ignoran como no-apartado. Al enviar, el intento guiado
+//     queda marcado dentro de datos.comprobacion (guiado: true e intentos[].g = 1), sin tocar la nota.
 //   · la entrega guarda el historial en datos.comprobacion.intentos = [{ k, f, a, t, n, ok }]
 //     (claves que las reglas ya permiten). montaje / nota / aciertos son los del MEJOR intento.
 //   · una entrega anterior sin «intentos» cuenta como el intento 1 (su nota automática se conserva).
@@ -20,22 +24,30 @@ const parseAl = (al) => {
   return m ? { grupo: m[1], n: +m[2] } : null;
 };
 
-export function leerOportunidades(apartados) {
+function leerTodo(apartados) {
   const t = (Array.isArray(apartados) ? apartados : []).find(esTokenEvOp);
-  const base = {}, extra = {};
-  if (!t) return { base, extra };
+  const base = {}, extra = {}, guia = new Set();
+  if (!t) return { base, extra, guia };
   for (const raw of t.slice(PREFIJO.length).split(',')) {
     const s = raw.trim(); if (!s) continue;
-    let m = s.match(/^(n\d+)=([1-9]|10)$/);
+    let m = s.match(/^g:(n\d+)$/);
+    if (m) { guia.add(m[1]); continue; }
+    m = s.match(/^(n\d+)=([1-9]|10)$/);
     if (m) { base[m[1]] = +m[2]; continue; }
     m = s.match(/^(n\d+):([A-Za-z0-9_-]{1,40})\/(\d{1,2})=([1-9]|10)$/);
     if (m) extra[claveExtra(m[1], m[2] + '_' + (+m[3]))] = +m[4];
   }
-  return { base, extra };
+  return { base, extra, guia };
 }
 
-function serializar(base, extra) {
+export function leerOportunidades(apartados) { const { base, extra } = leerTodo(apartados); return { base, extra }; }
+
+// ¿Tiene el profesor activado el ejercicio guiado en este nivel? Sin token = desactivado.
+export const guiadoActivo = (apartados, evalId) => leerTodo(apartados).guia.has(evalId);
+
+function serializar(base, extra, guia) {
   const parts = [];
+  for (const id of [...(guia || [])].filter(esEvalCircuitos).sort()) parts.push('g:' + id);
   for (const id of Object.keys(base).sort()) {
     if (limitarN(base[id], 1) !== 1) parts.push(id + '=' + limitarN(base[id], 1));
   }
@@ -50,9 +62,9 @@ function serializar(base, extra) {
   return parts.length ? PREFIJO + parts.join(',') : null;
 }
 
-function conToken(apartados, base, extra) {
+function conToken(apartados, base, extra, guia) {
   const resto = (Array.isArray(apartados) ? apartados : []).filter((x) => !esTokenEvOp(x));
-  const tok = serializar(base, extra);
+  const tok = serializar(base, extra, guia);
   return tok ? [...resto, tok] : resto;
 }
 
@@ -66,10 +78,18 @@ export function oportunidadesMax(apartados, evalId, al) {
 
 // Escribe N para un nivel (todos los alumnos) y/o `total` para un alumno. No toca los demás tokens de apartados.
 export function escribirOportunidades(apartados, { id, n, al, total } = {}) {
-  const { base, extra } = leerOportunidades(apartados);
+  const { base, extra, guia } = leerTodo(apartados);
   if (id && n != null) base[id] = limitarN(n, base[id] || 1);
-  if (id && al && total != null) extra[claveExtra(id, al)] = limitarN(total, oportunidadesMax(conToken(apartados, base, extra), id, al));
-  return conToken(apartados, base, extra);
+  if (id && al && total != null) extra[claveExtra(id, al)] = limitarN(total, oportunidadesMax(conToken(apartados, base, extra, guia), id, al));
+  return conToken(apartados, base, extra, guia);
+}
+
+// Activa o desactiva el ejercicio guiado de un nivel. No toca oportunidades ni los demás tokens.
+export function escribirGuiado(apartados, id, activo) {
+  const { base, extra, guia } = leerTodo(apartados);
+  if (!esEvalCircuitos(id)) return conToken(apartados, base, extra, guia);
+  if (activo) guia.add(id); else guia.delete(id);
+  return conToken(apartados, base, extra, guia);
 }
 
 // Al guardar el grupo (el formulario solo trae los apartados visibles) se copia el token evop que ya tenía.
@@ -127,10 +147,10 @@ function itemsDe(res) {
 
 // Datos de la entrega al enviar (o reenviar) un intento: añade el historial y deja montaje/nota/aciertos del MEJOR.
 // Nunca borra intentos anteriores. Solo usa claves ya permitidas en datos (montaje, comprobacion, aciertos, …).
-export function datosAlReentregar(entAnterior, res, montaje, aciertos) {
+export function datosAlReentregar(entAnterior, res, montaje, aciertos, { guiado = false } = {}) {
   const prev = intentosDeEntrega(entAnterior);
   const k = prev.length + 1;
-  const nuevo = { k, f: Date.now(), a: res.correctos, t: (res.circuitos || []).length, n: res.nota, ok: !!res.ok };
+  const nuevo = { k, f: Date.now(), a: res.correctos, t: (res.circuitos || []).length, n: res.nota, ok: !!res.ok, ...(guiado ? { g: 1 } : {}) };
   const L = [...prev, nuevo];
   const mejor = mejorIntentoLab(L);
   const usarNuevo = !mejor || mejor.k === k;
@@ -148,5 +168,10 @@ export function datosAlReentregar(entAnterior, res, montaje, aciertos) {
     items: usarNuevo ? itemsDe(res) : (Array.isArray(c0.items) ? c0.items : itemsDe(res)),
     intentos: L,
   };
+  // «guiado» refleja el intento que cuenta (el mejor); cada intento guarda su propia marca en intentos[].g
+  if (usarNuevo ? guiado : !!c0.guiado) datos.comprobacion.guiado = true;
   return datos;
 }
+
+// ¿El intento que cuenta (el mejor) se hizo con el ejercicio guiado? Para la marca «guiado» junto a la nota.
+export const entregaGuiada = (ent) => { const m = mejorIntentoLab(intentosDeEntrega(ent)); return !!(m && m.g) || (!m && !!ent?.datos?.comprobacion?.guiado); };

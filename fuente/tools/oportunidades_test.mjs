@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   leerOportunidades, escribirOportunidades, copiarOportunidades, oportunidadesMax, limitarN,
   intentosDeEntrega, intentosUsadosLab, notaAutoLab, resumenEval, puedeReentregar,
-  datosAlReentregar, mejorIntentoLab, esTokenEvOp, esEvalCircuitos, PREFIJO,
+  datosAlReentregar, mejorIntentoLab, esTokenEvOp, esEvalCircuitos, PREFIJO, guiadoActivo, escribirGuiado, entregaGuiada,
 } from './src/circ/oportunidades.js';
 
 let n = 0; const t = (nombre, f) => { f(); n++; console.log('OK  ' + nombre); };
@@ -115,6 +115,53 @@ t('sin entrega se puede enviar (queda 1 de 1); a mitad no se gasta el intento', 
   assert.equal(puedeReentregar([], 'n1', 'g_1', null), true);
   assert.equal(resumenEval([], 'n1', 'g_1', null).usados, 0);
   assert.equal(resumenEval([], 'n1', 'g_1', null).quedan, 1);
+});
+
+t('ejercicio guiado: por defecto desactivado; token g:nX en el mismo evop; conserva oportunidades y otros tokens', () => {
+  assert.equal(guiadoActivo(undefined, 'n1'), false);
+  assert.equal(guiadoActivo(['evaluacion:n1'], 'n1'), false);
+  let a = escribirGuiado(['circuitos', 'evaluacion:n1,n2', 'guiadas:c1'], 'n1', true);
+  assert.ok(guiadoActivo(a, 'n1') && !guiadoActivo(a, 'n2'));
+  assert.equal(a.filter(esTokenEvOp).length, 1);
+  assert.equal(a.find(esTokenEvOp), PREFIJO + 'g:n1');
+  assert.ok(a.includes('circuitos') && a.includes('evaluacion:n1,n2') && a.includes('guiadas:c1'));
+  a = escribirOportunidades(a, { id: 'n1', n: 3 }); // cambiar oportunidades no apaga el guiado
+  a = escribirOportunidades(a, { id: 'n1', al: 'G_5', total: 4 });
+  assert.ok(guiadoActivo(a, 'n1')); assert.equal(oportunidadesMax(a, 'n1', 'G_5'), 4); assert.equal(oportunidadesMax(a, 'n1', 'G_1'), 3);
+  a = escribirGuiado(a, 'n3', true);
+  assert.ok(guiadoActivo(a, 'n3') && guiadoActivo(a, 'n1'));
+  a = escribirGuiado(a, 'n1', false);
+  assert.ok(!guiadoActivo(a, 'n1') && guiadoActivo(a, 'n3')); assert.equal(oportunidadesMax(a, 'n1', 'G_5'), 4);
+  a = escribirGuiado(escribirGuiado(a, 'n3', false), 'x1', true); // id no válido: nada
+  assert.equal(a.find(esTokenEvOp), PREFIJO + 'n1=3,n1:G/5=4');
+  assert.equal(escribirGuiado(['circuitos'], 'n2', false).find(esTokenEvOp), undefined);
+  assert.deepEqual(leerOportunidades(escribirGuiado([], 'n1', true)), { base: {}, extra: {} });
+});
+
+t('copiarOportunidades conserva el guiado al guardar el formulario del grupo', () => {
+  const origen = escribirGuiado(escribirOportunidades(['circuitos'], { id: 'n2', n: 2 }), 'n1', true);
+  const nuevo = copiarOportunidades(['circuitos', 'otro'], origen);
+  assert.ok(guiadoActivo(nuevo, 'n1')); assert.equal(oportunidadesMax(nuevo, 'n2'), 2);
+});
+
+t('intento guiado: marca g en el intento y guiado en comprobacion; la nota no cambia; entregaGuiada sigue al mejor', () => {
+  const res = (nota, correctos) => ({ nota, correctos, ok: correctos === 2, circuitos: [{ titulo: 'a', ok: true, bien: 3, n: 3 }, { titulo: 'b', ok: false, bien: 1, n: 3 }] });
+  const sin = datosAlReentregar(null, res(5, 1), 'm1', '1/2');
+  const con = datosAlReentregar(null, res(5, 1), 'm1', '1/2', { guiado: true });
+  assert.equal(con.comprobacion.nota, sin.comprobacion.nota); assert.equal(con.aciertos, sin.aciertos);
+  assert.equal(sin.comprobacion.guiado, undefined); assert.equal(sin.comprobacion.intentos[0].g, undefined);
+  assert.equal(con.comprobacion.guiado, true); assert.equal(con.comprobacion.intentos[0].g, 1);
+  assert.deepEqual(Object.keys(con).sort(), Object.keys(sin).sort()); // ninguna clave nueva en datos (las reglas no la dejarían)
+  assert.equal(entregaGuiada({ datos: con }), true); assert.equal(entregaGuiada({ datos: sin }), false); assert.equal(entregaGuiada(null), false);
+  // 2.º intento sin guía y mejor: la marca del que cuenta es la del segundo; el primero conserva la suya
+  const d2 = datosAlReentregar({ datos: con }, res(10, 2), 'm2', '2/2');
+  assert.equal(d2.comprobacion.guiado, undefined); assert.equal(d2.comprobacion.intentos[0].g, 1); assert.equal(d2.comprobacion.intentos.length, 2);
+  assert.equal(entregaGuiada({ datos: d2 }), false);
+  // 2.º intento guiado pero peor: cuenta el primero (guiado)
+  const d3 = datosAlReentregar({ datos: con }, res(0, 0), 'm3', '0/2', { guiado: false });
+  assert.equal(d3.comprobacion.guiado, true); assert.equal(entregaGuiada({ datos: d3 }), true);
+  // datos antiguos sin intentos siguen funcionando
+  assert.equal(entregaGuiada({ datos: { comprobacion: { ok: true, nota: 5 } } }), false);
 });
 
 console.log(`\n${n}/${n} pruebas de oportunidades de evaluación de circuitos OK`);
