@@ -60,9 +60,9 @@ export const CSS_E5 = `
 .e5-tabla .c-u{width:70px}.e5-tabla .c-p{width:96px}.e5-tabla .c-s{width:86px}
 @media (max-width:560px){.e5-tabla .c-u{width:52px}.e5-tabla .c-p{width:70px}.e5-tabla .c-s{width:64px}.e5-tabla{font-size:.88em}}
 .e5-ods{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin:6px 0}
-.e5-od{font:inherit;border:none;border-radius:12px;color:#fff;padding:6px;min-height:76px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;font-size:.72em;line-height:1.15;position:relative}
+.e5-od{font:inherit;border:none;border-radius:12px;color:#fff;padding:6px;min-height:76px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;font-size:.78em;line-height:1.15;position:relative;text-shadow:0 1px 2px rgba(0,0,0,.35)}
 .e5-od b{font-size:1.6em;line-height:1}.e5-od svg{position:absolute;right:6px;top:6px;width:22px;height:22px;opacity:.95}
-.e5-od.on{outline:4px solid #1f2933;outline-offset:2px;transform:scale(1.03)}.e5-ods.elegido .e5-od:not(.on){opacity:.45}
+.e5-od.on{outline:4px solid #1f2933;outline-offset:2px;transform:scale(1.03)}.e5-ods.elegido .e5-od:not(.on){filter:saturate(.55) brightness(.92)}
 .e5-pref{font-weight:700;margin:8px 0 2px;color:#1f2933}
 .e5-mail{border:1px solid #cfd6df;border-radius:14px;overflow:hidden;background:#fff}
 .e5-mail .e5-mh{background:#f4f6f9;padding:8px 12px;font-size:.9em;color:#5f6b78;border-bottom:1px solid #e3e8ee}.e5-mail .e5-mh b{color:#1f2933}

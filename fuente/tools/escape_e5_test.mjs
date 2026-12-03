@@ -14,7 +14,7 @@ const IMG = 'data:image/webp;base64,' + 'A'.repeat(400);
 function completo() {
   const s = nuevo(); escribe(s, T); const sp = E.spin(s);
   sp.img = { logo: IMG, producto: IMG }; sp.mejoras = ['consumo', 'precio'];
-  sp.org = { tipo: 'lineal', pos: { dir: [50, 12], d1: [15, 55], d2: [38, 55], d3: [62, 55], d4: [85, 55] }, fl: [['dir', 'd1'], ['dir', 'd2'], ['dir', 'd3'], ['dir', 'd4']] };
+  sp.org = { tipo: 'lineal', pos: { dir: [50, 12], d1: [15, 55], d2: [38, 55], d3: [62, 55], d4: [85, 55] }, fl: [{ de: 'dir', a: 'd1' }, { de: 'dir', a: 'd2' }, { de: 'dir', a: 'd3' }, { de: 'dir', a: 'd4' }] };
   sp.tec = ['nube', 'ciber']; sp.esquema = { s1: 'cliente', s2: 'internet', s3: 'servidor' };
   sp.segDep = ['d1', 'd3', 'd2']; sp.epi = EPI; sp.ods = 12; return s;
 }
@@ -113,4 +113,12 @@ test('A8 / K2: sin salto ni puerta no se puede saltar de escena por URL', () => 
   for (const e of ['E2', 'E3', 'E4', 'E5']) assert.equal(M.escenaJugable(e, new Set(), M.sesionesAbiertas([]), new Set()), 'E1', e);
   assert.equal(M.escenaJugable('E4', new Set(['E1', 'E2']), M.sesionesAbiertas([]), new Set()), 'E3');
   assert.equal(M.escenaJugable('E5', new Set(['E1', 'E2', 'E3', 'E4']), M.sesionesAbiertas([]), new Set()), 'E4'); // E5 cerrada en sesión
+});
+
+test('K2: el estado del E5 se puede guardar en Firestore (sin listas dentro de listas)', () => {
+  const s = completo(); const sp = E.spin(s); E.guardarFlechas(sp, E.flechasDe(sp));
+  const anidada = (v) => Array.isArray(v) ? v.some((x) => Array.isArray(x) || anidada(x)) : (v && typeof v === 'object' ? Object.values(v).some(anidada) : false);
+  assert.equal(anidada(JSON.parse(JSON.stringify(s))), false);
+  assert.deepEqual(E.flechasDe({ org: { fl: [['dir', 'd1'], { de: 'dir', a: 'd2' }] } }), [['dir', 'd1'], ['dir', 'd2']]);
+  assert.equal(E.revisarPaso('organizacion', s).ok, true);
 });

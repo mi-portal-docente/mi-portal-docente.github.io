@@ -22,7 +22,7 @@ export function svgOrganigrama(ficha, { ancho = 640 } = {}) {
     return `<g><rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w}" height="${h}" rx="2.5" fill="${dir ? R : '#fff'}" stroke="${dir ? R : A}" stroke-width=".8"/>
       <text x="${(x + w / 2).toFixed(1)}" y="${(y + 6.2).toFixed(1)}" font-size="4.4" font-weight="700" text-anchor="middle" fill="${dir ? '#fff' : '#1f2a37'}">${esc(corta(n.nombre || 'Dirección', 20))}</text>
       <text x="${(x + w / 2).toFixed(1)}" y="${(y + 11.4).toFixed(1)}" font-size="3" text-anchor="middle" fill="${dir ? '#fff' : '#4b5563'}">${esc(corta(n.hace, 30))}</text></g>`; }).join('');
-  return `<svg class="e5-svg-org" viewBox="0 0 ${W} ${H}" width="${ancho}" style="max-width:100%;height:auto" role="img" aria-label="Organigrama ${esc(ficha?.org?.tipo || '')}" font-family="system-ui,sans-serif">
+  return `<svg class="e5-svg-org" viewBox="0 0 ${W} ${H}" width="${ancho}" style="width:${ancho}px!important;max-width:100%!important;height:auto!important;display:block" role="img" aria-label="Organigrama ${esc(ficha?.org?.tipo || '')}" font-family="system-ui,sans-serif">
     <defs><marker id="e5fl" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${A}"/></marker></defs>${flechas}${cajas}</svg>`;
 }
 // Esquema de 3 huecos con flechas. iconos: función (nombre) → SVG del icono (para no depender del DOM).
@@ -30,9 +30,9 @@ export function svgEsquema(ficha, iconos = () => '', { ancho = 520 } = {}) {
   const e = ficha?.esquema || {}; const W = 300, H = 90;
   const caja = (k, i) => { const p = PIEZAS.find((x) => x.id === e[k]); const x = 10 + i * 100; const ok = !!p;
     return `<g><rect x="${x}" y="15" width="80" height="60" rx="10" fill="${ok ? '#fff' : '#f4f6f9'}" stroke="${ok ? A : '#c9d3df'}" stroke-width="1.6" ${ok ? '' : 'stroke-dasharray="4 3"'}/>
-      ${ok ? `<g transform="translate(${x + 28} 22) scale(1)" color="${A}" stroke="${A}">${iconos(p.icono)}</g>` : ''}
+      ${ok ? `<g transform="translate(${x + 28} 22) scale(1)" color="${A}" stroke="${A}">${String(iconos(p.icono)).replace('<svg ', '<svg style="width:24px!important;height:24px!important;vertical-align:0!important" ')}</g>` : ''}
       <text x="${x + 40}" y="62" font-size="9" font-weight="700" text-anchor="middle" fill="#1f2a37">${esc(ok ? p.titulo : `Hueco ${i + 1}`)}</text></g>`; };
   const fl = [0, 1].map((i) => `<path d="M${92 + i * 100} 45 h14" stroke="${R}" stroke-width="2.2" marker-end="url(#e5fe)"/>`).join('');
-  return `<svg class="e5-svg-esq" viewBox="0 0 ${W} ${H}" width="${ancho}" style="max-width:100%;height:auto" role="img" aria-label="Esquema del ordenador del cliente al servidor" font-family="system-ui,sans-serif">
+  return `<svg class="e5-svg-esq" viewBox="0 0 ${W} ${H}" width="${ancho}" style="width:${ancho}px!important;max-width:100%!important;height:auto!important;display:block" role="img" aria-label="Esquema del ordenador del cliente al servidor" font-family="system-ui,sans-serif">
     <defs><marker id="e5fe" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="${R}"/></marker></defs>${['s1', 's2', 's3'].map(caja).join('')}${fl}</svg>`;
 }
