@@ -115,9 +115,9 @@ function accion(g, pid, a, v, b) {
   if (a === 'e5tec') { const L = new Set(sp.tec || []); if (L.has(v)) L.delete(v); else { if (L.size >= 2) { g.toast(`${ic('info')} Elige solo 2. Quita una antes.`); return; } L.add(v); } sp.tec = E.TECNOLOGIAS.map((t) => t.id).filter((x) => L.has(x)); g.guardar(); return paso(g, pid); }
   if (a === 'e5tipo') { sp.org = { ...(sp.org || {}), tipo: v }; g.guardar(); return paso(g, pid); }
   if (a === 'e5unir') { st.unir = !st.unir; st.sel = null; return paso(g, pid); }
-  if (a === 'e5deshacer') { const fl = sp.org?.fl || []; if (fl.length) { fl.pop(); g.guardar(); } return paso(g, pid); }
+  if (a === 'e5deshacer') { const fl = E.flechasDe(sp); if (fl.length) { fl.pop(); E.guardarFlechas(sp, fl); g.guardar(); } return paso(g, pid); }
   if (a === 'e5masdep') { sp.org = { ...(sp.org || {}), n: Math.min(6, (sp.org?.n || E.MIN_DEP) + 1) }; g.guardar(); return paso(g, pid); }
-  if (a === 'e5menosdep') { const n = sp.org?.n || E.MIN_DEP; const id = 'd' + n; if (n > E.MIN_DEP && !E.nombreDe(g.s, `org_${id}_n`) && !E.nombreDe(g.s, `org_${id}_h`)) { sp.org.n = n - 1; sp.org.fl = (sp.org.fl || []).filter(([x, y]) => x !== id && y !== id); g.guardar(); } else g.toast(`${ic('info')} Solo se quita si el último departamento está vacío.`); return paso(g, pid); }
+  if (a === 'e5menosdep') { const n = sp.org?.n || E.MIN_DEP; const id = 'd' + n; if (n > E.MIN_DEP && !E.nombreDe(g.s, `org_${id}_n`) && !E.nombreDe(g.s, `org_${id}_h`)) { sp.org.n = n - 1; E.guardarFlechas(sp, E.flechasDe(sp).filter(([x, y]) => x !== id && y !== id)); g.guardar(); } else g.toast(`${ic('info')} Solo se quita si el último departamento está vacío.`); return paso(g, pid); }
   if (a === 'e5masepi') { sp.epiN = Math.min(E.EPI_FILAS, (sp.epiN || E.EPI_MIN) + 1); g.guardar(); return paso(g, pid); }
   if (a === 'e5ods') { sp.ods = +v; g.guardar(); return paso(g, pid); }
 }
@@ -156,7 +156,7 @@ function pintarFlechas(g) {
   const B = g.$('#e5Org'); const sv = g.$('#e5Fl'); if (!B || !sv) return; const W = B.clientWidth, H = B.clientHeight; const sp = E.leerSpin(g.s);
   const pos = (id) => { const el = B.querySelector(`[data-nodo="${id}"]`); return el ? { x: parseFloat(el.style.left), y: parseFloat(el.style.top), w: el.offsetWidth, h: el.offsetHeight } : null; };
   sv.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  sv.innerHTML = `<defs><marker id="e5flu" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#506C88"/></marker></defs>` + (sp.org?.fl || []).map(([a, b]) => { const A = pos(a), C = pos(b); if (!A || !C) return ''; const f = flecha(A, C, W, H, A.w, A.h);
+  sv.innerHTML = `<defs><marker id="e5flu" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#506C88"/></marker></defs>` + E.flechasDe(sp).map(([a, b]) => { const A = pos(a), C = pos(b); if (!A || !C) return ''; const f = flecha(A, C, W, H, A.w, A.h);
     return `<line x1="${f.x1}" y1="${f.y1}" x2="${f.x2}" y2="${f.y2}" stroke="#506C88" stroke-width="2.5" marker-end="url(#e5flu)"/>`; }).join('');
 }
 function montarOrg(g, pid) {
@@ -179,9 +179,9 @@ function montarOrg(g, pid) {
       if (!st.sel) { st.sel = id; el.classList.add('sel'); return; }
       if (st.sel === id) { st.sel = null; el.classList.remove('sel'); return; }
       const a = st.sel; st.sel = null; B.querySelector('.e5-nodo.sel')?.classList.remove('sel');
-      const fl = (sp.org.fl || []).filter(([x, y]) => !((x === a && y === id) || (x === id && y === a)));
-      const habia = (sp.org.fl || []).some(([x, y]) => x === a && y === id);
-      if (!habia) fl.push([a, id]); sp.org.fl = fl; g.guardar(); sonar(g, 'ok'); pintarFlechas(g);
+      const fl = E.flechasDe(sp).filter(([x, y]) => !((x === a && y === id) || (x === id && y === a)));
+      const habia = E.flechasDe(sp).some(([x, y]) => x === a && y === id);
+      if (!habia) fl.push([a, id]); E.guardarFlechas(sp, fl); g.guardar(); sonar(g, 'ok'); pintarFlechas(g);
       const d = g.$('[data-e="e5deshacer"]'); if (d) d.disabled = !fl.length;
     };
     el.addEventListener('pointerup', fin); el.addEventListener('pointercancel', fin);

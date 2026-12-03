@@ -169,11 +169,14 @@ export function filasEPI(s) { const sp = leerSpin(s); const L = Array.isArray(sp
 export const totalEPI = (s) => sumaEPI(filasEPI(s));
 
 // ---------------------------------------------------------------- comprobaciones del organigrama y del esquema
+// Firestore no admite listas dentro de listas: las flechas se guardan como [{de, a}] y aquí se leen como [[de, a]].
+export const flechasDe = (sp) => (Array.isArray(sp?.org?.fl) ? sp.org.fl : []).map((f) => (Array.isArray(f) ? f : [f?.de, f?.a])).filter(([a, b]) => a && b);
+export const guardarFlechas = (sp, L) => { sp.org = { ...(sp.org || {}), fl: L.map(([de, a]) => ({ de, a })) }; };
 export function revisarOrganigrama(s) {
   const sp = leerSpin(s); const tipo = sp.org?.tipo; const fallos = [];
   const N = nodosOrg(s); const dir = N[0]; const deps = N.slice(1).filter((x) => x.nombre || x.hace);
   const usados = [dir, ...deps]; const ids = new Set(usados.map((x) => x.id));
-  const fl = (Array.isArray(sp.org?.fl) ? sp.org.fl : []).filter(([a, b]) => ids.has(a) && ids.has(b) && a !== b);
+  const fl = flechasDe(sp).filter(([a, b]) => ids.has(a) && ids.has(b) && a !== b);
   if (deps.length < MIN_DEP) fallos.push(`Pon al menos ${MIN_DEP} departamentos con su nombre y qué hacen (llevas ${deps.length}).`);
   const enBandeja = usados.filter((x) => x.y > BANDEJA_Y);
   if (enBandeja.length) fallos.push('Arrastra todas las cajas fuera de la bandeja de abajo y colócalas en el organigrama.');
