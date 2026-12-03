@@ -4,6 +4,8 @@ import * as X from './extra.js';
 import { alternarCerrada } from '../circ/guiadas.js';
 import { ic } from '../ui/iconos.js';
 import { imprimirTexto } from './imprimir.js';
+import { htmlSaltosGrupo, htmlSaltosAlumno, clasePuerta, clicSaltos, CSS_SALTOS } from './e5/panel-saltos.js'; // I2 «Abrir escenario»
+import { fichaHTML } from './e5/ui.js'; // ficha del E5 nuevo (spin-off)
 
 const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const min = (ms) => Math.max(0, Math.round(ms / 60000));
@@ -23,12 +25,16 @@ export class PanelEscape {
         <label>Grupo <select id="escpGrupo">${G.length ? G.map((g) => `<option value="${esc(g.id)}" ${g.id === this.grupo ? 'selected' : ''}>${esc(g.nombre)}</option>`).join('') : '<option value="">(no hay grupos con Proyecto)</option>'}</select></label>
         <button type="button" class="esc-b" data-p="ranking">${ic('trophy')} Clasificación</button></div>
         <div id="escpTabla"><p class="esc-muted">Cargando…</p></div></section><section class="esc-caja" id="escpDet" hidden></section></div>`;
-    el.querySelector('.escp').insertAdjacentHTML('afterbegin', '<section class="esc-caja" id="escpSes"></section>'); this.pintarSesiones();
+    el.querySelector('.escp').insertAdjacentHTML('afterbegin', '<section class="esc-caja" id="escpSes"></section><section class="esc-caja" id="escpSaltos"></section>'); this.pintarSesiones();
+    if (!document.getElementById('escCSSSaltos')) { const st = document.createElement('style'); st.id = 'escCSSSaltos'; st.textContent = CSS_SALTOS; document.head.appendChild(st); }
     el.querySelector('#escpGrupo').addEventListener('change', (e) => { this.grupo = e.target.value; localStorage.setItem('escape:grupoProf', this.grupo); this.sel = null; this.escuchar(); this.pintarSesiones(); });
     this.pinCaja(); this.escuchar(); this.tReloj = setInterval(() => this.tabla(), 30000);
   }
   // Sesiones: el profesor abre cada escena para la clase (E1 siempre abierta). Se guarda en «apartados» del grupo.
+  // I2 · «Abrir escenario» por alumno o para todo el grupo
+  pintarSaltos() { const c = this.el?.querySelector('#escpSaltos'); if (!c) return; const g = this.G?.find((x) => x.id === this.grupo); c.hidden = !g; c.innerHTML = htmlSaltosGrupo(this.C, g); }
   pintarSesiones() {
+    this.pintarSaltos();
     const c = this.el?.querySelector('#escpSes'); if (!c) return; const g = this.G?.find((x) => x.id === this.grupo);
     if (!g) { c.innerHTML = `<h3>${ic('calendar')} Sesiones</h3><p class="esc-muted">No hay grupos con Proyecto.</p>`; return; }
     const S = M.sesionesAbiertas(g.apartados);
@@ -69,7 +75,7 @@ export class PanelEscape {
       <td><b>${String(f.n).padStart(2, '0')}</b></td><td>${esc(f.s.escena || 'E1')}</td>
       <td>${f.llama ? `<span class="esc-est esp">${ic('bell')} Llama (${esc(f.llama.esc)})</span>` : f.repite ? `<span class="esc-est mal">${ic('rotate-ccw')} Repetir</span>` : f.abiertas.has('E5') ? `<span class="esc-est ok">${ic('trophy')} Terminado</span>` : 'Jugando'}</td>
       <td>${f.llama ? min(ahora - f.llama.ms) + ' esperando' : min(ahora - (f.s.log?.inicio || ahora))}</td>
-      <td class="escp-pu">${M.ESCENAS.map((e) => `<span class="${f.abiertas.has(e) ? 'ok' : ''}" title="${e}">${e.slice(1)}</span>`).join('')}</td>
+      <td class="escp-pu">${M.ESCENAS.map((e) => { const cl = clasePuerta(this.G?.find((x) => x.id === this.grupo), f, e); return `<span class="${cl}" title="${e}${cl === 'nos' ? ' · no superada' : cl === 'sal' ? ' · escenario abierto por el profesor' : ''}">${e.slice(1)}</span>`; }).join('')}</td>
       <td>${f.flags ? `<span class="escp-flag" title="posible texto no escrito aquí">${ic('triangle-exclamation-point')} ${f.flags}</span>` : ''}</td>
       <td>${f.llama ? `<button type="button" class="esc-b pri" data-p="abrir:${esc(f.al)}:${esc(f.llama.esc)}">${ic('door-open')} Abrir</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
   }
@@ -82,6 +88,7 @@ export class PanelEscape {
       if (Ex.id === 'E2') { const m = s.mini?.E2 || {}; const nom = (id) => X.EMPRESAS.find((e) => e.id === id)?.nombre || id; const cur = M.cursosCV(s);
         L.push(`<p><b>Entrevista:</b> ${m.entrevista ? esc(nom(m.entrevista)) : 'todavía no'}${m.mejor && m.mejor !== m.entrevista ? ' · mejor oferta: ' + esc(nom(m.mejor)) : ''} · ${Object.keys(m.env || {}).length} ofertas probadas · <b>Cursos:</b> ${cur.length ? esc(cur.join(', ')) : 'ninguno'}${m.cursoFallos ? ` (${m.cursoFallos} intentos fallidos)` : ''}</p>`); }
       if (Ex.id === 'E3') { const m = s.mini?.E3 || {}; L.push(`<p><b>Peligros:</b> ${Object.keys(m.hallados || {}).length}/${Ex.mini.caza.peligros.length} · ${m.fallos || 0} fallos</p>`); }
+      if (Ex.id === 'E5') L.push(`<div class="escp-ficha5">${fichaHTML(s, { panel: true })}</div>`);
       if (Ex.id === 'E4') { const m = s.mini?.E4 || {}; L.push(`<p><b>Cuadrante:</b> ${m.cuadranteOk ? 'correcto' : 'no'} · <b>Factura:</b> ${m.facturaOk ? 'correcta' : 'no'}${m.facTotal ? ' (escribió ' + esc(m.facTotal) + ')' : ''} · ${m.facFallos || 0} fallos</p>`); }
       const campos = M.listaTextos(this.C, Ex.id, s).map((x) => [x.id, x.etiqueta]);
       for (const [id, et] of campos) { const v = ev[id] || {}; const sos = M.sospecha(v.r, v.t); L.push(`<div class="escp-ev"><b>${esc(et)}</b>${sos.aviso ? ` <span class="escp-flag">${ic('triangle-exclamation-point')} posible texto no escrito aquí: ${esc(sos.motivos.join(', '))}</span>` : ''}<p>${esc(v.t || '') || '<i>vacío</i>'}</p></div>`); }
@@ -94,6 +101,7 @@ export class PanelEscape {
       <div class="esc-acts">${f.abiertas.has(e) ? `<span class="esc-est ok">${ic('door-open')} Puerta abierta</span><button type="button" class="esc-b" data-p="cerrarP:${esc(al)}:${esc(e)}">Volver a cerrarla</button>` : `<button type="button" class="esc-b pri" data-p="abrir:${esc(al)}:${esc(e)}">${ic('door-open')} Abrir puerta</button>`}
         <input id="escpRep" maxlength="120" placeholder="Comentario de 1 línea para repetir" autocomplete="off"><button type="button" class="esc-b" data-p="repetir:${esc(al)}:${esc(e)}">${ic('rotate-ccw')} Repetir</button>
         <button type="button" class="esc-b" data-p="imprimir:${esc(al)}">${ic('printer')} Imprimir todo</button></div>
+      ${htmlSaltosAlumno(this.C, this.G?.find((x) => x.id === this.grupo), f)}
       <details><summary>Otras escenas</summary>${this.C.escenarios.filter((x) => x.id !== e).map((x) => `<h4>${esc(x.id)}. ${esc(x.titulo)} ${f.abiertas.has(x.id) ? ic('circle-check') : ''}</h4>${evid(x)}`).join('')}</details>`;
   }
   ranking() {
@@ -106,6 +114,7 @@ export class PanelEscape {
   async clic(e) {
     const b = e.target.closest('[data-p]'); if (!b) return; const [k, al, es] = b.dataset.p.split(':'); const F = this.F;
     try {
+      if (await clicSaltos(this, k, al, es)) return;
       if (k === 'ver') { if (e.target.closest('button')) return; return this.detalle(al); }
       if (k === 'cerrarDet') { this.sel = null; this.el.querySelector('#escpDet').hidden = true; return this.tabla(); }
       if (k === 'ranking') return this.ranking();
