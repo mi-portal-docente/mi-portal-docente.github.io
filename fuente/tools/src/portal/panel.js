@@ -11,7 +11,7 @@ import { planMigracion, sinDuplicadas } from '../lms/entrega.js';
 import { confirmar } from './dialogo.js';
 import { PRACTICES } from '../circ/practices.js';
 import { leerGuiadas, escribirGuiadas, sinTokens, leerEvaluaciones, escribirEvaluaciones, leerViv, escribirViv, leerVivEv, escribirVivEv, leerCerradas, escribirCerradas, claveLab, claveAct, claveProy } from '../circ/guiadas.js';
-import { escribirOportunidades, copiarOportunidades, oportunidadesMax, esEvalCircuitos } from '../circ/oportunidades.js';
+import { escribirOportunidades, escribirGuiado, guiadoActivo, entregaGuiada, copiarOportunidades, oportunidadesMax, esEvalCircuitos } from '../circ/oportunidades.js';
 import { VIV_TODAS as VIV_PR, VIV_EV, VIV_REGISTRO, progresoRegistro } from '../viv/indice.js';
 import { EVALS, idAutonoma } from '../circ/evaluaciones.js';
 import { crearClase } from './clase-ui.js';
@@ -322,7 +322,7 @@ export function crearPanel({ db, PORTAL, email, aula }) {
       <div class="pn-gl ${ctrl ? '' : 'off'}">${PRACTICES.map(p => `<label class="pn-chk"><input type="checkbox" data-gd="${esc(p.id)}" ${!ctrl || sel.has(p.id) ? 'checked' : ''} ${ctrl ? '' : 'disabled'}> ${p.n}. ${esc(p.title)}</label>`).join('')}</div>
       <h4>${lucide('clipboard-check')} Evaluación de circuitos</h4>
       <p class="pn-small">Cada nivel es una prueba sin pasos ni pistas. Cerrados hasta que los abras; al enviar, el alumno ve su nota automática y te llega como entrega (en «Entregas» puedes revisarla y cambiar la nota). <b>Oportunidades</b> (1 a 10, por defecto 1): cuenta la mejor nota. También puedes dar una más a un nº desde el cuaderno.</p>
-      <div class="pn-gl pn-evops">${EVALS.map(e => `<div class="pn-evop-fila"><label class="pn-chk"><input type="checkbox" data-gev="${esc(e.id)}" ${leerEvaluaciones(g.apartados).has(e.id) ? 'checked' : ''}> Nivel ${e.nivel} · ${esc(e.title)}</label><label class="pn-evop">Oportunidades <select data-gevop="${esc(e.id)}" aria-label="Oportunidades del nivel ${e.nivel}">${[1,2,3,4,5,6,7,8,9,10].map((v) => `<option value="${v}"${v === oportunidadesMax(g.apartados, e.id) ? ' selected' : ''}>${v}</option>`).join('')}</select></label></div>`).join('')}</div>
+      <div class="pn-gl pn-evops">${EVALS.map(e => `<div class="pn-evop-fila"><label class="pn-chk"><input type="checkbox" data-gev="${esc(e.id)}" ${leerEvaluaciones(g.apartados).has(e.id) ? 'checked' : ''}> Nivel ${e.nivel} · ${esc(e.title)}</label><label class="pn-evop">Oportunidades <select data-gevop="${esc(e.id)}" aria-label="Oportunidades del nivel ${e.nivel}">${[1,2,3,4,5,6,7,8,9,10].map((v) => `<option value="${v}"${v === oportunidadesMax(g.apartados, e.id) ? ' selected' : ''}>${v}</option>`).join('')}</select></label><label class="pn-chk pn-evguia" title="Si lo activas, el alumno puede usar un modo guiado paso a paso en este nivel. La nota se calcula igual y en la entrega queda marcado «guiado»."><input type="checkbox" data-gevguia="${esc(e.id)}" ${guiadoActivo(g.apartados, e.id) ? 'checked' : ''}> Ejercicio guiado</label></div>`).join('')}</div>
       <h4>${lucide('house')} Prácticas de vivienda (tablero 3D)</h4>
       ${(() => { const sv = leerViv(g.apartados); const cv = !!sv; return `<label class="pn-chk"><input type="checkbox" data-gviv="modo" ${cv ? 'checked' : ''}> Las desbloqueo yo una a una</label>
       <div class="pn-gl ${cv ? '' : 'off'}">${VIV_PR.map(p => `<label class="pn-chk"><input type="checkbox" data-gviv="${esc(p.id)}" ${!cv || sv.has(p.id) ? 'checked' : ''} ${cv ? '' : 'disabled'}> ${p.n}. ${esc(p.title)}</label>`).join('')}</div>`; })()}
@@ -567,7 +567,7 @@ export function crearPanel({ db, PORTAL, email, aula }) {
   }
   function filaEntregaHTML(e, corta) {
     return `<tr class="pn-row ${st.abierta === e.id ? 'sel' : ''}" data-ent="${esc(e.id)}" tabindex="0"><td>${fFecha(e.fecha)}</td>${corta ? '' : `<td>${esc(nombreGrupo(e.grupo))}</td><td class="c"><b>${pad(e.numero)}</b></td>`}<td>${esc(tituloPractica(e.practica, e.titulo))}</td>
-      <td class="c">${e.tipo === 'circuitos' || e.tipo === 'vivienda' ? (e.datos?.comprobacion?.ok ? '✅' : '❌') : (e.datos?.hecho ? '✅ hecho' : '—')}</td><td class="c">${esc(e.datos?.aciertos || '—')}</td><td class="c">${e.nota != null ? `<b>${esc(String(e.nota).replace('.', ','))}</b>` : '<span class="pn-small">sin nota</span>'}</td></tr>`;
+      <td class="c">${e.tipo === 'circuitos' || e.tipo === 'vivienda' ? (e.datos?.comprobacion?.ok ? '✅' : '❌') : (e.datos?.hecho ? '✅ hecho' : '—')}</td><td class="c">${esc(e.datos?.aciertos || '—')}</td><td class="c">${e.nota != null ? `<b>${esc(String(e.nota).replace('.', ','))}</b>` : '<span class="pn-small">sin nota</span>'}${e.tipo === 'circuitos' && esEvalCircuitos(e.practica) && entregaGuiada(e) ? ' <span class="pn-guiado" title="El intento que cuenta se hizo con el modo guiado">guiado</span>' : ''}</td></tr>`;
   }
   function tablaEntregasHTML() {
     if (!st.listo.e) return '<p class="pn-small">Cargando…</p>';
@@ -596,7 +596,7 @@ export function crearPanel({ db, PORTAL, email, aula }) {
     const D = $('#pnDetalle'); if (!D) return;
     const e = st.entregas.find(x => x.id === st.abierta);
     if (!e) { D.innerHTML = '<p class="pn-small">Elige una entrega de la lista para verla y ponerle nota.</p>'; return; }
-    const d = e.datos || {}; let h = `<h3>${esc(nombreGrupo(e.grupo))} · nº ${pad(e.numero)}</h3><div class="pn-small">${esc(tituloPractica(e.practica, e.titulo))}<br>Entregada ${fFecha(e.fecha)}</div>`;
+    const d = e.datos || {}; let h = `<h3>${esc(nombreGrupo(e.grupo))} · nº ${pad(e.numero)}</h3><div class="pn-small">${esc(tituloPractica(e.practica, e.titulo))}<br>Entregada ${fFecha(e.fecha)}${e.tipo === 'circuitos' && esEvalCircuitos(e.practica) && entregaGuiada(e) ? ' · <span class="pn-guiado" title="El intento que cuenta se hizo con el modo guiado">guiado</span>' : ''}</div>`;
     if (e.tipo === 'circuitos' || e.tipo === 'vivienda') {
       h += `<div class="pn-acts"><button class="btn primary" data-pn="revisar">🔍 Ver el montaje en el ${e.tipo === 'vivienda' ? 'tablero 3D' : 'simulador'}</button></div>`;
       const c = d.comprobacion; if (c) h += `<h4>${c.ok ? '✅ Comprobación correcta' : '❌ Comprobación con fallos'}</h4><ul class="pn-items">${(c.items || []).map(it => `<li class="${it.ok ? 'ok' : 'ko'}">${it.ok ? '✔' : '✖'} ${esc(it.t)}</li>`).join('')}</ul>`;
@@ -705,6 +705,10 @@ export function crearPanel({ db, PORTAL, email, aula }) {
       const g = st.grupos.get(t.closest('[data-grupo]')?.dataset.grupo || ''); if (!g) return;
       const sel = leerEvaluaciones(g.apartados); if (t.checked) sel.add(t.dataset.gev); else sel.delete(t.dataset.gev);
       return guardarGuiadas(g, EVALS.map(e => e.id).filter(id => sel.has(id)), true);
+    }
+    if (t.dataset.gevguia && esEvalCircuitos(t.dataset.gevguia)) {
+      const g = st.grupos.get(t.closest('[data-grupo]')?.dataset.grupo || ''); if (!g) return;
+      return guardarApartadosDe(g, escribirGuiado(g.apartados, t.dataset.gevguia, t.checked));
     }
     if (t.dataset.gevop && esEvalCircuitos(t.dataset.gevop)) {
       const g = st.grupos.get(t.closest('[data-grupo]')?.dataset.grupo || ''); if (!g) return;

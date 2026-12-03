@@ -10,7 +10,7 @@ import { buildBreadboard, buildMat, buildPart, terminalHits, buildWire, buildPro
 import { partHoles, termKey } from './netlist.js';
 import { simulate } from './engine.js';
 import { PRACTICES, RA_SHORT, TEMAS } from './practices.js';
-import { solutionModel, stepDone, runChecks, makePart } from './guide.js';
+import { solutionModel, stepDone, runChecks, makePart, erroresGuiado } from './guide.js';
 import { RA } from '../common.js';
 import { ic } from '../ui/iconos.js';
 import { TIPOS_AVERIA, leerMontaje } from '../lms/motores/averia.js';
@@ -19,7 +19,7 @@ const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const LS = 'circ:v1:';
 import { guiadaAbierta, evaluacionAbierta, alternarBloqueo } from './guiadas.js';
-import { escribirOportunidades, oportunidadesMax, resumenEval, puedeReentregar, datosAlReentregar, esEvalCircuitos, notaAutoLab } from './oportunidades.js';
+import { escribirOportunidades, escribirGuiado, guiadoActivo, entregaGuiada, oportunidadesMax, resumenEval, puedeReentregar, datosAlReentregar, esEvalCircuitos, notaAutoLab } from './oportunidades.js';
 import { EVALS, evalDe, practicaDe, corregirNivel, autonomaDe, idAutonoma } from './evaluaciones.js';
 import { confirmar } from '../portal/dialogo.js';
 import { montarPracticaColores } from '../portal/colores-ui.js';
@@ -118,6 +118,7 @@ export class CircuitLab {
     // candado rápido (profesor) y selector de grupo, en la lista de prácticas y de niveles
     this.host.addEventListener('click', (e) => {
       const b = e.target.closest('[data-lock]'); if (b) { e.preventDefault(); e.stopPropagation(); this.alternarCandado(b.dataset.lock, b); return; }
+      const gb = e.target.closest('[data-evguia]'); if (gb) { e.preventDefault(); e.stopPropagation(); this.cambiarGuiado(gb.dataset.evguia, gb); return; }
       if (e.target.closest('.cx-evop, [data-evop]')) { e.preventDefault(); e.stopPropagation(); }
     }, true);
     this.host.addEventListener('change', (e) => {
@@ -125,7 +126,7 @@ export class CircuitLab {
       const sg = e.target.closest('[data-cxgrupo]'); if (sg) { store.set('pref:grupoCand', sg.value); this.refrescarHome(); }
     });
     // cambios en directo: el profesor abre o cierra (alumno) / llegan los grupos (profesor)
-    window.addEventListener('portal-apartados', () => { this.refrescarHome(); if (this.solo) this.renderSide(); });
+    window.addEventListener('portal-apartados', () => { this.refrescarHome(); if (this.solo) { this.renderSide(); this.evalGuide(true); } });
     window.addEventListener('portal-aula', () => { if (portal()?.rol === 'profesor') this.refrescarHome(); });
     this.host.addEventListener('pointerdown', (e) => { const c = e.target.closest('[data-add]'); if (c && this.isEditor() && !this.readOnly) this.catalogDown(e, c); });
   }
@@ -253,7 +254,7 @@ export class CircuitLab {
     const CT = this.grupoCandado();
     return `<h2>Evaluación de circuitos <small>por niveles</small></h2>
       <p class="cx-ev-intro">Cada nivel es una prueba con varios circuitos de las prácticas guiadas. Aquí <b>no hay pasos ni pistas</b>: lees el enunciado, montas cada circuito tú solo y pulsas <b>Enviar</b>. El simulador comprueba si cada circuito cumple lo pedido y ves al momento si está bien y tu nota${alumno ? ', que queda guardada como entrega para tu profesor' : ''}.</p>
-      ${CT ? '<p class="cx-ev-intro">En cada tarjeta eliges cuántas <b>oportunidades</b> das (1 a 10; por defecto 1). Cuenta la mejor nota. También puedes dar una más a un nº desde el cuaderno de calificaciones.</p>' : ''}
+      ${CT ? '<p class="cx-ev-intro">En cada tarjeta eliges cuántas <b>oportunidades</b> das (1 a 10; por defecto 1). Cuenta la mejor nota. También puedes dar una más a un nº desde el cuaderno de calificaciones. Con <b>Ejercicio guiado</b> activado, el alumno puede usar un «Modo guiado» que le indica cada paso del montaje (la nota se calcula igual y en la entrega queda marcado «guiado»). Por defecto está desactivado.</p>' : ''}
       ${alumno && cerr ? `<p class="cx-bloq-aviso">${ic('lock')} Tu profesor abre los niveles cuando toca hacer la prueba. Los que tienen candado todavía están cerrados.</p>` : ''}
       <div class="cx-cards">${EVALS.map(e => { const ab = evAbierta(e.id); const tag = ab ? 'a' : 'div'; const r = store.get('evres:' + e.id); const ent = portal()?.estadoEntrega?.(e.id); const C = this.grupoCandado(); const pc = C && !this.candadoAbierto(C.g, e.id);
         const nOp = C ? oportunidadesMax(C.g.apartados, e.id) : (alumno ? oportunidadesMax(window.PORTAL_SESION?.apartados, e.id, portal()?.alId?.()) : 1);
@@ -261,7 +262,7 @@ export class CircuitLab {
         return `<${tag} class="cx-card cx-evcard ${ab ? '' : 'locked'} ${pc ? 'cerrada' : ''}" ${ab ? `href="#eee/circuitos/${e.id}"` : 'aria-disabled="true"'}>
         <div class="cx-card-h"><span class="cx-num">N${e.nivel}</span><span class="cx-ic">${ic('clipboard-check')}</span>${badge}${this.candadoHTML(e.id, 'Nivel ' + e.nivel)}</div>
         <h3>Nivel ${e.nivel} · ${esc(e.title)}</h3><div class="cx-sub">${esc(e.sub)}</div>
-        <div class="cx-meta"><span>${e.circuitos.length} circuitos</span><span>⏱ ${esc(e.duration)}</span><span>Prácticas ${e.circuitos.map(c => practicaDe(c).n).join(', ')}</span>${nOp > 1 ? `<span>${nOp} oportunidades</span>` : ''}</div>${this.evopHTML(e.id)}</${tag}>`; }).join('')}</div>`;
+        <div class="cx-meta"><span>${e.circuitos.length} circuitos</span><span>⏱ ${esc(e.duration)}</span><span>Prácticas ${e.circuitos.map(c => practicaDe(c).n).join(', ')}</span>${nOp > 1 ? `<span>${nOp} oportunidades</span>` : ''}</div>${this.guiadoPermitido(e.id) && !C ? `<div class="cx-meta"><span>${ic('footprints')} Modo guiado disponible</span></div>` : ''}${this.evopHTML(e.id)}${this.evguiaHTML(e.id)}</${tag}>`; }).join('')}</div>`;
   }
   soloOpen(view) {
     const root = this.$('.cx');
@@ -270,7 +271,8 @@ export class CircuitLab {
     if (!this.renderer) this.initScene();
     if (this.view !== view || !this.solo) {
       const ev = evalDe(view) || autonomaDe(view);
-      this.solo = { tipo: ev.autonoma ? 'auto' : 'eval', id: view, ev, circs: ev.circuitos.map(practicaDe), k: 0, res: store.get('evres:' + view) || null };
+      const gst = ev.autonoma ? null : store.get('evguia:' + view);
+      this.solo = { tipo: ev.autonoma ? 'auto' : 'eval', id: view, ev, circs: ev.circuitos.map(practicaDe), k: 0, res: store.get('evres:' + view) || null, guia: { on: !!gst?.on, usado: !!gst?.usado, gs: {} } };
       this.view = view; this.pr = null; this.g = null; this.av = null;
       this.soloLoad(0);
       this.tab = 'solo';
@@ -285,8 +287,9 @@ export class CircuitLab {
     const saved = store.get('auto:' + this.view + ':' + k);
     this.model = this.sanitize(saved?.model || { parts: [], wires: [] });
     this.seq = 1 + Math.max(0, ...this.model.parts.map(p => +String(p.id).replace(/\D/g, '') || 0), ...this.model.wires.map(w => +String(w.id).replace(/\D/g, '') || 0));
-    this.sync(); this.renderInsp(); this.updateUndo(); this.updateGhost();
+    this.sync(); this.renderInsp(); this.updateUndo(); this.evalGuide(true);
   }
+  guiaGuardar() { const G = this.solo?.guia; if (G && this.solo.tipo === 'eval') store.set('evguia:' + this.solo.id, G.on || G.usado ? { on: !!G.on, usado: !!G.usado } : null); }
   soloModelos() { return this.solo.circs.map((_, k) => k === this.solo.k ? this.model : (store.get('auto:' + this.view + ':' + k)?.model || { parts: [], wires: [] })); }
   soloHTML() {
     const S = this.solo; if (!S) return '';
@@ -298,6 +301,7 @@ export class CircuitLab {
       <details open><summary>📐 Esquema eléctrico</summary><div class="cx-schem-wrap" title="Clic para ampliar">${pr.schem()}</div></details>
       <details><summary>🧰 Material</summary><table class="cx-tbl">${pr.material.map(([m, n]) => `<tr><td>${esc(m)}</td><td class="c">${n}</td></tr>`).join('')}</table></details>
       <p class="cx-small">Monta el circuito donde quieras de la protoboard: solo cuenta que las conexiones y los valores coincidan con el esquema y que funcione como se pide. Puedes simularlo antes de enviar. Tu montaje de cada circuito se guarda solo.</p></section>`;
+    h += this.guiaEvHTML(r);
     const ap = window.PORTAL_SESION?.apartados; const al = P?.alId?.();
     const R = P?.rol === 'alumno' ? resumenEval(ap, S.id, al, ent) : null;
     const reintenta = P?.rol !== 'alumno' || !!(R && puedeReentregar(ap, S.id, al, ent));
@@ -310,6 +314,7 @@ export class CircuitLab {
       h += `<div class="cx-evres ${(ent?.nota ?? oficial) >= 10 || r.ok ? 'ok' : 'ko'}" role="status"><div class="cx-evnota"><span>Nota</span><b>${fNota(oficial)}</b></div><div><b>${r.correctos} de ${r.circuitos.length} circuitos correctos</b>${avisoAl}</div></div>
         <ul class="cx-evlist">${r.circuitos.map((x, i) => `<li class="${x.ok ? 'ok' : 'ko'}">${x.ok ? ic('circle-check') : ic('circle-x')} <b>Circuito ${i + 1}</b> · ${esc(x.titulo)}: ${x.ok ? 'correcto' : 'no correcto'} <span class="cx-small">(${x.bien}/${x.n} requisitos)</span></li>`).join('')}</ul>`;
       if (ent?.comentario) h += `<div class="cx-ent-com">💬 ${esc(ent.comentario)}</div>`;
+      if (S.guia?.hecho) h += `<div class="cx-small cx-guiado-nota">${ic('footprints')} Este intento se hizo con el modo guiado.</div>`;
       h += this.navFinHTML();
       if (reintenta) h += `<div class="cx-ibtns"><button class="cx-btn" data-act="solo-otra">↺ Volver a intentarlo${R && R.quedan ? ` (te ${R.quedan === 1 ? 'queda 1' : 'quedan ' + R.quedan})` : ''}</button></div>`;
     } else {
@@ -343,10 +348,15 @@ export class CircuitLab {
   async soloAccion(act, el) {
     const S = this.solo; if (!S) return;
     if (act === 'solo-k') { const k = +el.dataset.k; if (k === S.k) return; this.saveNow(); this.soloLoad(k); this.renderSide(); return; }
+    if (act === 'solo-guia') {
+      if (S.tipo !== 'eval' || S.res || !this.guiadoPermitido(S.id)) return;
+      S.guia.on = !S.guia.on; if (S.guia.on) S.guia.usado = true;
+      this.guiaGuardar(); this.evalGuide(true); this.renderSide(); return;
+    }
     if (act === 'solo-otra') {
       const P0 = portal();
       if (P0?.rol === 'alumno' && S.tipo !== 'auto' && !puedeReentregar(window.PORTAL_SESION?.apartados, S.id, P0.alId?.(), P0.estadoEntrega?.(S.id))) return;
-      S.res = null; store.set('evres:' + S.id, null); this.renderSide(); return;
+      S.res = null; store.set('evres:' + S.id, null); S.guia.usado = !!S.guia.on; S.guia.hecho = false; this.guiaGuardar(); this.renderSide(); this.evalGuide(true); return;
     }
     if (act !== 'solo-enviar' || S.res || this._entregando) return;
     const P = portal(), alumno = P?.rol === 'alumno';
@@ -369,7 +379,7 @@ export class CircuitLab {
     if (alumno) {
       const montaje = JSON.stringify({ app: 'laboratorio-circuitos', version: 2, evaluacion: S.id, circuitos: modelos });
       const aciertos = `${res.correctos}/${res.circuitos.length} circuitos`;
-      const datos = datosAlReentregar(ent0, res, montaje, aciertos);
+      const datos = datosAlReentregar(ent0, res, montaje, aciertos, { guiado: !!S.guia?.usado });
       this._entregando = true; this.renderSide();
       try { await P.entregar({ practica: S.id, tipo: 'circuitos', titulo: `Evaluación · Nivel ${S.ev.nivel}: ${S.ev.title}`.slice(0, 120), datos }); }
       catch (e) { this._entregando = false; this.renderSide(); this.toast('❌ No se ha podido enviar: ' + esc(e?.mensaje || 'revisa la conexión.'), 6000); return; }
@@ -379,6 +389,7 @@ export class CircuitLab {
         this.toast(`Se conserva tu mejor nota: ${fNota(datos.comprobacion.nota)} (este intento: ${fNota(res.nota)}).`, 5000);
       }
     }
+    if (S.guia) { S.guia.hecho = !!S.guia.usado; S.guia.usado = false; S.guia.on = false; this.guiaGuardar(); this.evalGuide(true); }
     S.res = res; store.set('evres:' + S.id, S.oficial ? { ...res, nota: S.oficial.nota } : res);
     this.toast(res.ok ? `✅ ¡Todos los circuitos están bien! Nota: ${fNota(res.nota)}` : `Nota: ${fNota(res.nota)} · ${res.correctos} de ${res.circuitos.length} circuitos correctos`, 5000);
     this.renderSide();
@@ -466,6 +477,26 @@ export class CircuitLab {
     const n = oportunidadesMax(C.g.apartados, id);
     const opts = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => `<option value="${v}"${v === n ? ' selected' : ''}>${v}</option>`).join('');
     return `<label class="cx-evop">Oportunidades <select data-evop="${esc(id)}" aria-label="Oportunidades del nivel ${esc(id)}">${opts}</select></label>`;
+  }
+  // ¿Puede usar el modo guiado en este nivel? Alumno: lo que el profesor activó en su grupo. Profesor: lo que tiene activado en el grupo elegido (vista previa).
+  guiadoPermitido(id) {
+    const P = portal(); if (!esEvalCircuitos(id)) return false;
+    if (P?.rol === 'profesor') { const C = this.grupoCandado(); return !!C && guiadoActivo(C.g.apartados, id); }
+    return guiadoActivo(window.PORTAL_SESION?.apartados, id);
+  }
+  evguiaHTML(id) {
+    const C = this.grupoCandado(); if (!C) return '';
+    const on = guiadoActivo(C.g.apartados, id);
+    return `<button type="button" class="cx-evguia${on ? ' on' : ''}" role="switch" aria-checked="${on}" data-evguia="${esc(id)}" title="Si lo activas, los alumnos de este grupo pueden usar un modo guiado paso a paso en este nivel (la nota se calcula igual; en la entrega queda marcado «guiado»)">${ic('footprints')}<span>Ejercicio guiado: <b>${on ? 'activado' : 'desactivado'}</b></span><i class="cx-sw" aria-hidden="true"></i></button>`;
+  }
+  async cambiarGuiado(id, btn) {
+    const C = this.grupoCandado(); const P = portal(); if (!C || !P?.circ || this._candando || !esEvalCircuitos(id)) return;
+    const quiere = !guiadoActivo(C.g.apartados, id);
+    const nuevos = escribirGuiado(C.g.apartados, id, quiere);
+    this._candando = true; if (btn) btn.disabled = true;
+    try { await P.circ.guardarApartados(C.g.id, nuevos); this.toast(`Nivel ${evalDe(id)?.nivel ?? id}: ejercicio guiado ${quiere ? 'activado' : 'desactivado'}.`, 2500); }
+    catch (e) { this.toast('No se ha podido guardar: ' + esc(e?.message || 'revisa la conexión.'), 5000); }
+    finally { this._candando = false; this.refrescarHome(); }
   }
   async cambiarOportunidades(id, n, sel) {
     const C = this.grupoCandado(); const P = portal(); if (!C || !P?.circ || this._candando || !esEvalCircuitos(id)) return;
@@ -1387,12 +1418,39 @@ export class CircuitLab {
   }
 
   // ------------------------------------------------------------ guía de prácticas
+  // ----- ejercicio guiado dentro de la evaluación (reutiliza los pasos, la silueta y los anillos de las prácticas guiadas)
+  guiaEv() {
+    const S = this.solo; if (!S || S.tipo !== 'eval' || !S.guia?.on || this.readOnly || !this.guiadoPermitido(S.id)) return null;
+    const pr = S.circs[S.k]; if (!pr?.steps) return null;
+    const g = S.guia.gs[S.k] || (S.guia.gs[S.k] = { idx: 0, map: {}, measured: {}, answers: {}, snap: null, err: [] });
+    return { pr, g };
+  }
+  gd() { return this.pr && this.g ? { pr: this.pr, g: this.g } : this.guiaEv(); }
+  guiaEvHTML(r) {
+    const S = this.solo; if (!S || S.tipo !== 'eval' || r || !this.guiadoPermitido(S.id)) return '';
+    const on = !!S.guia.on;
+    let h = `<section class="cx-guia${on ? ' on' : ''}" aria-label="Modo guiado"><div class="cx-guia-h"><span class="cx-guia-t">${ic('footprints')} <b>Modo guiado</b></span><button type="button" class="cx-gsw${on ? ' on' : ''}" role="switch" aria-checked="${on}" data-act="solo-guia"><i aria-hidden="true"></i><span>${on ? 'Activado' : 'Desactivado'}</span></button></div>`;
+    const G = on ? this.guiaEv() : null;
+    if (!G) return h + `<p class="cx-small">${on ? '' : 'Te dice paso a paso qué pieza poner, dónde y qué cable unir. Queda anotado en la entrega que lo has usado.'}</p></section>`;
+    const { pr, g } = G; const total = pr.steps.length, done = Math.min(g.idx, total);
+    h += `<div class="cx-prog"><div style="width:${Math.round(done / total * 100)}%"></div><span>Circuito ${S.k + 1} · ${done} / ${total} pasos</span></div>`;
+    if (g.idx >= total) h += `<div class="cx-ok">${ic('circle-check')} Pasos de este circuito hechos. Pasa al siguiente circuito o envía la prueba cuando termines todos.</div>`;
+    else {
+      const st = pr.steps[g.idx]; const where = this.stepText(st);
+      h += `<div class="cx-gstep" id="cxCur"><div class="cx-sh"><span class="cx-sn">${g.idx + 1}</span><b>${esc(st.t || '')}</b></div><p>${st.text || ''}</p>${where ? `<div class="cx-where">${ic('map-pin')} ${where}</div>` : ''}`;
+      if (st.place) { const pl = st.place; h += `<button class="cx-comp inline" data-add="${pl.type}" data-props='${esc(JSON.stringify(pl.props || {}))}' title="Arrástralo hasta la silueta naranja">${this.thumb(pl.type)}<span>Arrastra desde aquí: <b>${esc(PARTS[pl.type].label(makePart(pl)))}</b></span></button>`; }
+      if (st.measure) h += `<div class="cx-where cx-read">Lectura actual: <b>${esc(this.meterText())}</b></div>`;
+      h += `</div>`;
+    }
+    if (g.err?.length) h += `<div class="cx-gerr" role="alert">${ic('triangle-exclamation-point')}<ul>${g.err.slice(0, 3).map(e => `<li>${esc(e.msg)}</li>`).join('')}</ul></div>`;
+    return h + `</section>`;
+  }
   stepText(st) {
     if (st.place) { const s = makePart(st.place), def = PARTS[s.type]; if (def.board) { const hs = partHoles(s); return Object.entries(hs).map(([pin, h]) => `${def.pinNames?.[pin] ? esc(def.pinNames[pin]) + ': ' : ''}<b>${esc(holeName(h))}</b>`).join(' · '); } return 'en la mesa, donde quieras'; }
-    if (st.wire) { const sol = solutionModel(this.pr); const kind = st.wire.kind || bestKind(socketOf(st.wire.a, sol), socketOf(st.wire.b, sol)); return `<span class="sw" style="background:${wireHex(st.wire.color)}"></span> ${esc(this.solName(st.wire.a))} → ${esc(this.solName(st.wire.b))}<br>🔌 Cable: <button class="cx-kbtn ${this.wireKind === kind ? 'on' : ''}" data-wkind="${kind}">${esc(WIRE_KINDS[kind].name)}</button>`; }
+    if (st.wire) { const sol = solutionModel(this.gd().pr); const kind = st.wire.kind || bestKind(socketOf(st.wire.a, sol), socketOf(st.wire.b, sol)); return `<span class="sw" style="background:${wireHex(st.wire.color)}"></span> ${esc(this.solName(st.wire.a))} → ${esc(this.solName(st.wire.b))}<br>🔌 Cable: <button class="cx-kbtn ${this.wireKind === kind ? 'on' : ''}" data-wkind="${kind}">${esc(WIRE_KINDS[kind].name)}</button>`; }
     return '';
   }
-  solName(k) { if (k.startsWith('h:')) return holeName(k.slice(2)); const [, id, pin] = k.split(':'); const st = this.pr.steps.find(s => s.place?.id === id); if (!st) return k; const p = makePart(st.place); return PARTS[p.type].name + ' · ' + (PARTS[p.type].pinNames?.[pin] || pin); }
+  solName(k) { if (k.startsWith('h:')) return holeName(k.slice(2)); const [, id, pin] = k.split(':'); const st = this.gd().pr.steps.find(s => s.place?.id === id); if (!st) return k; const p = makePart(st.place); return PARTS[p.type].name + ' · ' + (PARTS[p.type].pinNames?.[pin] || pin); }
   guideHTML() {
     const pr = this.pr, g = this.g; if (!pr) return '';
     const total = pr.steps.length, done = Math.min(g.idx, total);
@@ -1537,7 +1595,7 @@ export class CircuitLab {
   reviewEvHTML() {
     const r = this.rev, R = this.revEv, ev = R.ev, res = R.res;
     const f = (t) => t ? new Date(t).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : '';
-    let h = `<div class="cx-gh"><span class="cx-num">N${ev.nivel}</span><div><h3>Evaluación · Nivel ${ev.nivel}: ${esc(ev.title)}</h3><div class="cx-small">${esc(r.quien || '')} · enviada ${esc(f(r.fecha))}</div></div></div>
+    let h = `<div class="cx-gh"><span class="cx-num">N${ev.nivel}</span><div><h3>Evaluación · Nivel ${ev.nivel}: ${esc(ev.title)}</h3><div class="cx-small">${esc(r.quien || '')} · enviada ${esc(f(r.fecha))}${entregaGuiada({ datos: { comprobacion: r.comprobacion } }) ? ` · <span class="cx-gmark">${ic('footprints')} guiado</span>` : ''}</div></div></div>
       <div class="cx-ibtns"><button class="cx-btn" data-act="rev-volver">← Volver a las entregas</button></div>
       <div class="cx-evres ${res.ok ? 'ok' : 'ko'}"><div class="cx-evnota"><span>Automática</span><b>${fNota(res.nota)}</b></div><div><b>${res.correctos} de ${res.circuitos.length} circuitos correctos</b><div class="cx-small">Corregida otra vez ahora con los montajes enviados.${r.comprobacion?.nota != null && Math.abs(r.comprobacion.nota - res.nota) > 0.05 ? ` Al enviar salió ${fNota(r.comprobacion.nota)}.` : ''}</div></div></div>
       <div class="cx-evtabs" role="tablist">${ev.circuitos.map((c, i) => `<button role="tab" aria-selected="${i === R.k}" class="${i === R.k ? 'on' : ''} ${res.circuitos[i].ok ? 'ok' : 'ko'}" data-act="rev-k" data-k="${i}">Circuito ${i + 1}</button>`).join('')}</div>`;
@@ -1550,11 +1608,12 @@ export class CircuitLab {
       <div class="cx-ibtns"><button class="cx-sim" data-act="rev-guardar">💾 Guardar nota</button><span class="cx-small" id="cxGradeMsg"></span></div></div>`;
     return h;
   }
-  meterPart() { return this.model.parts.find(p => p.id === this.g?.map?.M1) || this.model.parts.find(p => PARTS[p.type].meter); }
+  meterPart() { return this.model.parts.find(p => p.id === this.gd()?.g?.map?.M1) || this.model.parts.find(p => PARTS[p.type].meter); }
   meterText() { if (!this.running) return 'inicia la simulación'; const m = this.meterPart(); const r = m && this.lastSim?.res?.[m.id]?.meter; return r ? r.text : '—'; }
   evalGuide(force) {
-    if (!this.pr || !this.g) { this.updateGhost(); return; }
-    const pr = this.pr, g = this.g; const before = g.idx;
+    const gd = this.gd();
+    if (!gd) { this.updateGhost(); if (this.solo) this.$('#cxSim')?.classList.remove('pulse'); return; }
+    const pr = gd.pr, g = gd.g, ev = !this.pr; const before = g.idx;
     const ctx = { model: this.model, running: this.running, map: g.map, sim: this.lastSim };
     let guard = 0;
     while (g.idx < pr.steps.length && guard++ < 100) {
@@ -1563,18 +1622,21 @@ export class CircuitLab {
       const st = pr.steps[g.idx]; if (st.measure && st.key) g.measured[st.key] = true;
       g.idx++; g.snap = this.snapFor(pr.steps[g.idx]);
     }
-    if (g.idx !== before || force) { this.cableDelPaso();
-      if (g.idx !== before) { this.autosave(); this.toast(g.idx >= pr.steps.length ? '🎉 ¡Pasos completados! Pulsa «Comprobar circuito».' : `✔ ¡Bien! Paso ${before + 1} hecho. Ahora el paso ${g.idx + 1}.`, 2200); }
-      if (this.tab === 'guia') { const P = this.$('#cxPanel'); const sc = P.scrollTop; this.renderSide(); const cur = this.$('#cxCur'); if (cur && g.idx !== before) cur.scrollIntoView({ block: 'nearest' }); else P.scrollTop = sc; }
+    let errCambia = false;
+    if (ev) { const e = erroresGuiado(pr, this.model, g.map); const sig = e.map(x => x.id + x.tipo).join('|'); errCambia = sig !== (g.errSig || ''); g.errSig = sig; g.err = e; if (errCambia && e.length && !force) this.toast(e[0].msg, 3500); }
+    const enPanel = this.tab === 'guia' || (ev && this.tab === 'solo');
+    if (g.idx !== before || force || errCambia) { this.cableDelPaso();
+      if (g.idx !== before) { this.autosave(); this.toast(g.idx >= pr.steps.length ? (ev ? 'Pasos completados en este circuito.' : '🎉 ¡Pasos completados! Pulsa «Comprobar circuito».') : `${ev ? '' : '✔ '}¡Bien! Paso ${before + 1} hecho. Ahora el paso ${g.idx + 1}.`, 2200); }
+      if (enPanel && this.$('#cxPanel')) { const P = this.$('#cxPanel'); const sc = P.scrollTop; this.renderSide(); const cur = this.$('#cxCur'); if (cur && g.idx !== before) cur.scrollIntoView({ block: 'nearest' }); else P.scrollTop = sc; }
       this.updateGhost();
-    } else if (this.tab === 'guia' && pr.steps[g.idx]?.measure) { const el = this.$('#cxCur .cx-read b'); if (el) el.textContent = this.meterText(); }
+    } else if (enPanel && pr.steps[g.idx]?.measure) { const el = this.$('#cxCur .cx-read b'); if (el) el.textContent = this.meterText(); }
     const cur = pr.steps[g.idx]; this.$('#cxSim').classList.toggle('pulse', !!(cur && ((cur.sim && !this.running) || (cur.stop && this.running))));
   }
   // Tipo de cable (macho-macho, macho-hembra, cocodrilo…) que pide el paso guiado actual
   kindDelPaso(a, b) {
-    const st = this.pr && this.g && this.pr.steps[this.g.idx]; if (!st?.wire) return null;
+    const gd = this.gd(); const st = gd && gd.pr.steps[gd.g.idx]; if (!st?.wire) return null;
     if (st.wire.kind) return st.wire.kind;
-    const map = this.g.map; const mk = (k) => { const m = /^p:([^:]+):(.+)$/.exec(k); return m ? `p:${map[m[1]]}:${m[2]}` : k; };
+    const map = gd.g.map; const mk = (k) => { const m = /^p:([^:]+):(.+)$/.exec(k); return m ? `p:${map[m[1]]}:${m[2]}` : k; };
     const ka = mk(st.wire.a), kb = mk(st.wire.b);
     if (a && b && !((a === ka && b === kb) || (a === kb && b === ka))) return null;
     if (a && !b && a !== ka && a !== kb) return null;
@@ -1583,15 +1645,15 @@ export class CircuitLab {
   // Al llegar a un paso de cable se deja elegido el tipo de cable que indica (antes se quedaba el del paso anterior
   // y, siguiendo los pasos al pie de la letra, salía «❌ … no se puede unir agujero con agujero»).
   cableDelPaso() { const k = this.kindDelPaso(); if (k && WIRE_KINDS[k] && k !== this.wireKind && !this.wiring) { this.wireKind = k; this.renderWBar(); } }
-  snapFor(st) { if (!st?.act || st.act.test !== 'toggled') return null; const p = this.part(this.g.map[st.act.part]); return p ? JSON.stringify(p.state) : null; }
+  snapFor(st) { if (!st?.act || st.act.test !== 'toggled') return null; const p = this.part(this.gd().g.map[st.act.part]); return p ? JSON.stringify(p.state) : null; }
   updateGhost() {
     if (!this.renderer) return;
     for (const c of [...this.ghostG.children]) this.disposeObj(this.ghostG, c);
     this.labels.forEach(l => l.el.remove()); this.labels = [];
     const rings = []; const add = (x, y, z, c, s = 1) => rings.push([x, y, z, c, s]);
-    const st = this.pr && this.g && this.pr.steps[this.g.idx];
+    const gd = this.gd(); const st = gd && gd.pr.steps[gd.g.idx];
     if (st && !this.drag) {
-      const map = this.g.map; const mk = (k) => { const m = /^p:([^:]+):(.+)$/.exec(k); return m ? (map[m[1]] && this.part(map[m[1]]) ? `p:${map[m[1]]}:${m[2]}` : null) : k; };
+      const map = gd.g.map; const mk = (k) => { const m = /^p:([^:]+):(.+)$/.exec(k); return m ? (map[m[1]] && this.part(map[m[1]]) ? `p:${map[m[1]]}:${m[2]}` : null) : k; };
       if (st.place) {
         const p = makePart(st.place); const def = PARTS[p.type];
         const g = buildPart(p); g.traverse(c => { if (c.isMesh) { c.material = this.ghostMat; c.castShadow = false; } if (c.isSprite) c.visible = false; });
@@ -1599,7 +1661,7 @@ export class CircuitLab {
         if (def.board) { const hs = partHoles(p); for (const h of Object.values(hs)) { const q = holePos(h); add(q.x, BT + 0.04, q.z, 0xf5a524); } const c = this.partCenter(p); this.label(new THREE.Vector3(c[0], BT + 5.5, c[1]), `Aquí: ${Object.values(hs).join(' – ')}`); }
         else this.label(new THREE.Vector3(p.pos[0], 14, p.pos[1]), 'Aquí, en la mesa');
       } else if (st.wire || st.remove) {
-        const w = st.wire || this.pr.steps.find(x => x.wire && x.wire.id === st.remove).wire;
+        const w = st.wire || gd.pr.steps.find(x => x.wire && x.wire.id === st.remove).wire;
         const a = mk(w.a), b = mk(w.b);
         if (a && b) {
           const A = this.termWorld(a), Bv = this.termWorld(b);
