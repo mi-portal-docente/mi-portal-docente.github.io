@@ -220,3 +220,12 @@ ESCAPE «RUMBO AL EMPLEO» · FINAL: ESCAPARATE, VOTO ODS, «MI HISTORIA», RÚB
   prepara-reglas.mjs y pegarlas en la consola de Firebase.
 - Pruebas: escape_final_test.mjs (unitarias), firebase/test/escape-final.test.mjs (reglas) y
   e2e/run_escape_final.sh (profesor + 3 alumnos, ordenador y móvil, con emuladores en puertos propios: firebase.final.json).
+- Integración con el E5 (03/12, tras el E5 publicado como v5-20261203h): «Mi historia», el escaparate, la rúbrica y los PDF
+  leen el E5 real (mini.E5.spin + evid.E5, E5-MODEL.md) a través de final/e5.js; la prueba escape_final_test.mjs compara su ficha
+  con la del propio E5. I2 «Abrir escenario» (claves proy2.escsalto-En[-nN] en «apartados») alimenta la línea del tiempo:
+  las escenas anteriores sin puerta abierta salen «no superada» (M.noSuperadas), sin borrar nada. Constante FINAL (entrega
+  en Canva) eliminada: ya no se usa.
+- Sin las reglas nuevas desplegadas no se rompe nada: el profesor ve un aviso, el escaparate sigue proyectando, la llamada
+  «H» no se guarda en la nube (el alumno ve «el guardián todavía no puede validar») y el resto del estado se sigue guardando.
+  Prueba: e2e/run_escape_final_sinreglas.sh (usa las reglas anteriores, commit be08aee).
+- Instrucciones para desplegar: fuente/tools/firebase/DESPLEGAR-REGLAS-FINAL.txt. Sin librerías nuevas.
