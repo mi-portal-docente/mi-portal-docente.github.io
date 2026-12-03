@@ -45,7 +45,7 @@ export const CSS = `
 .esc-est{display:inline-flex;gap:6px;align-items:center;padding:6px 10px;border-radius:8px;background:#eef2f6;margin:4px 0;font-weight:600}.esc-est.ok{background:#e6f5ec;color:var(--ok)}.esc-est.mal{background:#fdecee;color:var(--r)}.esc-est.esp{background:#fff3e0;color:var(--esp)}
 .esc-modal{position:fixed;inset:0;z-index:10040;display:grid;place-items:center;padding:10px}.esc-modal[hidden]{display:none}
 .esc-mfondo{position:absolute;inset:0;background:rgba(20,30,40,.5)}
-.esc-mcaja{position:relative;background:#fff;border-radius:16px;max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:18px 18px 14px;font-size:17px;color:var(--t);box-shadow:0 12px 40px rgba(0,0,0,.25)}.esc-mcaja.ancho{max-width:860px}
+.esc-mcaja{position:relative;background:#fff;border-radius:16px;max-width:560px;width:100%;max-height:min(92vh,100%);overflow:auto;padding:18px 18px 14px;font-size:17px;color:var(--t);box-shadow:0 12px 40px rgba(0,0,0,.25)}.esc-mcaja.ancho{max-width:860px}
 .esc-mcaja h2{margin:0 0 8px;font-size:1.25em;color:var(--r);padding-right:40px}.esc-mcaja svg{width:1.1em;height:1.1em;vertical-align:-.18em}
 .esc-mx{position:absolute;top:10px;right:10px;border:none;background:#f1f3f6;border-radius:50%;width:40px;height:40px;cursor:pointer;display:grid;place-items:center}
 .esc-big{font-size:1.1em;line-height:1.45}.esc-pista{background:#fffbea;border-left:5px solid #f0b429;padding:10px 12px;border-radius:8px}
