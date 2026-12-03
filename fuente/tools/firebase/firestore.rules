@@ -1134,6 +1134,8 @@ service cloud.firestore {
     //  El alumno no puede abrir puertas escribiendo su propio estado: las puertas son escapeAbre.
     // ---------------------------------------------------------------
     function escEsc(e) { return e in ['E1', 'E2', 'E3', 'E4', 'E5']; }
+    // 'H' = puerta de «Mi historia» (pantalla final, H6): solo vale para la llamada y para escapeAbre.
+    function escPuerta(e) { return escEsc(e) || e == 'H'; }
     match /escape/{al} {
       allow read: if esProfesor() || (alumnoOk() && al == idAlumno(miSesion()));
       allow create, update: if alumnoOk() && al == idAlumno(miSesion()) && escEstadoOk(request.resource.data);
@@ -1144,7 +1146,7 @@ service cloud.firestore {
           && (!('escena' in d) || escEsc(d.escena))
           && (!('evid' in d) || (d.evid is map && d.evid.size() <= 5))
           && (!('mini' in d) || (d.mini is map && d.mini.size() <= 10))
-          && (!('llamada' in d) || d.llamada == null || (d.llamada is map && escEsc(d.llamada.esc)));
+          && (!('llamada' in d) || d.llamada == null || (d.llamada is map && escPuerta(d.llamada.esc)));
       }
     }
     match /escapeProf/{al} {
@@ -1155,7 +1157,7 @@ service cloud.firestore {
     match /escapeAbre/{id} {
       // El alumno solo lee sus puertas cuando ya no llevan el PIN escrito (se borra justo después de abrir).
       allow read: if esProfesor()
-        || (alumnoOk() && id.matches(idAlumno(miSesion()) + '_E[1-5]')
+        || (alumnoOk() && id.matches(idAlumno(miSesion()) + '_(E[1-5]|H)')
             && (resource == null || !('pin' in resource.data)));
       allow create: if (esProfesor() && escAbreBase(request.resource.data, id) && request.resource.data.por == 'profesor'
             && !('pin' in request.resource.data))
@@ -1168,7 +1170,7 @@ service cloud.firestore {
       allow delete: if esProfesor();
       function escAbreBase(d, id) {
         return d.keys().hasOnly(['al', 'esc', 'por', 'fecha', 'pin'])
-          && d.al is string && escEsc(d.esc) && id == d.al + '_' + d.esc && d.fecha == request.time;
+          && d.al is string && escPuerta(d.esc) && id == d.al + '_' + d.esc && d.fecha == request.time;
       }
       function pinEscapeOk(pin) {
         return pin is string && pin.matches('^[0-9]{4,8}$')
@@ -1183,6 +1185,51 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['sal', 'hash', 'fecha'])
         && request.resource.data.sal is string && request.resource.data.sal.size() >= 8 && request.resource.data.sal.size() <= 64
         && request.resource.data.hash is string && request.resource.data.hash.matches('^[0-9a-f]{64}$');
+    }
+
+    // ---------------------------------------------------------------
+    //  Escape room · lo final (G, H, I5, I6). NUEVO 03/12: Pablo lo despliega él.
+    //   escapeVivo/{grupo}     escaparate activo: a quién se presenta y si la votación está abierta (solo el profesor escribe)
+    //   escapeVoto/{a}__{de}   voto del compañero «de» al alumno «a» del escaparate: ODS (1-17) y comentario corto.
+    //                          Solo su propio voto, solo mientras «a» está en el escaparate y nunca a sí mismo.
+    //                          Lo lee el profesor y quien lo escribió; nadie lee los votos de otro.
+    //   escapeRubrica/{al}     rúbrica por criterios del profesor (solo él). No se borra en un curso abierto.
+    // ---------------------------------------------------------------
+    match /escapeVivo/{grupo} {
+      allow read: if esProfesor() || (alumnoOk() && grupo == miSesion().grupo);
+      allow write: if esProfesor()
+        && request.resource.data.keys().hasOnly(['al', 'n', 'nombre', 'producto', 'abierta', 'ms', 'act'])
+        && (request.resource.data.al == null || (request.resource.data.al is string && request.resource.data.al.matches(grupo + '_[0-9]+')))
+        && request.resource.data.abierta is bool
+        && textoCorto(request.resource.data.get('nombre', ''), 80) && textoCorto(request.resource.data.get('producto', ''), 80);
+    }
+    match /escapeVoto/{id} {
+      allow read: if esProfesor() || (alumnoOk() && resource.data.de == idAlumno(miSesion()));
+      allow create, update: if alumnoOk() && votoOk(request.resource.data) && id == request.resource.data.a + '__' + request.resource.data.de;
+      allow delete: if borrarEnVentana();
+      function votoOk(d) {
+        return d.keys().hasOnly(['a', 'de', 'grupo', 'ods', 'com', 'fecha'])
+          && d.de == idAlumno(miSesion()) && d.grupo == miSesion().grupo
+          && d.a is string && d.a != d.de
+          && exists(ruta('escapeVivo', d.grupo))
+          && get(ruta('escapeVivo', d.grupo)).data.abierta == true
+          && get(ruta('escapeVivo', d.grupo)).data.al == d.a
+          && d.ods is int && d.ods >= 1 && d.ods <= 17
+          && d.com is string && d.com.size() >= 1 && d.com.size() <= 140
+          && d.fecha == request.time;
+      }
+    }
+    match /escapeRubrica/{al} {
+      allow read: if esProfesor();
+      allow create, update: if esProfesor()
+        && request.resource.data.keys().hasOnly(['al', 'grupo', 'crit', 'autoria', 'com', 'nota', 'act', 'hist'])
+        && request.resource.data.al == al && request.resource.data.grupo is string
+        && request.resource.data.crit is map && request.resource.data.crit.size() <= 20
+        && request.resource.data.autoria in ['ok', 'copia']
+        && textoCorto(request.resource.data.get('com', ''), 500)
+        && (request.resource.data.nota == null || notaOk(request.resource.data.nota))
+        && (!('hist' in request.resource.data) || (request.resource.data.hist is list && request.resource.data.hist.size() <= 300));
+      allow delete: if borrarEnVentana();
     }
 
     // Cualquier otra ruta: prohibida.

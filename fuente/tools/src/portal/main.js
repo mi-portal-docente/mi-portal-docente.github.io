@@ -6,6 +6,7 @@ import { onAuthStateChanged, signInAnonymously, signInWithPopup, signInWithRedir
 import { doc, getDoc, setDoc, deleteDoc, updateDoc, onSnapshot, serverTimestamp, collection, query, where, writeBatch } from 'firebase/firestore';
 import { iniciarFirebase } from './fb.js';
 import { crearEscapeFB } from './escape-fb.js';
+import { crearEscapeFinalFB } from './escape-final-fb.js';
 import { normalizaCodigo, formatoCodigo } from './codigos.js';
 import { crearPanel } from './panel.js';
 import { esc, enHorario, conTimeout } from './util.js';
@@ -99,6 +100,7 @@ const PORTAL = window.PORTAL = {
   entregasLab() { return [...entregas.values()]; },
   // Escape room «Rumbo al empleo» (src/escape): estado del alumno, puertas y panel del profesor
   escape: crearEscapeFB({ fb: () => fb, rol: () => rol, ses: () => ses, idAl }),
+  escapeFinal: crearEscapeFinalFB({ fb: () => fb, rol: () => rol, ses: () => ses, idAl }),
   entregar,
   calificar(id, nota, comentario) { return panel ? panel.calificar(id, nota, comentario) : Promise.reject(new Error('no-profesor')); },
   renderPanel(el, sub) { if (panel) panel.render(el, sub); },
