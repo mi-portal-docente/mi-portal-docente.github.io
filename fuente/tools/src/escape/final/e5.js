@@ -3,6 +3,7 @@
 // Admite: (0) el modelo definitivo del E5 (s.mini.E5.spin v:2 + evid.E5[campo], E5-MODEL.md);
 //         (1) una ficha provisional en s.mini.E5.ficha (claves F1..F7);
 //         (2) el E5 antiguo (pasos nombre_logo, producto, ventajas, organizacion, tecnologia_ods en evid.E5.inv_*).
+import * as M from '../motor.js';
 const T = (s, id) => String(s?.evid?.E5?.[id]?.t || '').trim();
 const arr = (x) => (Array.isArray(x) ? x : x && typeof x === 'object' ? Object.values(x) : []);
 const txt = (x) => (x && typeof x === 'object' && 't' in x ? String(x.t || '') : String(x ?? '')).trim();
@@ -106,11 +107,10 @@ function desdeAntiguo(s) {
 function imgDe(v) { const u = typeof v === 'object' && v ? v.src || v.url || v.data : v; return typeof u === 'string' && /^data:image\/(png|jpe?g|webp|gif);base64,/.test(u) ? u : null; }
 function logoDe(v) { const img = imgDe(v); if (img) return { img }; const i = typeof v === 'object' && v ? v.icono : v; return typeof i === 'string' && /^[a-z0-9-]{2,30}$/.test(i) ? { icono: i } : null; }
 
-// I2 (worker E5): escenas abiertas por el profesor sin superarlas («no superada»). Se lee de donde la deje el E5:
-// s.mini.saltadas / s.log.saltadas (lista o mapa) o del documento de la puerta (escapeAbre.saltada == true).
-export function noSuperadas(s = {}, abre = null, al = '') {
-  const L = new Set(); const add = (x) => (Array.isArray(x) ? x : x && typeof x === 'object' ? Object.keys(x).filter((k) => x[k]) : []).forEach((e) => L.add(e));
-  add(s?.mini?.saltadas); add(s?.log?.saltadas);
-  if (abre && al) for (const e of ['E1', 'E2', 'E3', 'E4', 'E5']) { const d = abre.get?.(`${al}_${e}`); if (d?.saltada || d?.noSuperada) L.add(e); }
-  return [...L];
+// I2 «Abrir escenario» (E5 spin-off): el profesor deja pasar a una escena sin superar las anteriores con claves
+// «proy2.escsalto-En» (todo el grupo) o «proy2.escsalto-En-n7» (solo el nº 7) en el token «cerradas:» de «apartados».
+// Las escenas anteriores sin puerta abierta salen como «no superada» (no se borra nada). Se usa la misma lógica del juego (motor.js).
+// abiertas: escenas con puerta abierta · apartados: lista del grupo · numero: nº del alumno.
+export function noSuperadas(abiertas, apartados, numero) {
+  return M.noSuperadas(abiertas instanceof Set ? abiertas : new Set(abiertas || []), M.saltosDe(apartados, numero));
 }

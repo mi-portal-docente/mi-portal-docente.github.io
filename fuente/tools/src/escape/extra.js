@@ -440,21 +440,3 @@ export const PLAN_E5 = [
 export const MUEBLES_NUEVOS = { idea: [44, 12, 'presentation'], cliente: [46, 82, 'sofa'], competencia: [62, 14, 'library-big'], precios: [52, 40, 'tag'], forma: [22, 40, 'archive'],
   tramites: [72, 12, 'clipboard-list'], inversion: [56, 62, 'box'], costes: [40, 62, 'calendar'], financiacion: [76, 82, 'landmark'], marketing: [36, 26, 'megaphone'] };
 
-// ---- Entrega final: presentación de todo el proceso (después de E5)
-export const FINAL = {
-  titulo: 'Entrega final: tu presentación',
-  intro: 'Cuenta en una presentación todo tu camino: desde tu CV hasta tu propia empresa. La presentarás en clase.',
-  diapositivas: [
-    ['circle-user', 'Portada: tu nombre, el título «Rumbo al empleo» y el nombre de tu empresa.'],
-    ['id-card', 'Mi CV: cómo lo hiciste y qué mejoraste tras los rechazos.'],
-    ['map', 'Buscando trabajo: las ofertas, los sueldos, la competencia y los cursos que hiciste.'],
-    ['hard-hat', 'Mi primer día: los peligros del taller y tu mejora.'],
-    ['calendar', 'Jefe de turno: tu cuadrante y el error de la factura.'],
-    ['rocket', 'Mi empresa (3 o 4 diapositivas): idea, cliente, competencia, precios, forma jurídica, trámites, inversión, costes, financiación y marketing.'],
-    ['lightbulb', 'Qué he aprendido y qué haría distinto.'],
-  ],
-  minDiapos: 10,
-  enlaces: [[/(^|\.)canva\.(com|link)$/, 'Canva'], [/^docs\.google\.com$/, 'Google Presentaciones', /\/presentation\//], [/^drive\.google\.com$/, 'Google Drive'], [/(^|\.)(onedrive\.live\.com|1drv\.ms|sharepoint\.com)$/, 'OneDrive']],
-  archivo: 'Si la tienes en un archivo (PDF o PowerPoint), súbelo a Google Drive o OneDrive, compártelo «con cualquiera que tenga el enlace» y pega aquí el enlace.',
-  reflexion: { titulo: '¿Qué has aprendido en todo el proceso?', min: 150, palabras: 25, pide: [{ chip: 'Algo que aprendiste', msg: 'Di algo concreto que has aprendido.', re: /(aprendi|he aprendido|ahora se|descubri|me he dado cuenta|entendi)/ }, { chip: 'Algo que mejorarías', msg: 'Di qué harías distinto o mejorarías.', re: /(mejorar|distinto|cambiaria|la proxima|otra vez|me costo|dificil)/ }] },
-};
