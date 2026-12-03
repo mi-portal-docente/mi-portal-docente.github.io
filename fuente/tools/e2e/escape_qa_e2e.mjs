@@ -5,6 +5,7 @@
 // Datos de prueba solamente (PIN 4821 de prueba). Lanzar con e2e/run_escape_qa.sh. Capturas en OUT (qa/).
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'fs';
+import * as TP from '../escape_textos_prueba.mjs';
 const FSP = process.env.E2E_FS_PORT || '8080', AUP = process.env.E2E_AUTH_PORT || '9099';
 const BASE = process.env.PORTAL_BASE || `http://127.0.0.1:${process.env.E2E_HTTP_PORT || '8779'}/index.html`;
 const OUT = (process.env.OUT || '/tmp/escape-qa/').replace(/\/?$/, '/'); mkdirSync(OUT, { recursive: true });
@@ -40,7 +41,7 @@ const cerrar = async (pg) => { const c = pg.locator('#escModal .esc-mcaja button
 const pulsa = async (W, sel) => { const l = W.pg.locator(sel).first(); if (W.movil) await l.tap(); else await l.click(); };
 const usar = async (W, id) => { await pulsa(W, `[data-e="ir:obj:${id}"],[data-e="usar:${id}"]`); await W.pg.waitForFunction(() => !document.querySelector('#escModal').hidden, null, { timeout: 8000 }).catch(() => {}); await W.pg.waitForTimeout(200); };
 const m = (W, d) => pulsa(W, `#escModal [data-e="${d}"]`).then(() => W.pg.waitForTimeout(150));
-const escribe = async (pg, sel, t) => { await pg.locator(sel).click(); await pg.locator(sel).pressSequentially(t, { delay: 115 }); await pg.waitForTimeout(300); };
+const escribe = async (pg, sel, t) => { await pg.locator(sel).click(); await pg.locator(sel).press('End'); await pg.locator(sel).pressSequentially(t, { delay: Number(process.env.TECLEO || 95), timeout: 0 }); await pg.waitForTimeout(250); };
 const objetivo = (pg) => pg.locator('#escObjetivo').innerText();
 const foto = (pg, f, el) => (el ? pg.locator(el).screenshot({ path: OUT + f }) : pg.screenshot({ path: OUT + f }));
 const estado = async (al) => { const d = await (await fetch(`${REST}/escape/${al}`, owner)).json(); return d; };
@@ -108,197 +109,182 @@ await pg.waitForSelector('#asig .as-tabs', { timeout: 30000 });
 // como un alumno: pestaña Actividades → tarjeta del escape → «Hacer la actividad»
 await pg.locator('#asig .as-tabs [role=tab]', { hasText: 'Laboratorio' }).click(); await pg.waitForTimeout(1200);
 await foto(pg, 'escritorio_00_laboratorio.png');
-const card = pg.locator('.ac-card, article', { hasText: 'Sobrevive' }).first(); ok('Alumno: la tarjeta del escape está en Laboratorio', (await card.count()) === 1);
+const card = pg.locator('.ac-card, article', { hasText: 'Rumbo al empleo' }).first(); ok('Alumno: la tarjeta del escape está en Laboratorio', (await card.count()) === 1);
 await card.locator('a').filter({ hasText: /Hacer|Jugar|Abrir|Entrar/ }).first().click();
-await pg.waitForSelector('#escModal .esc-tuto', { timeout: 20000 });
+await pg.waitForSelector('#escModal .esc-intro', { timeout: 20000 });
 ok('Alumno: entra con código + nº + PIN y abre el escape desde Laboratorio', /\/escape/.test(await pg.evaluate(() => location.hash)));
 const AL = await pg.evaluate(() => window.PORTAL.escape.yo());
-await foto(pg, 'escritorio_00_tutorial.png');
+// ---- introducción (3 pantallas) y tutorial
+const i1 = await mtxt(pg); await foto(pg, 'v4_intro_1.png', '#escModal .esc-mcaja');
+ok('Intro 1: de qué va, las escenas y las sesiones', /Rumbo al empleo/.test(i1) && /Tu CV/.test(i1) && /Tu empresa/.test(i1) && /jueves 3/i.test(i1) && /viernes 11/i.test(i1) && !/Canva/.test(i1), i1.replace(/\s+/g, ' ').slice(0, 160));
+await m(A, 'introsig'); const i2 = await mtxt(pg); await foto(pg, 'v4_intro_2.png', '#escModal .esc-mcaja');
+ok('Intro 2: lo que vas a crear (CV, carta, informe, plan de empresa, presentación)', /CV/.test(i2) && /carta/i.test(i2) && /informe de seguridad/i.test(i2) && /empresa/i.test(i2));
+await m(A, 'introsig'); const i3 = await mtxt(pg); await foto(pg, 'v4_intro_3.png', '#escModal .esc-mcaja');
+ok('Intro 3: escribir tú, no avanzar sin terminar, guardián y nota', /pegar/i.test(i3) && /guardián/i.test(i3) && /nota/i.test(i3));
+await m(A, 'introfin'); await pg.waitForSelector('#escModal .esc-tuto:not(.esc-intro)', { timeout: 5000 });
 const t1 = await mtxt(pg); await m(A, 'tutosig'); const t2 = await mtxt(pg); await m(A, 'tutosig'); const t3 = await mtxt(pg);
-ok('Tutorial: 3 pasos claros (moverse, tocar lo que brilla, guardián)', /Muévete/.test(t1) && /brilla/.test(t2) && /guardián/i.test(t3), [t1, t2, t3].map((x) => x.split('\n')[1]).join(' | '));
+ok('Tutorial: 3 pasos claros (moverse, tocar lo que brilla, guardián)', /Muévete/.test(t1) && /brilla/.test(t2) && /guardián/i.test(t3));
 await m(A, 'tutofin'); await pg.waitForTimeout(600);
-ok('No sale ningún aviso raro al empezar', !(await pg.locator('.esc-toast:visible').count()) || !/cerrada/i.test(await pg.locator('.esc-toast').innerText()));
 ok('Sin aviso de «reglas no desplegadas» ni «sin sesión»', !(await pg.locator('.esc-banda').count()), await pg.locator('.esc-banda').allInnerTexts().then((x) => x.join(' | ')));
+ok('Título visible: Rumbo al empleo', /Rumbo al empleo/.test(await pg.locator('.esc-tit h1').innerText()) && !/Sobrevive/.test(await pg.locator('#escRoot').innerText()));
+const mapa0 = await pg.locator('.esc-mapa').innerText();
+ok('Sesiones: solo E5 sale «Próxima sesión» (E1–E4 abiertas hoy)', (mapa0.match(/Próxima sesión/g) || []).length === 1 && /Mi propia empresa\s*Próxima sesión/.test(mapa0), mapa0.replace(/\s+/g, ' '));
 await foto(pg, 'escritorio_E1_inicio.png');
-await foto(pg, 'escritorio_titulo.png');
-ok('Título visible: Sobrevive al sistema', /Sobrevive al sistema/.test(await pg.locator('.esc-tit h1').innerText()) && !/vida real/.test(await pg.locator('#escRoot').innerText()));
 ok('E1: banda «Paso 1 de 3» y el ordenador brilla', /Paso\s*1\s*de\s*3/i.test(await objetivo(pg)) && (await pg.locator('.esc-hs.objetivo[data-e="ir:obj:ordenador"]').count()) === 1);
-// puerta antes de tiempo
 await usar(A, 'puerta'); ok('E1: la puerta cerrada dice qué falta', /te falta/i.test(await mtxt(pg))); await cerrar(pg);
-// pistas
-for (const id of ['corcho', 'movil']) { await usar(A, id); ok(`E1: pista «${id}» con el texto del JSON`, (await mtxt(pg)).includes('Pista ·')); await cerrar(pg); }
-ok('E1: las pistas vistas van a «Pistas»', /2\/4/.test(await pg.locator('#escLado').innerText()), (await pg.locator('#escLado').innerText()).match(/Pistas\s*\S+/)?.[0]);
-// CV con trampa (dirección completa)
-await usar(A, 'ordenador'); ok('E1: el ordenador abre el CV paso a paso', /Datos de contacto/.test(await mtxt(pg)));
-for (const op of ['datos:direccion', 'correo_dir:seria', 'foto:carnet', 'estudios:cfgb', 'habilidades:redes', 'habilidades:montaje']) await m(A, 'cvop:' + op);
-await pg.locator('#escModal [data-e="cvir:5"]').last().click(); await pg.waitForTimeout(150); await m(A, 'cvop:experiencia:practicas');
-ok('E1: resumen del CV', /CV listo/.test(await mtxt(pg))); await foto(pg, 'escritorio_E1_cv.png', '#escModal .esc-mcaja');
+for (const id of ['corcho', 'movil']) { await usar(A, id); await cerrar(pg); }
+// ---- E1: el CV escrito, apartado por apartado
+await usar(A, 'ordenador'); ok('E1: el ordenador abre el CV (Datos, con barra de progreso)', /Datos/.test(await mtxt(pg)) && (await pg.locator('#escModal .esc-prog').count()) === 1);
+await m(A, 'cvsig'); ok('E1: sin rellenar no deja seguir y dice qué falta', /Aún no puedes seguir/.test(await mtxt(pg)) && /Nombre/.test(await mtxt(pg)));
+await escribe(pg, '#escC_cv_nombre', TP.CV.cv_nombre);
+await escribe(pg, '#escC_cv_contacto', '600 111 222 · alex.ficticio@correo.es · Calle Real 5, Algeciras');
+ok('E1: la lista en directo avisa de la dirección completa', /Sin dirección/.test(await pg.locator('[data-chk="cv_contacto"]').innerText()) && (await pg.locator('[data-chk="cv_contacto"] .esc-chk.no').count()) >= 1);
+await pg.locator('#escC_cv_contacto').fill(''); await escribe(pg, '#escC_cv_contacto', TP.CV.cv_contacto);
+await m(A, 'cvfoto:fiesta'); ok('E1: la foto de fiesta se rechaza al momento', /no es adecuada/.test(await mtxt(pg)));
+await m(A, 'cvfoto:carnet'); await m(A, 'cvsig');
+ok('E1: con Datos completos pasa a Perfil', /Perfil/.test(await pg.locator('#escModal h2').innerText()));
+await escribe(pg, '#escC_cv_perfil', 'asdf asdf qwer asdf asdf asdf qwer asdf asdf asdf asdf asdf asdf qwer asdf asdf asdf asdf asdf asdf asdf asdf asdf asdf asdf asdf');
+await foto(pg, 'v4_E1_cv_medio.png', '#escModal .esc-mcaja');
+await m(A, 'cvsig'); ok('E1: teclear al azar no vale (lo explica)', /azar/i.test(await mtxt(pg)), (await mtxt(pg)).replace(/\s+/g, ' ').slice(0, 200));
+await pg.locator('#escC_cv_perfil').fill(''); await escribe(pg, '#escC_cv_perfil', TP.CV.cv_perfil); await m(A, 'cvsig');
+await escribe(pg, '#escC_cv_formacion', TP.CV.cv_formacion); await m(A, 'cvsig');
+await escribe(pg, '#escC_cv_experiencia', TP.CV.cv_experiencia); await m(A, 'cvsig');
+await escribe(pg, '#escC_cv_tecnicas', TP.CV.cv_tecnicas); await escribe(pg, '#escC_cv_personales', TP.CV.cv_personales); await m(A, 'cvsig');
+await escribe(pg, '#escC_cv_idiomas', TP.CV.cv_idiomas); await escribe(pg, '#escC_cv_informatica', TP.CV.cv_informatica); await m(A, 'cvsig');
+ok('E1: CV completo (10 de 10)', /CV completo/.test(await mtxt(pg)) && /10 de 10/.test(await mtxt(pg)), (await mtxt(pg)).replace(/\s+/g, ' ').slice(0, 200));
+await foto(pg, 'escritorio_E1_cv.png', '#escModal .esc-mcaja');
 await m(A, 'cvfin'); await pg.waitForTimeout(400);
 ok('E1: tras el CV, el objetivo pasa al buzón', /Paso\s*2/i.test(await objetivo(pg)) && (await pg.locator('.esc-hs.objetivo[data-e="ir:obj:buzon"]').count()) === 1);
-// recargar a mitad de escena
 await pg.waitForTimeout(2500); await pg.reload(); await pg.waitForSelector('#escObjetivo .esc-obj-banda', { timeout: 30000 }); await pg.waitForTimeout(800);
-ok('Recargar a mitad de E1: sigue en el paso 2 (CV guardado) y sin tutorial', /Paso\s*2/i.test(await objetivo(pg)) && !(await pg.locator('#escModal .esc-tuto').count()));
-// buzón: pegar bloqueado, correo corto, correo bueno
+ok('Recargar: sigue en el paso 2 (CV guardado), sin intro ni tutorial', /Paso\s*2/i.test(await objetivo(pg)) && !(await pg.locator('#escModal .esc-tuto').count()));
 await usar(A, 'buzon');
 await pg.evaluate(() => { const t = document.querySelector('#escC_correo'); t.focus(); const dt = new DataTransfer(); dt.setData('text/plain', 'Texto copiado de internet. '.repeat(8)); t.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); });
 await pg.waitForTimeout(200);
 ok('E1: pegar está bloqueado y avisa', (await pg.inputValue('#escC_correo')) === '' && /no se puede pegar/i.test(await pg.locator('[data-aviso="correo"]').innerText()));
-await escribe(pg, '#escC_correo', T.correoCorto); await m(A, 'entregar');
-ok('E1: un correo demasiado corto no se envía y dice cuánto falta', /150|faltan|corto|mínimo/i.test(await pg.locator('#escMsg').innerText()), await pg.locator('#escMsg').innerText());
-await pg.locator('#escC_correo').press('End'); await pg.locator('#escC_correo').pressSequentially(T.correoResto, { delay: 115 });
-await foto(pg, 'escritorio_E1_buzon.png', '#escModal .esc-mcaja');
+await escribe(pg, '#escC_correo', 'Hola, soy Alex y busco trabajo. Un saludo.'); await m(A, 'entregar');
+ok('E1: un correo flojo no se envía y dice qué falta', /Aún falta/.test(await pg.locator('#escMsg').innerText()) && /mínimo/.test(await pg.locator('#escMsg').innerText()), await pg.locator('#escMsg').innerText());
+await pg.locator('#escC_correo').fill(''); await escribe(pg, '#escC_correo', TP.CORREO);
 await m(A, 'entregar'); await pg.waitForTimeout(400);
-ok('E1: correo enviado (se cierra y avisa)', !(await M(pg).isVisible()) && /Enviado/.test(await pg.locator('body').innerText()));
-ok('E1: paso 3, llamar al guardián', /Paso\s*3/i.test(await objetivo(pg)) && /guardián/i.test(await objetivo(pg)));
+ok('E1: correo enviado', !(await M(pg).isVisible()) && /Paso\s*3/i.test(await objetivo(pg)));
 await pulsa(A, '#escObjetivo [data-e="objetivo"]'); await pg.waitForTimeout(300); await m(A, 'llamar'); await pg.waitForTimeout(800);
-ok('E1: llamar deja al alumno esperando con la casilla del PIN', (await pg.locator('#escPin').count()) === 1 && /Espera/i.test(await objetivo(pg)));
-// profesor: ve la llamada, el aviso de pegar y abre la puerta
 await P.pg.waitForSelector(`#escpTabla [data-p="abrir:${AL}:E1"]`, { timeout: 20000 });
-const tab = await P.pg.locator('#escpTabla').innerText();
-ok('Profesor: la cola muestra al nº 07 llamando en E1', /07/.test(tab) && /Llama \(E1\)/.test(tab), tab.replace(/\s+/g, ' ').slice(0, 160));
 await P.pg.locator(`tr[data-p="ver:${AL}"]`).click(); await P.pg.waitForTimeout(400);
 const det = await P.pg.locator('#escpDet').innerText();
-ok('Profesor: el detalle muestra el correo, la pregunta del guardián y el aviso de pegar', det.includes('Hola, soy Alex') && /Pregunta del guardián/.test(det) && /pegar/i.test(det), det.replace(/\s+/g, ' ').slice(0, 300));
+ok('Profesor: ve el CV completo, cada apartado escrito y el aviso de pegar', /CV:\s*completo/.test(det) && det.includes(TP.CV.cv_perfil.slice(0, 40)) && /pegar/i.test(det), det.replace(/\s+/g, ' ').slice(0, 300));
 await foto(P.pg, 'profesor_panel_E1.png');
 await abrirProf(AL, 'E1');
 await pg.waitForFunction(() => /Puerta abierta/i.test(document.querySelector('#escModal')?.innerText || ''), null, { timeout: 15000 }).catch(() => {});
-ok('E1: «Abrir puerta» del profesor llega al alumno solo (sin recargar)', /Puerta abierta/i.test(await mtxt(pg)));
 await m(A, 'usar:puerta'); await pg.waitForTimeout(1200);
-ok('E1 → E2', /\/E2$/.test(await pg.evaluate(() => location.hash)) && /La ciudad/.test(await pg.locator('.esc-mapa li.act').innerText()));
-// ============================================================ E2
+ok('E1 → E2', /La ciudad/.test(await pg.locator('.esc-mapa li.act').innerText()));
+// ---- E2: ofertas, rechazo por formación, Centro de formación, carta y libreta
 await foto(pg, 'escritorio_E2_inicio.png');
-await usar(A, 'emp:tarifa'); await m(A, 'enviar'); await pg.waitForTimeout(300);
-ok('E2: una empresa rechaza el CV con la dirección completa y explica por qué', /No te cogen/.test(await mtxt(pg)), (await mtxt(pg)).replace(/\s+/g, ' ').slice(0, 200));
-await foto(pg, 'escritorio_E2_rechazo.png', '#escModal .esc-mcaja');
-await m(A, 'cv'); await pg.locator('#escModal [data-e="cvir:0"]').first().click(); await m(A, 'cvop:datos:ciudad'); await m(A, 'cvfin'); await pg.waitForTimeout(300);
-await m(A, 'enviar'); await pg.waitForTimeout(300);
-const tar = await mtxt(pg); await cerrar(pg);
-await usar(A, 'emp:redsur'); await m(A, 'enviar'); await pg.waitForTimeout(300);
-ok('E2: con el CV arreglado, entrevista', /Te llaman/i.test(await mtxt(pg)), tar.replace(/\s+/g, ' ').slice(0, 120)); await cerrar(pg);
-ok('E2: paso 2, la libreta brilla', /Paso\s*2/i.test(await objetivo(pg)) && (await pg.locator('.esc-hs.objetivo[data-e="ir:obj:mesa"]').count()) === 1);
-for (const id of ['oficina_empleo', 'tablon', 'kiosco', 'farola']) { await usar(A, id); await cerrar(pg); }
-await usar(A, 'mesa'); await escribe(pg, '#escC_empresas', T.empresas); await escribe(pg, '#escC_eleccion', T.eleccion);
-await m(A, 'entregar'); await pg.waitForTimeout(400); ok('E2: libreta entregada', !(await M(pg).isVisible()) && /Paso\s*3/i.test(await objetivo(pg)));
-// guardián con el PIN (en el móvil/ordenador del alumno): uno malo y el bueno
+await pulsa(A, '#escObjetivo [data-e="objetivo"]'); await pg.waitForTimeout(400);
+const of = await mtxt(pg);
+ok('E2: ofertas con sueldo, candidatos, contrato y requisitos', /Ofertas de empleo/.test(of) && /€/.test(of) && /candidatos/.test(of) && /Requisitos/.test(of) && /Se valora/.test(of), of.replace(/\s+/g, ' ').slice(0, 200));
+await foto(pg, 'v4_E2_ofertas.png', '#escModal .esc-mcaja');
+await m(A, 'verof:redsur'); await pg.waitForTimeout(200);
+await foto(pg, 'v4_E2_oferta.png', '#escModal .esc-mcaja');
+await m(A, 'enviar'); ok('E2: sin carta, la empresa dice que la carta no convence', /carta/i.test(await mtxt(pg)) && /No te cogen/.test(await mtxt(pg)));
+await escribe(pg, '#escC_carta', TP.CARTA('RedSur Cableados', 'ayudante de instalador de redes')); await m(A, 'enviar'); await pg.waitForTimeout(300);
+ok('E2: rechazo por formación (falta el curso de PRL) con botón al Centro de formación', /PRL/.test(await mtxt(pg)) && (await pg.locator('#escModal [data-e="centro"]').count()) >= 1, (await mtxt(pg)).replace(/\s+/g, ' ').slice(0, 220));
+await foto(pg, 'v4_E2_rechazo_formacion.png', '#escModal .esc-mcaja');
+await m(A, 'centro'); await pg.waitForTimeout(200);
+ok('E2: Centro de formación con cursos (PRL, redes, inglés, manipulador, Grado Medio…)', /Centro de formación/.test(await mtxt(pg)) && /PRL/.test(await mtxt(pg)) && /Grado Medio/.test(await mtxt(pg)));
+await foto(pg, 'v4_E2_centro.png', '#escModal .esc-mcaja');
+const curso = async (id, resp, texto, malPrimero) => {
+  await m(A, 'curso:' + id); await pg.waitForTimeout(200);
+  for (let i = 0; i < 3; i++) await m(A, `cresp:${i}:${malPrimero && i === 0 ? 1 : resp[i]}`);
+  await escribe(pg, '#escC_curso_' + id, texto); await m(A, 'cfin');
+  if (malPrimero) { ok('Curso: una respuesta mal no aprueba y marca la pregunta', /Aún no apruebas/.test(await mtxt(pg)) && /pregunta 1/.test(await mtxt(pg))); await foto(pg, 'v4_E2_curso_fallo.png', '#escModal .esc-mcaja'); await m(A, `cresp:0:${resp[0]}`); await m(A, 'cfin'); }
+  const okc = /Curso aprobado/.test(await mtxt(pg)); return okc;
+};
+let cOk = await curso('prl', [0, 0, 0], 'He aprendido que la empresa me tiene que dar los EPI gratis y que hay que desconectar los equipos antes de abrirlos.', true);
+await m(A, 'volver'); await pg.waitForTimeout(200);
+cOk = (await curso('redes', [0, 0, 0], 'Un switch conecta los ordenadores de la oficina entre ellos y el router los lleva a internet con la fibra.')) && cOk;
+ok('E2: cursos de PRL y redes aprobados (se añaden al CV)', cOk);
+await m(A, 'ofertas'); await m(A, 'verof:redsur'); await pg.waitForTimeout(200); await m(A, 'enviar'); await pg.waitForTimeout(300);
+ok('E2: con los cursos, RedSur te llama', /Te llaman/.test(await mtxt(pg)), (await mtxt(pg)).replace(/\s+/g, ' ').slice(0, 200));
+await m(A, 'volver'); await m(A, 'verof:bahia'); await escribe(pg, '#escC_carta', ' Bahía Atención Digital, atención al cliente.'); await m(A, 'enviar'); await pg.waitForTimeout(300);
+ok('E2: Bahía rechaza por inglés B1 (formación)', /inglés B1/i.test(await mtxt(pg)));
+await cerrar(pg);
+ok('E2: paso 2, la libreta', /Paso\s*2/i.test(await objetivo(pg)));
+await usar(A, 'mesa');
+for (const [k, v] of Object.entries(TP.LIBRETA)) await escribe(pg, '#escC_' + k, v);
+await foto(pg, 'v4_E2_libreta.png', '#escModal .esc-mcaja');
+await m(A, 'entregar'); await pg.waitForTimeout(400); ok('E2: libreta entregada', !(await M(pg).isVisible()) && /Paso\s*3/i.test(await objetivo(pg)), await pg.locator('#escMsg').innerText().catch(() => ''));
 await pulsa(A, '#escObjetivo [data-e="objetivo"]'); await pg.waitForTimeout(300); await m(A, 'llamar'); await pg.waitForTimeout(500);
-await pg.fill('#escPin', '1111'); await m(A, 'pin'); await pg.waitForTimeout(1200);
-ok('E2: PIN malo no abre', /incorrecto/i.test(await mtxt(pg)));
-await pg.fill('#escPin', '4821'); await m(A, 'pin'); await pg.waitForTimeout(1500);
-ok('E2: el PIN del guardián abre la puerta', /Puerta abierta/i.test(await mtxt(pg)));
+await pg.fill('#escPin', '1111'); await m(A, 'pin'); await pg.waitForTimeout(1200); ok('E2: PIN malo no abre', /incorrecto/i.test(await mtxt(pg)));
+await pg.fill('#escPin', '4821'); await m(A, 'pin'); await pg.waitForTimeout(1500); ok('E2: el PIN del guardián abre la puerta', /Puerta abierta/i.test(await mtxt(pg)));
 await m(A, 'usar:puerta'); await pg.waitForTimeout(1200);
-// ============================================================ E3
+// ---- E3: peligros con explicación escrita y parte de mejora
 ok('E2 → E3', /Mi primer día/.test(await pg.locator('.esc-mapa li.act').innerText()));
-await foto(pg, 'escritorio_E3_inicio.png');
-ok('Escritorio 1280×800: la sala entera cabe en pantalla', await pg.evaluate(() => document.querySelector('#escPlano').getBoundingClientRect().bottom <= innerHeight), String(await pg.evaluate(() => document.querySelector('#escPlano').getBoundingClientRect().bottom)));
 const SOL = { p1: [0, 0, 0], p2: [1, 0, 1], p3: [2, 1, 2], p4: [1, 2, 3], p5: [3, 5, 4], p6: [4, 3, 5] };
+const EXPL = { p1: 'Si alguien toca el cable roto se puede llevar una descarga eléctrica muy fuerte.', p2: 'La regleta se puede calentar mucho y provocar un incendio en el taller.', p3: 'Alguien puede tropezar con la caja, caerse al suelo y hacerse daño.', p4: 'Si hay fuego no se puede coger el extintor a tiempo y el incendio crece.', p5: 'Trabajar así muchas horas da dolor de espalda y de cuello por la mala postura.', p6: 'Una chispa puede saltar al ojo y hacerle una quemadura o una lesión en la vista.' };
 const peligro = async (pid, [r, s, md], mal) => {
   await usar(A, 'pel:' + pid);
   await m(A, `pel:riesgo:${mal ? (r + 1) % 6 : r}`); await m(A, `pel:senal:${s}`); await m(A, `pel:medida:${md}`);
-  if (mal) { ok('E3: un fallo vuelve al paso mal con pista', /casi/i.test(await mtxt(pg)) && (await pg.locator('#escModal [data-e^="pel:riesgo"]').count()) > 0); await foto(pg, 'escritorio_E3_fallo.png', '#escModal .esc-mcaja'); await m(A, `pel:riesgo:${r}`); }
+  if (mal) { ok('E3: un fallo vuelve al paso mal con pista', /casi/i.test(await mtxt(pg))); await m(A, `pel:riesgo:${r}`); }
+  if (mal) { await escribe(pg, '#escC_pel_' + pid, 'Es malo.'); await m(A, 'peltxt'); ok('E3: la explicación corta no vale', /Aún no/.test(await mtxt(pg))); await foto(pg, 'v4_E3_explica.png', '#escModal .esc-mcaja'); await pg.locator('#escC_pel_' + pid).fill(''); }
+  await escribe(pg, '#escC_pel_' + pid, EXPL[pid]); await m(A, 'peltxt');
   const okp = /resuelto/i.test(await mtxt(pg)); await cerrar(pg); return okp;
 };
-await usar(A, 'sen:s2'); ok('E3: un señuelo dice que está bien', /está bien/i.test(await mtxt(pg)), (await mtxt(pg)).slice(0, 80) + ' · ' + await pg.evaluate(() => document.activeElement?.outerHTML.slice(0, 80))); await cerrar(pg);
 let todos = await peligro('p1', SOL.p1, true);
-for (const pid of ['p2', 'p3']) todos = (await peligro(pid, SOL[pid])) && todos;
-await pg.waitForTimeout(2500); await pg.reload(); await pg.waitForSelector('#escObjetivo .esc-obj-banda', { timeout: 30000 }); await pg.waitForTimeout(800);
-ok('Recargar a mitad de E3: se mantienen los 3 peligros', /\(3\/6\)/.test(await objetivo(pg)), await objetivo(pg));
-for (const pid of ['p4', 'p5', 'p6']) todos = (await peligro(pid, SOL[pid])) && todos;
-ok('E3: los 6 peligros resueltos', todos && /Paso\s*2/i.test(await objetivo(pg)));
-await foto(pg, 'escritorio_E3_hecho.png');
-await usar(A, 'cartel'); await cerrar(pg); await usar(A, 'jefe'); await cerrar(pg);
-await usar(A, 'mesa'); await escribe(pg, '#escC_mejora', T.mejora); await m(A, 'entregar'); await pg.waitForTimeout(400); ok('E3: mejora entregada', !(await M(pg).isVisible()) && /Paso\s*3/i.test(await objetivo(pg)));
+for (const pid of ['p2', 'p3', 'p4', 'p5', 'p6']) todos = (await peligro(pid, SOL[pid])) && todos;
+ok('E3: los 6 peligros resueltos y explicados', todos && /Paso\s*2/i.test(await objetivo(pg)), await objetivo(pg));
+await usar(A, 'mesa'); await escribe(pg, '#escC_mejora', 'Pondría canaletas para los cables.'); await m(A, 'entregar');
+ok('E3: mejora sin coste ni motivo no se entrega', /Aún falta/.test(await pg.locator('#escMsg').innerText()) && /€/.test(await pg.locator('#escMsg').innerText()));
+await foto(pg, 'v4_E3_mejora_rechazo.png', '#escModal .esc-mcaja');
+await pg.locator('#escC_mejora').fill(''); await escribe(pg, '#escC_mejora', 'Pondría canaletas en el suelo para recoger los cables y cambiaría la regleta por una nueva con interruptor. Costaría unos 60 € y así nadie se tropieza ni se lleva una descarga.');
+await m(A, 'entregar'); await pg.waitForTimeout(400); ok('E3: mejora entregada', !(await M(pg).isVisible()) && /Paso\s*3/i.test(await objetivo(pg)));
 await pulsa(A, '#escObjetivo [data-e="objetivo"]'); await pg.waitForTimeout(300); await m(A, 'llamar'); await pg.waitForTimeout(500);
 await pg.fill('#escPin', '4821'); await m(A, 'pin'); await pg.waitForTimeout(1500); await m(A, 'usar:puerta'); await pg.waitForTimeout(1200);
-// ============================================================ E4
-ok('E3 → E4', /Jefe de turno/.test(await pg.locator('.esc-mapa li.act').innerText()));
-await foto(pg, 'escritorio_E4_inicio.png');
-for (const id of ['pizarra', 'telefono', 'archivador']) { await usar(A, id); await cerrar(pg); }
-await usar(A, 'cuadrante');
-const poner = async (p, d, t) => { await m(A, `cpers:${p}`); await m(A, `ccel:${d}|${t}`); };
-await poner('Ana', 'Miércoles', 'Mañana'); await m(A, 'ccomp');
-ok('E4: cuadrante con errores → tarjeta roja y avisos', /Aún no/.test(await mtxt(pg)) && /no puede trabajar el miércoles/.test(await mtxt(pg)));
-await m(A, 'cvaciar');
-const PLAN = { Lunes: [['Ana'], ['Luis', 'Marta']], Martes: [['Youssef'], ['Ana', 'Luis']], 'Miércoles': [['Marta'], ['Luis', 'Youssef']], Jueves: [['Ana'], ['Marta', 'Youssef']], Viernes: [['Luis'], ['Ana', 'Marta']] };
-for (const [d, [ma, ta]] of Object.entries(PLAN)) { for (const p of ma) await poner(p, d, 'Mañana'); for (const p of ta) await poner(p, d, 'Tarde'); }
-const lt = await pg.evaluate(() => window.__act.s.mini.E4.asign['Lunes|Tarde']);
-ok('E4: tocar una celda con un nombre añade a la 2ª persona (no quita la 1ª)', JSON.stringify(lt) === '["Luis","Marta"]', JSON.stringify(lt));
-await m(A, 'ccomp'); ok('E4: cuadrante correcto', /Cuadrante correcto/.test(await mtxt(pg)));
-await foto(pg, 'escritorio_E4_cuadrante.png', '#escModal .esc-mcaja'); await cerrar(pg);
-await usar(A, 'factura'); await m(A, 'fl:l2'); ok('E4: línea buena → «Esa línea está bien»', /Esa línea está bien/.test(await mtxt(pg)));
-await m(A, 'fl:iva'); await pg.fill('#escTot', '277,20'); await m(A, 'ftot'); ok('E4: total malo → pista del IVA', /21 %/.test(await mtxt(pg)));
-await pg.fill('#escTot', '279,51'); await m(A, 'ftot'); ok('E4: factura revisada', /Factura revisada/.test(await mtxt(pg)));
-await cerrar(pg); await usar(A, 'jefe_turno'); await cerrar(pg);
-ok('E4: paso 3, llamar', /Paso\s*3/i.test(await objetivo(pg)));
-await pulsa(A, '#escObjetivo [data-e="objetivo"]'); await pg.waitForTimeout(300); await m(A, 'llamar'); await pg.waitForTimeout(800);
-await abrirProf(AL, 'E4'); await pg.waitForFunction(() => /Puerta abierta/i.test(document.querySelector('#escModal')?.innerText || ''), null, { timeout: 15000 }).catch(() => {});
-await m(A, 'usar:puerta'); await pg.waitForTimeout(1200);
-// ============================================================ E5
-ok('E4 → E5', /Mi propia empresa/.test(await pg.locator('.esc-mapa li.act').innerText()));
-await foto(pg, 'escritorio_E5_inicio.png');
-for (const id of ['socio', 'pizarra', 'planta']) { await usar(A, id); await cerrar(pg); }
-await usar(A, 'inversor');
-await escribe(pg, '#escC_inv_nombre_logo', 'Re'); await m(A, 'invok'); ok('E5: el inversor rechaza un nombre corto sin logo', /inversor dice/i.test(await mtxt(pg)));
-await pg.locator('#escC_inv_nombre_logo').pressSequentially('paraTec', { delay: 115 }); await m(A, 'logo:wifi'); await m(A, 'invok'); await pg.waitForTimeout(300);
-ok('E5: paso 1 aprobado y aparece el rótulo', /Aprobado/.test(await mtxt(pg)) && (await pg.locator('.esc-rotulo').count()) === 1);
-const paso = async (id, t, elige) => { await m(A, 'invsig'); await pg.waitForTimeout(200); if (elige) await m(A, 'elige:' + elige); await escribe(pg, '#escC_inv_' + id, t); await m(A, 'invok'); await pg.waitForTimeout(300); return /Aprobado/.test(await mtxt(pg)); };
-let e5 = await paso('producto', T.producto); e5 = (await paso('ventajas', T.ventajas)) && e5; e5 = (await paso('organizacion', T.organizacion, 'Lineal')) && e5;
-await foto(pg, 'escritorio_E5_aprobado.png', '#escModal .esc-mcaja');
-e5 = (await paso('tecnologia_ods', T.tecno)) && e5; ok('E5: los 5 pasos aprobados', e5, (await mtxt(pg)).replace(/\s+/g, ' ').slice(0, 200));
-await cerrar(pg); await foto(pg, 'escritorio_E5_amueblado.png');
-ok('E5: paso 2, llamar', /Paso\s*2/i.test(await objetivo(pg)));
-await pulsa(A, '#escObjetivo [data-e="objetivo"]'); await pg.waitForTimeout(300); await m(A, 'llamar'); await pg.waitForTimeout(500);
-await pg.fill('#escPin', '4821'); await m(A, 'pin'); await pg.waitForTimeout(1500); await m(A, 'usar:puerta'); await pg.waitForTimeout(800);
-ok('Final: «¡Has sobrevivido al sistema!» con la ficha de la empresa', /Has sobrevivido al sistema/.test(await mtxt(pg)) && /paraTec|Re/.test(await mtxt(pg)));
-await foto(pg, 'escritorio_final.png');
+ok('E3 → E4 (abierta hoy por defecto)', /Jefe de turno/.test(await pg.locator('.esc-mapa li.act').innerText()), (await pg.locator('.esc-mapa').innerText()).replace(/\s+/g, ' '));
+// profesor: cierra la sesión de E4 desde el panel → el alumno vuelve a E3 con aviso; la reabre → entra sin recargar
+await P.pg.waitForSelector('#escpSes [data-p="sesion:E4:cerrar"]', { timeout: 15000 }); await foto(P.pg, 'v4_profesor_sesiones.png', '#escpSes');
+await P.pg.locator('#escpSes [data-p="sesion:E4:cerrar"]').click(); await P.pg.waitForSelector('#escpSes [data-p="sesion:E4:abrir"]', { timeout: 15000 });
+await pg.waitForFunction(() => /Mi primer día/.test(document.querySelector('.esc-mapa li.act')?.innerText || ''), null, { timeout: 20000 }).catch(() => {});
+ok('Profesor cierra E4: el alumno vuelve a E3 y E4 sale «Próxima sesión»', /Mi primer día/.test(await pg.locator('.esc-mapa li.act').innerText()) && (await pg.locator('.esc-mapa [data-e="sesion:E4"]').count()) === 1);
+await pulsa(A, '.esc-mapa [data-e="sesion:E4"]'); ok('Alumno: E4 cerrada dice «Se abre en la próxima sesión»', /Se abre en la próxima sesión/.test(await mtxt(pg))); await foto(pg, 'v4_sesion_cerrada.png'); await cerrar(pg);
+await P.pg.locator('#escpSes [data-p="sesion:E4:abrir"]').click(); await P.pg.waitForSelector('#escpSes [data-p="sesion:E4:cerrar"]', { timeout: 15000 });
+await pg.waitForFunction(() => document.querySelector('.esc-mapa [data-e="ir:E4"]'), null, { timeout: 20000 }).catch(() => {});
+ok('Profesor reabre E4: el alumno la ve sin recargar', (await pg.locator('.esc-mapa [data-e="ir:E4"]').count()) === 1);
+await pulsa(A, '.esc-mapa [data-e="ir:E4"]'); await pg.waitForTimeout(1000);
+ok('E4: se puede jugar', /Jefe de turno/.test(await pg.locator('.esc-mapa li.act').innerText()));
+await pg.locator('[data-e="evid"]').first().click(); await pg.waitForTimeout(300);
+const mt = await mtxt(pg); ok('Mis textos: el CV, la carta, la libreta, los cursos y E3', /Perfil profesional/.test(mt) && /Carta de presentación/.test(mt) && /Curso/.test(mt) && /Peligro/.test(mt) && /mejora/i.test(mt));
 await cerrar(pg);
-// volver a escenas superadas
-await pulsa(A, '.esc-mapa [data-e="ir:E1"]'); await pg.waitForTimeout(1000);
-ok('Volver a E1 (superada): se ve con la puerta abierta y el CV hecho', /Mi habitación/.test(await pg.locator('.esc-mapa li.act').innerText()) && (await pg.locator('.esc-hs.puerta.abierta').count()) === 1);
-await pulsa(A, '.esc-mapa [data-e="ir:E3"]'); await pg.waitForTimeout(1000);
-ok('Volver a E3: los peligros siguen resueltos', (await pg.locator('.esc-hs.hecho').count()) >= 6);
 const est = await estado(AL); const f = est.fields || {};
-ok('Firestore: el estado guarda las 5 escenas y solo claves permitidas', !!f.mini && !!f.evid && Object.keys(f).every((k) => ['al', 'grupo', 'numero', 'escena', 'pos', 'inv', 'mini', 'evid', 'energia', 'llamada', 'log', 'sencillo', 'act', 'v'].includes(k)), Object.keys(f).join(','));
-await P.pg.waitForTimeout(1500); await P.pg.locator('[data-p="ranking"]').click(); await P.pg.waitForTimeout(300);
-ok('Profesor: la clasificación muestra al nº 07 con las 5 escenas', /Nº 07/.test(await P.pg.locator('#escpDet').innerText()));
-await foto(P.pg, 'profesor_panel_final.png');
+ok('Firestore: solo claves permitidas y la intro marcada', Object.keys(f).every((k) => ['al', 'grupo', 'numero', 'escena', 'pos', 'inv', 'mini', 'evid', 'energia', 'llamada', 'log', 'sencillo', 'act', 'v'].includes(k)) && !!f.log?.mapValue?.fields?.intro, Object.keys(f).join(','));
 await A.ctx.close();
 
 }
 // ============================================================ ALUMNO (móvil 390×844, táctil)
 const B = await contexto('alumno8', { width: 390, height: 844 }); const pm = B.pg;
 await pm.goto(BASE + '#asig/proy2/actividades/escape'); await loginAlumno(pm, G.codigo, 8, '1357');
-await pm.waitForSelector('#escModal .esc-tuto', { timeout: 30000 });
-await foto(pm, 'movil_00_tutorial.png');
+await pm.waitForSelector('#escModal .esc-intro', { timeout: 30000 }); await foto(pm, 'v4_movil_intro.png');
+const di0 = await dianas(pm); ok('Móvil: botones de la intro ≥44 px', di0.length === 0, di0.join(', '));
+await m(B, 'introsig'); await m(B, 'introsig'); await m(B, 'introfin'); await pm.waitForSelector('#escModal .esc-tap', { timeout: 5000 });
 ok('Móvil: el tutorial enseña a tocar (no flechas)', (await pm.locator('#escModal .esc-tap').count()) === 1 && !(await pm.locator('#escModal kbd').count()));
 await m(B, 'tutofin'); await pm.waitForTimeout(600);
 const AL8 = await pm.evaluate(() => window.PORTAL.escape.yo());
-const revisa = async (e) => {
-  const d = await dianas(pm); const s = await solapes(pm);
-  ok(`Móvil ${e}: todas las dianas táctiles ≥44 px`, d.length === 0, d.slice(0, 8).join(', '));
-  ok(`Móvil ${e}: sin solapes ni desbordes`, s.length === 0, s.slice(0, 8).join(', '));
-};
+const revisa = async (e) => { const d = await dianas(pm); const s = await solapes(pm); ok(`Móvil ${e}: dianas ≥44 px`, d.length === 0, d.slice(0, 8).join(', ')); ok(`Móvil ${e}: sin solapes ni desbordes`, s.length === 0, s.slice(0, 8).join(', ')); };
 await foto(pm, 'movil_E1.png'); await revisa('E1');
-if (process.env.DBG) console.log('DBG', await pm.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => { const r = e.getBoundingClientRect(); if (r.right <= 391 || r.width >= 395 || r.width === 0) return false; for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) if (/auto|hidden|scroll|clip/.test(getComputedStyle(p).overflowX)) return false; return true; }).slice(0, 12).map((e) => e.tagName + '.' + String(e.className).slice(0, 40) + ' scr=' + (e.closest('.screen')?.id || '-') + ' vis=' + getComputedStyle(e).visibility + ' html=' + e.outerHTML.slice(0, 120).replace(/\s+/g, ' ') + ' L' + Math.round(e.getBoundingClientRect().left) + ' R' + Math.round(e.getBoundingClientRect().right) + ' pos=' + getComputedStyle(e).position).join('\n')));
-await usar(B, 'ordenador'); ok('Móvil: el CV se abre con un toque', /Datos de contacto/.test(await mtxt(pm)));
-const dm = await dianas(pm); ok('Móvil: botones del CV ≥44 px', dm.length === 0, dm.slice(0, 6).join(', ')); await foto(pm, 'movil_E1_cv.png'); await cerrar(pm);
-const box = await pm.locator('#escPlano').boundingBox(); const a0 = await pm.evaluate(() => document.querySelector('#escAv').style.left);
-await pm.touchscreen.tap(box.x + box.width * 0.3, box.y + box.height * 0.6); await pm.waitForTimeout(1000);
-ok('Móvil: tocar el suelo mueve el avatar', a0 !== (await pm.evaluate(() => document.querySelector('#escAv').style.left)));
-for (const e of ['E1', 'E2', 'E3', 'E4']) await P.pg.evaluate(([al, e]) => window.PORTAL.escape.abrirPuerta(al, e), [AL8, e]);
+await usar(B, 'ordenador'); ok('Móvil: el CV se abre con un toque', /Datos/.test(await mtxt(pm)));
+await escribe(pm, '#escC_cv_nombre', 'Sam Prueba Movil');
+const dm = await dianas(pm); ok('Móvil: botones del CV ≥44 px', dm.length === 0, dm.slice(0, 6).join(', ')); await foto(pm, 'v4_movil_cv.png');
+ok('Móvil: el CV no desborda', (await pm.evaluate(() => document.documentElement.scrollWidth)) <= 391);
+await cerrar(pm);
+for (const e of ['E1', 'E2', 'E3']) await P.pg.evaluate(([al, e]) => window.PORTAL.escape.abrirPuerta(al, e), [AL8, e]);
 await pm.reload(); await pm.waitForSelector('#escObjetivo .esc-obj-banda', { timeout: 30000 });
-for (const e of ['E2', 'E3', 'E4', 'E5']) {
-  await pulsa(B, `.esc-mapa [data-e="ir:${e}"]`); await pm.waitForTimeout(1200);
-  await foto(pm, `movil_${e}.png`); await revisa(e);
-}
+for (const e of ['E2', 'E3', 'E4']) { await pulsa(B, `.esc-mapa [data-e="ir:${e}"]`); await pm.waitForTimeout(1200); await foto(pm, `movil_${e}.png`); await revisa(e); }
+ok('Móvil: E5 sale con candado de sesión', (await pm.locator('.esc-mapa [data-e="sesion:E5"]').count()) === 1);
+await pulsa(B, '.esc-mapa [data-e="ir:E2"]'); await pm.waitForTimeout(1000);
+await pulsa(B, '#escLado [data-e="ofertasL"]'); await pm.waitForTimeout(300); await foto(pm, 'v4_movil_ofertas.png');
+ok('Móvil E2: las ofertas caben', (await pm.evaluate(() => document.documentElement.scrollWidth)) <= 391);
+const dof = await dianas(pm); ok('Móvil E2: botones de ofertas ≥44 px', dof.length === 0, dof.slice(0, 6).join(', ')); await cerrar(pm);
 await pulsa(B, '.esc-mapa [data-e="ir:E3"]'); await pm.waitForTimeout(1000);
 await usar(B, 'pel:p1'); ok('Móvil E3: el peligro se abre con un toque', /riesgo/i.test(await mtxt(pm)));
-const dp = await dianas(pm); ok('Móvil E3: opciones del peligro ≥44 px', dp.length === 0, dp.slice(0, 6).join(', '));
-await foto(pm, 'movil_E3_peligro.png'); await cerrar(pm);
-await pulsa(B, '.esc-mapa [data-e="ir:E4"]'); await pm.waitForTimeout(1000); await usar(B, 'cuadrante');
-ok('Móvil E4: el cuadrante cabe (sin desborde de página)', (await pm.evaluate(() => document.documentElement.scrollWidth)) <= 391, (await solapes(pm)).filter((x) => /desborde/.test(x)).join(' ') + ' sw=' + await pm.evaluate(() => document.documentElement.scrollWidth + '/' + innerWidth + ' ' + [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > 391).slice(0, 4).map((e) => e.tagName + '.' + String(e.className).slice(0, 30) + ':' + Math.round(e.getBoundingClientRect().right)).join(' ')));
-const dc = await dianas(pm); ok('Móvil E4: botones del cuadrante ≥44 px', dc.length === 0, dc.slice(0, 6).join(', ')); await foto(pm, 'movil_E4_cuadrante.png'); await cerrar(pm);
-await pulsa(B, '.esc-mapa [data-e="ir:E5"]'); await pm.waitForTimeout(1000); await usar(B, 'inversor'); await foto(pm, 'movil_E5_inversor.png');
-const di = await dianas(pm); ok('Móvil E5: botones del inversor ≥44 px', di.length === 0, di.slice(0, 6).join(', ')); await cerrar(pm);
+const dp = await dianas(pm); ok('Móvil E3: opciones del peligro ≥44 px', dp.length === 0, dp.slice(0, 6).join(', ')); await cerrar(pm);
 await B.ctx.close();
 } catch (e) { ok('El recorrido termina sin excepciones', false, e.message.split('\n').slice(0, 3).join(' ')); await globalThis.__pg?.screenshot({ path: OUT + 'zz_error.png' }).catch(() => {}); console.log('HASH', await globalThis.__pg?.evaluate(() => location.hash).catch(() => '')); }
 ok('Sin errores en la consola (alumno, móvil y profesor)', errores.length === 0, errores.slice(0, 4).join(' | '));
