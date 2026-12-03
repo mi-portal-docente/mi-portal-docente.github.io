@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as M from './src/escape/motor.js';
-import { CV_BLOQUES } from './src/escape/extra.js';
+import * as X from './src/escape/extra.js';
+import * as T from './escape_textos_prueba.mjs';
 
 const json = JSON.parse(readFileSync(new URL('./src/escape/contenido.json', import.meta.url), 'utf8'));
 const C = M.importarContenido(json);
@@ -42,19 +43,87 @@ test('guardado y recuperación: gana lo más reciente y no se pierden campos', (
   assert.equal(M.restaurar(null, null).escena, 'E1');
   assert.equal(M.restaurar(JSON.parse(JSON.stringify(s)), null).evid.E1.correo.t, 'Hola');
 });
-const cvBueno = { datos: 'ciudad', correo_dir: 'seria', foto: 'carnet', estudios: 'cfgb', habilidades: ['montaje', 'redes', 'ingles', 'equipo'], experiencia: 'practicas' };
-const correoBueno = 'Hola, buenos días:\nMe llamo Alex y acabo de terminar el Grado Básico de Informática.\nQuiero trabajar de ayudante técnico en su empresa porque me gusta reparar equipos.\nAdjunto mi CV.\nUn saludo.';
-test('E1/E2: CV con trampas y correo malo son rechazados con su motivo; bien hecho, entrevista', () => {
-  assert.equal(M.evaluarCV(cvBueno).completo, true);
-  assert.match(M.postular({ ...cvBueno, datos: 'direccion' }, correoBueno, 'redsur').motivo, /dirección completa/);
-  assert.match(M.postular({ ...cvBueno, foto: 'fiesta' }, correoBueno, 'redsur').motivo, /foto/);
-  assert.match(M.postular({ ...cvBueno, experiencia: undefined }, correoBueno, 'redsur').motivo, /incompleto/);
-  assert.match(M.postular(cvBueno, 'Hola. Un saludo.', 'redsur').motivo, /corto/);
-  assert.match(M.postular(cvBueno, (correoBueno + '\n').repeat(3), 'redsur').motivo, /larguísimo/);
-  assert.equal(M.postular(cvBueno, correoBueno, 'redsur').ok, true);
-  assert.equal(M.postular(cvBueno, correoBueno, 'tarifa').ok, false);
-  assert.match(M.postular({ ...cvBueno, habilidades: ['montaje'] }, correoBueno, 'bahia').motivo, /inglés/);
-  assert.ok(CV_BLOQUES.every((b) => b.opciones.some((o) => o.ok)));
+const ev = (o) => Object.fromEntries(Object.entries(o).map(([k, t]) => [k, { t }]));
+const cvBien = ev(T.CV);
+test('E1: un CV incompleto no deja avanzar y dice qué falta; el completo pasa', () => {
+  assert.equal(M.revisarCV({}, undefined).completo, false);
+  const sinIdiomas = { ...cvBien }; delete sinIdiomas.cv_idiomas;
+  const r = M.revisarCV(sinIdiomas, 'carnet'); assert.equal(r.completo, false); assert.deepEqual(r.faltan, ['Idiomas']);
+  assert.equal(M.revisarCV(cvBien, undefined).completo, false); // falta la foto
+  assert.match(M.revisarCV(cvBien, 'fiesta').trampas[0].motivo, /foto/);
+  const ok = M.revisarCV(cvBien, 'carnet'); assert.equal(ok.completo, true, JSON.stringify(Object.entries(ok.campos).filter(([, v]) => !v.ok).map(([k, v]) => [k, v.fallos])));
+  assert.equal(ok.hechos, ok.total);
+  const st = M.estadoInicial(); st.evid.E1 = { ...cvBien }; st.mini.E1 = { cv: { foto: 'carnet' } };
+  assert.equal(M.reto(C.escenarios[0], st, X.RETO_JUEGO).pasos[0].ok, true);
+  assert.equal(M.reto(C.escenarios[0], st, X.RETO_JUEGO).listo, false); // falta el correo enviado
+  st.evid.E1.correo = { t: T.CORREO }; st.evid.E1._entregado = 1; assert.equal(M.reto(C.escenarios[0], st, X.RETO_JUEGO).listo, true);
+});
+test('E1: el relleno no vale (teclear al azar, repetir, copiar el ejemplo, dirección completa)', () => {
+  const campo = (id) => X.CV_CAMPOS.find((c) => c.id === id);
+  assert.equal(M.revisarTexto(campo('cv_perfil'), 'asdf asdf asdf asdf asdf asdf asdf asdf asdf asdf asdf asdf asdf asdf asdf asdf asdf asdf asdf asdf asdf asdf asdf asdf asdf asdf asdf asdf asdf asdf').ok, false);
+  assert.equal(M.revisarTexto(campo('cv_perfil'), 'trabajo '.repeat(30)).ok, false);
+  assert.match(M.calidad('hola hola hola hola hola hola hola hola hola'), /repetid|Repites|azar/);
+  assert.equal(M.revisarTexto(campo('cv_perfil'), campo('cv_perfil').ejemplo).ok, false);
+  assert.ok(M.revisarTexto(campo('cv_perfil'), campo('cv_perfil').ejemplo).fallos.some((f) => /copiado el ejemplo/.test(f)));
+  assert.ok(M.revisarTexto(campo('cv_contacto'), '600 111 222 · alex@correo.es · Calle Real 5, 2º piso, Algeciras').fallos.some((f) => /dirección completa/.test(f)));
+  assert.ok(M.revisarTexto(campo('cv_contacto'), '600 111 222 · elmasguapo@correo.es · Algeciras').fallos.some((f) => /serio/.test(f)));
+  assert.equal(M.revisarTexto(campo('cv_tecnicas'), 'Montaje de ordenadores').ok, false); // solo 1 cosa
+  const dup = { ...cvBien, cv_personales: { t: T.CV.cv_tecnicas } }; assert.equal(M.revisarCV(dup, 'carnet').completo, false);
+  // el correo: saludo, quién, puesto, por qué y despedida; máximo 6 líneas
+  assert.equal(M.revisarCorreo(T.CORREO).ok, true, M.revisarCorreo(T.CORREO).fallos.join(' | '));
+  assert.ok(M.revisarCorreo('Hola. Un saludo.').fallos.some((f) => /mínimo/.test(f)));
+  assert.ok(M.revisarCorreo((T.CORREO + '\n').repeat(3)).fallos.some((f) => /larguísimo/.test(f)));
+});
+test('guardados antiguos: cargan sin perder nada y sus textos se ven', () => {
+  const viejo = { v: 1, escena: 'E2', pos: {}, inv: [], energia: 80, mini: { E1: { cv: { datos: 'ciudad', correo_dir: 'seria', foto: 'carnet', estudios: 'cfgb', habilidades: ['montaje'], experiencia: 'practicas' } }, E2: { entrevista: 'redsur', env: { redsur: { ok: true } } } }, evid: { E1: { correo: { t: 'Hola…' }, _entregado: 5 }, E2: { empresas: { t: 'Mis tres empresas de antes' } } }, log: { actMs: 5 } };
+  const s = M.restaurar(viejo, null);
+  assert.equal(s.mini.E1.cv.estudios, 'cfgb'); assert.equal(s.evid.E2.empresas.t, 'Mis tres empresas de antes'); assert.equal(s.mini.E2.entrevista, 'redsur'); assert.equal(s.escena, 'E2');
+  assert.ok(M.listaTextos(C, 'E2', s).some((x) => x.id === 'empresas'));
+  assert.match(M.resumenTexto(C, s, ['E1']), /Mis tres empresas de antes/);
+  assert.equal(s.log.intro, undefined); // la introducción se ve una vez también en los guardados antiguos
+});
+test('sesiones: por defecto E1–E4; E5 solo si el profesor la abre (aunque la puerta anterior esté abierta)', () => {
+  assert.deepEqual([...M.sesionesAbiertas([])], ['E1', 'E2', 'E3', 'E4']);
+  assert.deepEqual([...M.sesionesAbiertas(['cerradas:' + M.claveSesion('E5')])], ['E1', 'E2', 'E3', 'E4', 'E5']);
+  assert.deepEqual([...M.sesionesAbiertas(['cerradas:' + M.claveSesion('E2')])], ['E1', 'E3', 'E4']);
+  assert.deepEqual([...M.sesionesAbiertas(['cerradas:' + M.claveSesion('E1')])], ['E1', 'E2', 'E3', 'E4'], 'E1 nunca se cierra');
+  assert.deepEqual(M.escenasJugables(['E1', 'E2', 'E3', 'E4'], M.sesionesAbiertas([])), ['E1', 'E2', 'E3', 'E4']);
+  assert.equal(M.escenaJugable('E5', ['E1', 'E2', 'E3', 'E4'], M.sesionesAbiertas([])), 'E4');
+  assert.equal(M.escenaJugable('E3', ['E1', 'E2'], M.sesionesAbiertas(['cerradas:' + M.claveSesion('E2')])), 'E1');
+});
+test('E3: cada peligro pide una explicación escrita y la mejora necesita coste y motivo', () => {
+  assert.equal(M.revisarPeligroTexto('p1', 'Mal.').ok, false);
+  assert.equal(M.revisarPeligroTexto('p1', 'Alguien puede tocar el cable roto y llevarse una descarga eléctrica muy fuerte.').ok, true);
+  assert.equal(M.revisarPeligroTexto('p3', 'Alguien puede tocar el cable roto y llevarse una descarga eléctrica muy fuerte.').ok, false); // no habla de caídas
+  assert.ok(M.revisarMejora('Pondría canaletas para los cables y una regleta nueva para el taller.').fallos.some((f) => /€|euros|coste|cuánto/i.test(f)));
+  assert.equal(M.revisarMejora('Pondría canaletas en el suelo para recoger los cables y cambiaría la regleta por una nueva con interruptor. Costaría unos 60 € y así nadie se tropieza ni se lleva una descarga.').ok, true);
+  const st = M.estadoInicial(); st.mini.E3 = { hallados: { p1: 1, p2: 1, p3: 1, p4: 1, p5: 1, p6: 1 } }; st.evid.E3 = { mejora: { t: 'Poner canaletas.' }, _entregado: 1 };
+  assert.equal(M.reto(C.escenarios[2], st, X.RETO_JUEGO).listo, false);
+});
+test('E2: ofertas con requisitos reales; rechazos por formación, CV, carta y competencia', () => {
+  const d = (o = {}) => ({ cv: cvBien, foto: 'carnet', carta: '', cursos: {}, ...o });
+  const E = Object.fromEntries(X.EMPRESAS.map((e) => [e.id, e]));
+  assert.ok(X.EMPRESAS.every((e) => e.sueldo && e.candidatos > 0 && e.contrato && e.obligatorio.length));
+  assert.match(M.postular(d({ carta: 'Hola' }), 'pcestrecho').motivo, /carta/);
+  const carta = (id) => T.CARTA(E[id].nombre, E[id].busca);
+  assert.equal(M.postular(d({ carta: carta('pcestrecho') }), 'pcestrecho').ok, true, M.postular(d({ carta: carta('pcestrecho') }), 'pcestrecho').motivo);
+  const r = M.postular(d({ carta: carta('redsur') }), 'redsur'); assert.equal(r.ok, false); assert.equal(r.tipo, 'formacion'); assert.match(r.motivo, /PRL/);
+  assert.equal(M.postular(d({ carta: carta('redsur'), cursos: { prl: 1, redes: 1 } }), 'redsur').ok, true);
+  const cvSinPublico = { ...cvBien, cv_experiencia: { t: 'Prácticas del ciclo en un taller de reparación durante tres semanas en 2026. Ayudaba a montar equipos y revisaba los cables de red del taller.' } };
+  const b = M.postular(d({ cv: cvSinPublico, carta: carta('bahia'), cursos: { ingles: 1 } }), 'bahia'); assert.equal(b.tipo, 'competencia'); assert.match(b.motivo, /96 candidatos/);
+  assert.equal(M.postular(d({ cv: cvSinPublico, carta: carta('bahia'), cursos: { ingles: 1, atencion: 1 } }), 'bahia').ok, true);
+  assert.match(M.postular(d({ carta: carta('redsur').replace(/RedSur Cableados/g, 'su empresa') }), 'redsur').motivo, /Nombra a la empresa/);
+  assert.equal(M.postular(d({ carta: carta('tarifa') }), 'tarifa').tipo, 'nivel');
+  const sinOfi = { ...cvBien, cv_informatica: { t: 'Windows, Linux, correo electrónico y navegador Chrome' } };
+  assert.match(M.postular(d({ cv: sinOfi, carta: carta('barriosoft') }), 'barriosoft').motivo, /ofimática/);
+  // cursos: hay que acertar las 3 preguntas y escribir el texto
+  const prl = X.CURSOS.find((c) => c.id === 'prl');
+  assert.deepEqual(M.revisarCurso(prl, [1, 0, 0], 'He aprendido que la empresa me tiene que dar los EPI gratis y a desconectar antes de tocar.').mal, [0]);
+  assert.equal(M.revisarCurso(prl, [0, 0, 0], 'He aprendido que la empresa me tiene que dar los EPI gratis y a desconectar antes de tocar.').ok, true);
+  // libreta: 3 empresas reales distintas
+  const L = M.revisarLibreta(ev(T.LIBRETA)); assert.equal(L.ok && L.eleccion.ok, true, JSON.stringify(L.fichas.map((f) => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.fallos])))) + L.eleccion.fallos);
+  assert.equal(M.revisarLibreta(ev({ ...T.LIBRETA, emp2_nombre: 'PC Estrecho' })).ok, false);
+  assert.equal(M.revisarLibreta(ev({ ...T.LIBRETA, emp3_web: 'no tiene' })).ok, false);
 });
 test('E3: caza de peligros con los datos del JSON', () => {
   const p = C.escenarios[2].mini.caza.peligros[0];
@@ -78,9 +147,9 @@ test('E5: el inversor rechaza respuestas flojas y acepta las completas', () => {
   assert.equal(M.inversor(P.nombre_logo, { texto: 'Re', logo: 'cpu' }).ok, false);
   assert.equal(M.inversor(P.nombre_logo, { texto: 'RepaFix', logo: 'cpu' }).ok, true);
   assert.equal(M.inversor(P.producto, { texto: 'Arreglo móviles.' }).ok, false);
-  assert.equal(M.inversor(P.producto, { texto: 'Reparamos móviles y portátiles a domicilio en Algeciras. Mi empresa nace de PC Estrecho, donde trabajaba.' }).ok, true);
+  assert.equal(M.inversor(P.producto, { texto: 'Reparamos móviles y portátiles a domicilio en Algeciras para familias y pequeñas tiendas. Mi empresa nace de PC Estrecho, donde trabajaba de técnico.' }).ok, true);
   assert.equal(M.inversor(P.organizacion, { eleccion: 'Lineal', texto: 'Tendrá un jefe arriba y debajo los departamentos.' }).ok, false);
-  assert.equal(M.inversor(P.organizacion, { eleccion: 'Circular', texto: 'La dirección en el centro y alrededor técnico, ventas y administración.' }).ok, true);
+  assert.equal(M.inversor(P.organizacion, { eleccion: 'Circular', texto: 'La dirección estará en el centro de la empresa y alrededor, todos conectados, los departamentos técnico, ventas y administración, que hablan entre ellos cada día.' }).ok, true);
 });
 test('anti-pegar: pegar, texto de golpe y escritura demasiado rápida dejan aviso; escribir normal, no', () => {
   const r = M.nuevoRegistro(); let t = 1000; let n = 0;
@@ -90,12 +159,6 @@ test('anti-pegar: pegar, texto de golpe y escritura demasiado rápida dejan avis
   const s = M.nuevoRegistro(); assert.equal(M.registrarEntrada(s, { antes: 0, despues: 300, t: 1 }), 'salto'); assert.equal(M.sospecha(s, 'y'.repeat(300)).fuerte, true);
   const q = M.nuevoRegistro(); let k = 0; let sen = null; for (let i = 0; i < 60; i++) { sen = M.registrarEntrada(q, { antes: k, despues: k + 2, t: 1000 + i * 40 }) || sen; k += 2; }
   assert.equal(sen, 'rapido'); assert.ok(M.sospecha(q, 'z'.repeat(120)).motivos.some((x) => /rápida/.test(x)));
-});
-test('reto: E1 listo solo con CV completo, correo y entrega', () => {
-  const e1 = C.escenarios[0]; const s = M.estadoInicial();
-  assert.equal(M.reto(e1, s).listo, false);
-  s.mini.E1 = { cv: cvBueno }; s.evid.E1 = { correo: { t: correoBueno }, _entregado: true };
-  assert.equal(M.reto(e1, s).listo, true);
 });
 
 test('cuadrante: las 4 personas tienen que trabajar (el reto dice «coloca a las 4 personas»)', () => {
