@@ -1,0 +1,20 @@
+CÓMO DESPLEGAR LAS REGLAS NUEVAS DEL FINAL DEL ESCAPE ROOM (escaparate, voto ODS, «Mi historia», rúbrica)
+
+El archivo con tu correo NO está en el repositorio: se genera solo en la caja
+(node prepara-reglas.mjs <correo>  →  reglas-firebase-listas-final.txt). Aquí no va ningún correo.
+
+1. Abre la consola de Firebase (console.firebase.google.com) → proyecto portal-docente-eu.
+2. Menú de la izquierda: Firestore Database → pestaña «Reglas».
+3. Selecciona TODO el texto que hay (Ctrl+A) y bórralo.
+4. Abre reglas-firebase-listas-final.txt, copia TODO su contenido y pégalo.
+5. Pulsa «Publicar».
+6. Avísame («reglas puestas») y publico el final. Si algo fallara, vuelves a pegar reglas-firebase-listas.txt y todo queda como estaba.
+
+QUÉ AÑADEN (lo que ya funcionaba sigue igual; solo se amplía):
+- escapeVivo/{grupo}: el escaparate activo. Solo escribe el profesor; los alumnos de ese grupo lo leen.
+- escapeVoto/{presentado__votante}: el voto ODS (1–17) y un comentario de hasta 140 letras. El alumno solo escribe SU voto, solo
+  mientras el profesor tiene a ese compañero en el escaparate con la votación abierta, y nunca a sí mismo. Solo lo lee el
+  profesor y quien lo escribió.
+- escapeRubrica/{alumno}: la rúbrica por criterios. Solo la escribe y la lee el profesor. No se puede borrar.
+- Puerta «H» (Mi historia): la llamada al guardián y escapeAbre/{alumno}_H, igual que E1–E5 (PIN o «Abrir puerta»).
+No cambia nada de exámenes, laboratorios, entregas, notas ni avances de alumnos.
