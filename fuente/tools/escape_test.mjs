@@ -1,4 +1,5 @@
 // Pruebas del escape room (src/escape/motor.js): importador, puertas/URL, guardado, minijuegos, anti-pegar.
+import * as PRUEBA_X from './src/escape/extra.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -167,4 +168,25 @@ test('cuadrante: las 4 personas tienen que trabajar (el reto dice «coloca a las
   for (const d of def.dias) { A[`${d}|Mañana`] = [sin[k++ % 3]]; A[`${d}|Tarde`] = [sin[k++ % 3], sin[k++ % 3]]; }
   const r = M.cuadranteComprobar(def, A);
   assert.equal(r.ok, false); assert.ok(r.avisos.some((a) => a.regla === 'todas' && a.persona === 'Ana'), JSON.stringify(r.avisos));
+});
+
+test('A7: el PIN del guardián solo vale en horario de clase (hora de Madrid); el horario del grupo manda', () => {
+  const t = (iso) => Date.parse(iso);
+  assert.equal(M.puertaEnClase(t('2026-12-03T09:30:00+01:00')), true, 'jueves 9:30 en clase');
+  assert.equal(M.puertaEnClase(t('2026-12-03T18:00:00+01:00')), false, 'jueves 18:00 en casa');
+  assert.equal(M.puertaEnClase(t('2026-12-05T10:00:00+01:00')), false, 'sábado');
+  assert.equal(M.puertaEnClase(t('2026-12-03T07:59:00+01:00')), false);
+  const h = { dias: [4], desde: 16 * 60, hasta: 19 * 60, offset: 60 };
+  assert.equal(M.puertaEnClase(t('2026-12-03T18:00:00+01:00'), h), true, 'grupo de tarde');
+  assert.equal(M.puertaEnClase(t('2026-12-03T09:30:00+01:00'), h), false);
+});
+
+test('D2/D3: protección colectiva y EPI por peligro; quién es responsable y por qué', () => {
+  const X = PRUEBA_X;
+  assert.equal(M.protComprobar('p6', { colectiva: X.PROTECCION.colectiva[4], epi: X.PROTECCION.epi[1] }).ok, true);
+  assert.deepEqual(M.protComprobar('p6', { colectiva: X.PROTECCION.colectiva[4], epi: X.PROTECCION.epi[3] }).mal, ['epi']);
+  assert.deepEqual(M.protComprobar('p2', { colectiva: X.PROTECCION.colectiva[1], epi: X.PROTECCION.epi[3] }).mal, ['colectiva']);
+  assert.equal(M.revisarResponsable('empresa', 'La empresa tiene que dar los EPI y formar, y el trabajador tiene que usarlos porque si no hay accidentes.').ok, false);
+  assert.equal(M.revisarResponsable('ambos', 'Los dos.').ok, false);
+  assert.equal(M.revisarResponsable('ambos', 'La empresa tiene que dar los EPI y formar, y el trabajador tiene que usarlos porque si no hay accidentes.').ok, true);
 });
