@@ -1,5 +1,7 @@
 // Panel del guardián (profesor) del escape room: PIN, cola de llamadas en directo, abrir puerta, «Repetir».
 import * as M from './motor.js';
+import * as X from './extra.js';
+import { alternarCerrada } from '../circ/guiadas.js';
 import { ic } from '../ui/iconos.js';
 import { imprimirTexto } from './imprimir.js';
 
@@ -21,8 +23,18 @@ export class PanelEscape {
         <label>Grupo <select id="escpGrupo">${G.length ? G.map((g) => `<option value="${esc(g.id)}" ${g.id === this.grupo ? 'selected' : ''}>${esc(g.nombre)}</option>`).join('') : '<option value="">(no hay grupos con Proyecto)</option>'}</select></label>
         <button type="button" class="esc-b" data-p="ranking">${ic('trophy')} Clasificación</button></div>
         <div id="escpTabla"><p class="esc-muted">Cargando…</p></div></section><section class="esc-caja" id="escpDet" hidden></section></div>`;
-    el.querySelector('#escpGrupo').addEventListener('change', (e) => { this.grupo = e.target.value; localStorage.setItem('escape:grupoProf', this.grupo); this.sel = null; this.escuchar(); });
+    el.querySelector('.escp').insertAdjacentHTML('afterbegin', '<section class="esc-caja" id="escpSes"></section>'); this.pintarSesiones();
+    el.querySelector('#escpGrupo').addEventListener('change', (e) => { this.grupo = e.target.value; localStorage.setItem('escape:grupoProf', this.grupo); this.sel = null; this.escuchar(); this.pintarSesiones(); });
     this.pinCaja(); this.escuchar(); this.tReloj = setInterval(() => this.tabla(), 30000);
+  }
+  // Sesiones: el profesor abre cada escena para la clase (E1 siempre abierta). Se guarda en «apartados» del grupo.
+  pintarSesiones() {
+    const c = this.el?.querySelector('#escpSes'); if (!c) return; const g = this.G?.find((x) => x.id === this.grupo);
+    if (!g) { c.innerHTML = `<h3>${ic('calendar')} Sesiones</h3><p class="esc-muted">No hay grupos con Proyecto.</p>`; return; }
+    const S = M.sesionesAbiertas(g.apartados);
+    c.innerHTML = `<div class="escp-cab"><h3>${ic('calendar')} Sesiones · ${esc(g.nombre)}</h3><span class="esc-muted">Abre cada escena cuando toque en clase. Una escena cerrada sale con candado («Se abre en la próxima sesión»), aunque el alumno haya terminado la anterior. No se pierde nada de lo hecho.</span></div>
+      <ul class="escp-ses">${M.ESCENAS.map((e, i) => { const ab = S.has(e); const t = this.C.escenarios[i].titulo;
+        return `<li class="${ab ? 'ab' : ''}"><span>${ic(ab ? 'lock-open' : 'lock')} <b>${esc(e)}</b> ${esc(t)}</span>${e === 'E1' ? '<small class="esc-muted">Siempre abierta</small>' : `<button type="button" class="esc-b ${ab ? '' : 'pri'}" role="switch" aria-checked="${ab}" data-p="sesion:${e}:${ab ? 'cerrar' : 'abrir'}">${ab ? ic('lock') + ' Cerrar escena' : ic('lock-open') + ' Abrir escena para la clase'}</button>`}</li>`; }).join('')}</ul><p class="esc-msg" id="escpSesMsg"></p>`;
   }
   async pinCaja(modo) {
     const c = this.el?.querySelector('#escpPin'); if (!c) return; const hay = modo === 'cambiar' ? false : await this.F.hayPin();
@@ -66,11 +78,12 @@ export class PanelEscape {
     const s = f.s; const e = f.llama?.esc || s.escena || 'E1'; const E = this.C.escenarios.find((x) => x.id === e);
     const evid = (Ex) => {
       const ev = s.evid?.[Ex.id] || {}; const L = [];
-      if (Ex.id === 'E1') { const cv = s.mini?.E1?.cv || {}; const r = M.evaluarCV(cv); L.push(`<p><b>CV:</b> ${r.completo ? 'completo' : 'falta ' + esc(r.faltan.join(', '))}${r.trampas.length ? ` · <span class="esc-est mal">trampas: ${esc(r.trampas.map((x) => x.motivo).join(' '))}</span>` : ''}${ev.cv?.enlace ? ` · <a href="${esc(/^https?:\/\//.test(ev.cv.enlace) ? ev.cv.enlace : '#')}" target="_blank" rel="noopener">enlace</a>` : ''}</p>`); }
-      if (Ex.id === 'E2') { const m = s.mini?.E2 || {}; L.push(`<p><b>Entrevista:</b> ${m.entrevista ? esc(m.entrevista) : 'todavía no'} · ${Object.keys(m.env || {}).length} empresas probadas</p>`); }
-      if (Ex.id === 'E3') { const m = s.mini?.E3 || {}; L.push(`<p><b>Peligros:</b> ${Object.keys(m.hallados || {}).length}/6 · ${m.fallos || 0} fallos</p>`); }
+      if (Ex.id === 'E1') { const r = M.revisarCV(ev, s.mini?.E1?.cv?.foto); const viejo = M.evaluarCV(s.mini?.E1?.cv || {}); L.push(`<p><b>CV:</b> ${r.completo ? 'completo' : `${r.hechos}/${r.total} · falta ` + esc(r.faltan.join(', '))}${r.trampas.length ? ` · <span class="esc-est mal">${esc(r.trampas.map((x) => x.motivo).join(' '))}</span>` : ''}${ev.cv?.enlace ? ` · <a href="${esc(/^https?:\/\//.test(ev.cv.enlace) ? ev.cv.enlace : '#')}" target="_blank" rel="noopener">enlace</a>` : ''}</p>${viejo.completo && !r.completo ? '<p class="esc-muted">Tenía el CV de la versión anterior (de elegir opciones): ahora tiene que escribirlo.</p>' : ''}`); }
+      if (Ex.id === 'E2') { const m = s.mini?.E2 || {}; const nom = (id) => X.EMPRESAS.find((e) => e.id === id)?.nombre || id; const cur = M.cursosCV(s);
+        L.push(`<p><b>Entrevista:</b> ${m.entrevista ? esc(nom(m.entrevista)) : 'todavía no'}${m.mejor && m.mejor !== m.entrevista ? ' · mejor oferta: ' + esc(nom(m.mejor)) : ''} · ${Object.keys(m.env || {}).length} ofertas probadas · <b>Cursos:</b> ${cur.length ? esc(cur.join(', ')) : 'ninguno'}${m.cursoFallos ? ` (${m.cursoFallos} intentos fallidos)` : ''}</p>`); }
+      if (Ex.id === 'E3') { const m = s.mini?.E3 || {}; L.push(`<p><b>Peligros:</b> ${Object.keys(m.hallados || {}).length}/${Ex.mini.caza.peligros.length} · ${m.fallos || 0} fallos</p>`); }
       if (Ex.id === 'E4') { const m = s.mini?.E4 || {}; L.push(`<p><b>Cuadrante:</b> ${m.cuadranteOk ? 'correcto' : 'no'} · <b>Factura:</b> ${m.facturaOk ? 'correcta' : 'no'}${m.facTotal ? ' (escribió ' + esc(m.facTotal) + ')' : ''} · ${m.facFallos || 0} fallos</p>`); }
-      const campos = [...Ex.evidencia.campos.filter((c) => c.tipo === 'texto').map((c) => [c.id, c.etiqueta]), ...(Ex.id === 'E5' ? Ex.mini.empresa.pasos.map((p) => ['inv_' + p.id, p.etiqueta + (s.mini?.E5?.pasos?.[p.id]?.eleccion ? ' (' + s.mini.E5.pasos[p.id].eleccion + ')' : '')]) : [])];
+      const campos = M.listaTextos(this.C, Ex.id, s).map((x) => [x.id, x.etiqueta]);
       for (const [id, et] of campos) { const v = ev[id] || {}; const sos = M.sospecha(v.r, v.t); L.push(`<div class="escp-ev"><b>${esc(et)}</b>${sos.aviso ? ` <span class="escp-flag">${ic('triangle-exclamation-point')} posible texto no escrito aquí: ${esc(sos.motivos.join(', '))}</span>` : ''}<p>${esc(v.t || '') || '<i>vacío</i>'}</p></div>`); }
       return L.join('');
     };
@@ -96,6 +109,13 @@ export class PanelEscape {
       if (k === 'ver') { if (e.target.closest('button')) return; return this.detalle(al); }
       if (k === 'cerrarDet') { this.sel = null; this.el.querySelector('#escpDet').hidden = true; return this.tabla(); }
       if (k === 'ranking') return this.ranking();
+      if (k === 'sesion') {
+        const g = this.G?.find((x) => x.id === this.grupo); if (!g || !this.P.circ?.guardarApartados) return; b.disabled = true;
+        // en el token, la clave cambia lo de por defecto (E1–E2 abiertas, E3–E5 cerradas)
+        const quiere = es === 'abrir'; const nuevo = alternarCerrada(g.apartados, M.claveSesion(al), M.SESION_DEFECTO.has(al) === quiere);
+        await this.P.circ.guardarApartados(g.id, nuevo); g.apartados = nuevo.slice();
+        this.pintarSesiones(); const m = this.el.querySelector('#escpSesMsg'); if (m) m.innerHTML = `${ic('circle-check')} ${es === 'abrir' ? 'Abierta' : 'Cerrada'} para ${esc(g.nombre)}. Los alumnos lo ven al momento.`; return;
+      }
       if (k === 'abrir') { b.disabled = true; await F.abrirPuerta(al, es); return; }
       if (k === 'cerrarP') { if (confirm('¿Volver a cerrar esta puerta?')) await F.cerrarPuerta(al, es); return; }
       if (k === 'repetir') { const t = this.el.querySelector('#escpRep')?.value.trim(); if (!t) { alert('Escribe un comentario corto para el alumno.'); return; } await F.repetir(al, es, t); this.el.querySelector('#escpRep').value = ''; return; }
@@ -112,11 +132,7 @@ export class PanelEscape {
   }
 }
 export function textoAlumno(C, f) {
-  const s = f.s; const L = [`Nº ${f.n} · puertas abiertas: ${[...f.abiertas].join(', ') || 'ninguna'}`];
-  for (const E of C.escenarios) {
-    L.push('', `${E.id}. ${E.titulo}`, `Pregunta del guardián: ${E.pregunta}`);
-    for (const c of E.evidencia.campos) if (c.tipo === 'texto') { const v = s.evid?.[E.id]?.[c.id] || {}; const so = M.sospecha(v.r, v.t); L.push(`- ${c.etiqueta}${so.aviso ? ' [posible texto no escrito aquí]' : ''}: ${v.t || '(vacío)'}`); }
-    if (E.id === 'E5') for (const p of E.mini.empresa.pasos) L.push(`- ${p.etiqueta}: ${s.evid?.E5?.['inv_' + p.id]?.t || '(vacío)'}`);
-  }
-  return L.join('\n');
+  const L = [`Nº ${f.n} · puertas abiertas: ${[...f.abiertas].join(', ') || 'ninguna'}`];
+  for (const E of C.escenarios) L.push(`${E.id}. Pregunta del guardián: ${E.pregunta}`);
+  return L.join('\n') + '\n\n' + M.resumenTexto(C, f.s, f.abiertas, (v) => (M.sospecha(v.r, v.t).aviso ? ' [posible texto no escrito aquí]' : ''));
 }
