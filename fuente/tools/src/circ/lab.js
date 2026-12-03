@@ -301,7 +301,7 @@ export class CircuitLab {
       <details open><summary>📐 Esquema eléctrico</summary><div class="cx-schem-wrap" title="Clic para ampliar">${pr.schem()}</div></details>
       <details><summary>🧰 Material</summary><table class="cx-tbl">${pr.material.map(([m, n]) => `<tr><td>${esc(m)}</td><td class="c">${n}</td></tr>`).join('')}</table></details>
       <p class="cx-small">Monta el circuito donde quieras de la protoboard: solo cuenta que las conexiones y los valores coincidan con el esquema y que funcione como se pide. Puedes simularlo antes de enviar. Tu montaje de cada circuito se guarda solo.</p></section>`;
-    h += this.guiaEvHTML(r);
+    h = h.replace('<section class="cx-evenun">', () => this.guiaEvHTML(r) + '<section class="cx-evenun">'); // el modo guiado va arriba: el paso actual se ve sin bajar
     const ap = window.PORTAL_SESION?.apartados; const al = P?.alId?.();
     const R = P?.rol === 'alumno' ? resumenEval(ap, S.id, al, ent) : null;
     const reintenta = P?.rol !== 'alumno' || !!(R && puedeReentregar(ap, S.id, al, ent));
