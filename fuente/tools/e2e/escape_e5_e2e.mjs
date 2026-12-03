@@ -24,7 +24,7 @@ async function contexto(nombre, viewport = { width: 1280, height: 800 }) {
   const movil = viewport.width < 600;
   const ctx = await b.newContext({ viewport, hasTouch: movil, isMobile: movil });
   await ctx.route('**/js/firebase-config.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: CFG }));
-  const pg = await ctx.newPage(); if (nombre !== 'profesor') globalThis.__pg = pg; await pg.addInitScript(() => { window.__dialogosNativos = true; });
+  const pg = await ctx.newPage(); if (nombre !== 'profesor') globalThis.__pg = pg; await pg.addInitScript(() => { window.__dialogosNativos = true; window.__ESC_HORA = Date.parse('2026-12-03T10:00:00+01:00'); });
   pg.on('console', (m) => { if (m.type() === 'error' && !benigno(m.text())) errores.push(`[${nombre}] console: ${m.text()}`); });
   pg.on('pageerror', (e) => { errores.push(`[${nombre}] pageerror: ${e.message}`); console.log('STACK', (e.stack || '').split('\n').slice(0, 4).join(' / ')); });
   pg.on('dialog', (d) => d.accept());
