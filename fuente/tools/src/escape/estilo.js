@@ -43,7 +43,7 @@ export const CSS = `
 .esc-inv{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:4px}.esc-inv button{font:inherit;font-size:.85em;width:100%;text-align:left;display:flex;gap:6px;align-items:center;padding:6px 8px;border-radius:8px;border:1px solid #e2e7ee;background:#f9fafb;cursor:pointer;color:var(--t)}
 .esc-muted{color:#5f6b78;font-size:.9em;margin:4px 0}
 .esc-est{display:inline-flex;gap:6px;align-items:center;padding:6px 10px;border-radius:8px;background:#eef2f6;margin:4px 0;font-weight:600}.esc-est.ok{background:#e6f5ec;color:var(--ok)}.esc-est.mal{background:#fdecee;color:var(--r)}.esc-est.esp{background:#fff3e0;color:var(--esp)}
-.esc-modal{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:10px}.esc-modal[hidden]{display:none}
+.esc-modal{position:fixed;inset:0;z-index:10040;display:grid;place-items:center;padding:10px}.esc-modal[hidden]{display:none}
 .esc-mfondo{position:absolute;inset:0;background:rgba(20,30,40,.5)}
 .esc-mcaja{position:relative;background:#fff;border-radius:16px;max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:18px 18px 14px;font-size:17px;color:var(--t);box-shadow:0 12px 40px rgba(0,0,0,.25)}.esc-mcaja.ancho{max-width:860px}
 .esc-mcaja h2{margin:0 0 8px;font-size:1.25em;color:var(--r);padding-right:40px}.esc-mcaja svg{width:1.1em;height:1.1em;vertical-align:-.18em}
@@ -217,4 +217,77 @@ export const CSS2 = `
 .esc-hs.der .esc-et,.esc-hs.izq .esc-et{position:absolute;top:calc(100% + 3px)}
 .esc-hs.der .esc-et{right:-4px}
 .esc-hs.izq .esc-et{left:-4px}
+
+/* 03/12 · trabajo escrito obligatorio, ofertas y formación */
+.esc-info{background:#eaf0f6;color:#34495e;padding:8px 10px;border-radius:10px;font-weight:600;margin:6px 0;font-size:.92em}
+.esc-pista{margin:0 0 4px}
+.esc-ejemplo{margin:2px 0 6px;font-size:.88em;color:#5f6b78;background:#f4f6f9;border-left:3px solid #c9d3df;padding:5px 9px;border-radius:6px}
+.esc-ejemplo small{font-weight:700;color:#7a8794}
+.esc-chkmsg{margin:4px 0 0;width:100%;color:var(--esp);font-weight:600;font-size:.9em}
+.esc-chks .esc-chkmsg{flex-basis:100%}
+.esc-prog{display:flex;align-items:center;gap:10px;margin:4px 0 8px}
+.esc-prog-b{flex:1;height:10px;border-radius:6px;background:#e3e8ee;overflow:hidden}
+.esc-prog-b i{display:block;height:100%;background:linear-gradient(90deg,var(--a),var(--ok));border-radius:6px;transition:width .3s}
+.esc-prog small{font-weight:700;color:#5f6b78;white-space:nowrap}
+.esc-wops.fila{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.esc-wops.fila .esc-wop{min-height:48px;padding:10px}
+.esc-wop.mal{border-color:var(--r);background:#fdecee}
+.esc-cvsec.falta h4{color:var(--esp)}
+.esc-faltan{margin:6px 0 0;padding-left:20px;text-align:left;font-weight:500}
+.esc-ficha{border:2px solid #d5dce6;border-radius:14px;padding:6px 12px 10px;margin:8px 0;background:rgba(255,255,255,.7)}
+.esc-ficha.ok{border-color:#9fd3b3;background:#f3fbf6}
+.esc-ficha legend{font-weight:800;color:var(--a);padding:0 6px}
+.esc-ficha-g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.esc-ficha-g .esc-lab{margin-top:2px}
+.esc-ofertas{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:8px 0}
+.esc-of-item{display:flex;flex-direction:column;gap:8px;background:rgba(255,255,255,.72);border:1px solid #e1e6ec;border-radius:16px;padding:10px;box-shadow:0 4px 14px rgba(31,41,51,.06)}
+.esc-of-item>.esc-b{align-self:flex-end}
+.esc-oferta2{display:flex;flex-direction:column;gap:6px}
+.esc-oferta2.imp{opacity:.85}
+.esc-of-cab{display:flex;gap:10px;align-items:center}
+.esc-of-cab b{display:block;line-height:1.2}
+.esc-of-cab small{color:#5f6b78}
+.esc-of-ico{flex:none;width:42px;height:42px;border-radius:12px;background:#eaf0f6;color:var(--a);display:grid;place-items:center}
+.esc-of-est{margin-left:auto;font-size:1.3em}
+.esc-of-est.ok{color:var(--ok)}.esc-of-est.no{color:var(--r)}
+.esc-of-datos{display:flex;flex-wrap:wrap;gap:6px}
+.esc-of-datos span{display:inline-flex;gap:5px;align-items:center;font-size:.86em;padding:4px 9px;border-radius:10px;background:#f1f4f7;color:#34495e;font-weight:600}
+.esc-of-datos .esc-of-sueldo{background:#e6f5ec;color:var(--ok);font-weight:800}
+.esc-of-nivel{margin:0;font-size:.85em;font-weight:800;color:var(--r);text-transform:uppercase;letter-spacing:.02em}
+.esc-of-req{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.esc-of-req small{font-weight:800;color:#7a8794}
+.esc-of-req ul{list-style:none;margin:2px 0 0;padding:0;font-size:.9em}
+.esc-of-req li{display:flex;gap:6px;align-items:flex-start;padding:2px 0}
+.esc-of-req li.ok{color:var(--ok)}
+.esc-of-req li.no{color:var(--r)}
+.esc-cursos{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:8px 0}
+.esc-curso{font:inherit;display:flex;gap:10px;align-items:flex-start;text-align:left;padding:12px;border-radius:14px;border:2px solid #d5dce6;background:#fff;cursor:pointer;color:var(--t)}
+.esc-curso b{display:block}
+.esc-curso small{display:block;color:#5f6b78;font-size:.82em}
+.esc-curso.ok{border-color:#9fd3b3;background:#f3fbf6}
+.esc-curso.ok .esc-of-ico{background:#e6f5ec;color:var(--ok)}
+.esc-preg2{border-radius:12px;padding:4px 8px;margin:6px 0}
+.esc-preg2.mal{background:#fdecee}
+.esc-preg2 p{margin:4px 0}
+.esc-iesc{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0;margin:12px 0}
+.esc-iesc li{display:flex;flex-direction:column;align-items:center;gap:4px;width:92px;font-size:.82em;font-weight:700;color:#34495e}
+.esc-iesc b{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:rgba(255,255,255,.8);border:1px solid #dfe5ec;color:var(--r);box-shadow:0 4px 12px rgba(31,41,51,.08)}
+.esc-iesc small{display:block;font-weight:600;color:#6b7785;font-size:.9em}
+.esc-iesc b svg{width:26px;height:26px}
+.esc-ilista{list-style:none;padding:0;margin:10px auto;max-width:480px;text-align:left}
+.esc-ilista li{display:flex;gap:12px;align-items:center;padding:8px 10px;margin:6px 0;border-radius:12px;background:rgba(255,255,255,.75);border:1px solid #e3e8ee;font-weight:600}
+.esc-ilista b{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:#eaf0f6;color:var(--a)}
+.esc-mt-h{margin:14px 0 4px;color:var(--a);font-size:1em}
+.esc-lado-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+@media (max-width:600px){
+.esc-ficha-g{grid-template-columns:1fr}
+.esc-of-req{grid-template-columns:1fr}
+.esc-ofertas,.esc-cursos{grid-template-columns:1fr}
+.esc-iesc li{width:70px}
+}
+
+.esc-mapa li .esc-ses{display:block;font-size:.68em;font-weight:700;color:var(--esp)}
+.escp-ses{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}
+.escp-ses li{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:12px;background:#f4f6f9;border:1px solid #e1e6ec}
+.escp-ses li.ab{background:#f3fbf6;border-color:#9fd3b3}
 `;
