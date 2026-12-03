@@ -111,3 +111,7 @@ export function recuento(votos = []) {
 // Pasos del E5 hechos (para el local amueblado)
 export const pasosHechos = (s) => { const f = fichaE5(s); return PASOS_E5.filter((p) => f.pasos[p.id]); };
 export { fichaE5, PASOS_E5 };
+
+// Reglas nuevas de Firestore sin desplegar (votos, rúbrica, puerta «H»): se detecta el permiso denegado y se avisa sin romper nada.
+export const esPermiso = (e) => /permission|insufficient/i.test(String(e?.code || e?.message || e || ''));
+export const AVISO_REGLAS = 'Faltan las reglas nuevas de Firestore (votos, rúbrica y puerta de «Mi historia»). Despliega el archivo reglas-firebase-listas-final.txt y recarga. Mientras tanto no se pierde nada: lo demás funciona.';

@@ -102,7 +102,12 @@ export async function abrirHistoria(J, pag) {
       return re();
     }
     if (c === 'habrirprof') return validar(Date.now());
-    if (c === 'hllamar') { const ms = Date.now(); s.llamada = { esc: 'H', ms }; anotarLlamada(s, 'H'); J.guardar(); clearTimeout(J.tGuardar); J.fb?.guardar(s).catch(() => {}); vigilar(); J.pintarLado?.(); return re(); }
+    if (c === 'hllamar') {
+      const ms = Date.now(); s.llamada = { esc: 'H', ms }; anotarLlamada(s, 'H'); J.guardar(); clearTimeout(J.tGuardar);
+      try { await J.fb?.guardar(s); } catch (e) { /* sin red: se guarda en este navegador */ }
+      if (J.fb?.hSinReglas) { s.llamada = null; J.guardar(); msg = `${ic('info')} El guardián todavía no puede validar desde la web. Tu historia y tu informe están guardados: enséñaselos al profesor.`; return re(); }
+      vigilar(); J.pintarLado?.(); return re();
+    }
     if (c === 'hnollamar') { s.llamada = null; J.guardar(); clearInterval(J._finT); return re(); }
     if (c === 'hpin') {
       const pin = J.$('#finPin')?.value || ''; if (!/^[0-9]{4,8}$/.test(pin)) { msg = `${ic('circle-x')} El PIN tiene de 4 a 8 cifras.`; return re(); }
