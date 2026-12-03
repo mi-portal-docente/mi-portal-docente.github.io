@@ -354,6 +354,8 @@ export class EscapeRoom {
     const m = this.$('#escModal'); this.accion = accion; this.alEscribir = null; this.vivas = this.vivasSig || {}; this.vivasSig = null;
     m.innerHTML = `<div class="esc-mfondo" ${opts.fijo ? '' : 'data-e="cerrar"'}></div><div class="esc-mcaja ${opts.ancho ? 'ancho' : ''}" role="dialog" aria-modal="true">${opts.fijo ? '' : `<button type="button" class="esc-mx" data-e="cerrar" aria-label="Cerrar">${ic('x')}</button>`}${html}</div>`;
     m.hidden = false; this.keys.clear();
+    // La barra fija del portal (asignatura/menú) queda por encima del modal: dejamos hueco arriba para que no tape la «X» ni el título.
+    try { const h = Math.max(0, ...[...document.querySelectorAll('.asigbar, header.top, .scr-top, .as-tabs')].map((el) => { const r = el.getBoundingClientRect(); return r.height && r.height < 220 && r.top <= 2 && !m.contains(el) ? r.bottom : 0; })); m.style.paddingTop = h ? `${Math.ceil(h) + 8}px` : ''; } catch (e) { /* nada */ }
     this.prepararCampos(m);
     setTimeout(() => (m.querySelector('textarea,input,button.pri') || m.querySelector('button'))?.focus({ preventScroll: true }), 30);
   }
@@ -486,7 +488,9 @@ export class EscapeRoom {
         + paso(2, this.campo('eleccion', 'Elige una de las 3: ¿en qué departamento trabajarías y por qué?', 0, { filas: 4, regla: X.REGLA_ELECCION, ctx: () => ({ nombres: nombres() }) }));
     } else if (E.id === 'E3') {
       tit = 'Parte de mejora';
-      partes = paso(1, this.campo('mejora', 'Tu mejora para el taller y su coste aproximado', 0, { filas: 5, regla: X.REGLA_MEJORA, ctx: { min: jsonMin('mejora') }, pista: 'Qué cambiarías, por qué es más seguro y cuánto costaría (en €).' }));
+      partes = paso(1, this.campo('mejora', 'Tu mejora para el taller y su coste aproximado', 0, { filas: 5, regla: X.REGLA_MEJORA, ctx: { min: jsonMin('mejora') }, pista: 'Qué cambiarías, por qué es más seguro y cuánto costaría (en €).' }))
+        + paso(2, `<p class="esc-big esc-preg">${ic('user-check')} ${esc(X.RESPONSABLE.preg)}</p><div class="esc-wops">${X.RESPONSABLE.opciones.map(([id, t]) => `<button type="button" class="esc-wop ${this.mi().quien === id ? 'on' : ''}" data-e="quien:${id}" aria-pressed="${this.mi().quien === id}"><span class="esc-wradio">${this.mi().quien === id ? ic('check') : ''}</span>${esc(t)}</button>`).join('')}</div>${this.mi().quien && this.mi().quien !== X.RESPONSABLE.ok ? this.resp(false, 'Piénsalo otra vez', esc(X.RESPONSABLE.mal[this.mi().quien])) : ''}`
+          + this.campo('responsable', X.RESPONSABLE.regla.titulo, 0, { filas: 3, regla: X.RESPONSABLE.regla }));
     } else if (E.id === 'E4') {
       tit = 'Informe al jefe de turno';
       const m = this.mi(); if (!m.cuadranteOk || !m.facturaOk) return this.modal(`<h2>${ic('user-round')} Jefe de turno</h2><p class="esc-big">${esc(X.JEFE_E4)}</p><ul class="esc-reto"><li class="${m.cuadranteOk ? 'ok' : ''}">${ic(m.cuadranteOk ? 'square-check-big' : 'square')} Cuadrante</li><li class="${m.facturaOk ? 'ok' : ''}">${ic(m.facturaOk ? 'square-check-big' : 'square')} Factura</li><li>${ic('square')} Informe (cuando tengas lo de arriba)</li></ul><div class="esc-acts"><button class="esc-b pri" data-e="cerrar">Vale</button></div>`);
@@ -496,8 +500,9 @@ export class EscapeRoom {
     } else return this.misTextos();
     const n = (partes.match(/class="esc-pn"/g) || []).length + 1;
     const ent = ev._entregado ? `<p class="esc-est ok">${ic('circle-check')} ${E.id === 'E1' ? 'Enviado' : 'Entregado'}. Si lo cambias, vuelve a ${E.id === 'E1' ? 'enviarlo' : 'entregarlo'}.</p>` : '';
-    this.modal(`<h2>${ic(icono)} ${tit}</h2>${partes}${paso(n, `<button class="esc-b pri grande" data-e="entregar">${ic('send')} ${boton}</button><p class="esc-msg" id="escMsg"></p>${ent}`)}`, (k) => {
+    this.modal(`<h2>${ic(icono)} ${tit}</h2>${partes}${paso(n, `<button class="esc-b pri grande" data-e="entregar">${ic('send')} ${boton}</button><p class="esc-msg" id="escMsg"></p>${ent}`)}`, (k, v) => {
       if (k === 'cv') { this.editorCV(); this.alCerrar = () => this.evidencias(); return; }
+      if (k === 'quien') { this.mi().quien = v; this.guardar(); const y = this.$('#escModal .esc-mcaja')?.scrollTop || 0; this.evidencias(); const c = this.$('#escModal .esc-mcaja'); if (c) c.scrollTop = y; return; }
       if (k !== 'entregar') return;
       const enl = this.$('#escEnl'); if (enl) { ev.cv = { ...(ev.cv || {}), enlace: enl.value.trim().slice(0, 300) }; }
       const fallos = this.fallosEscena(E);
@@ -516,7 +521,7 @@ export class EscapeRoom {
     const jsonMin = (id) => E.evidencia.campos.find((c) => c.id === id)?.min_caracteres || 0;
     if (E.id === 'E1') { const cv = M.revisarCV(ev, this.s.mini.E1?.cv?.foto); if (!cv.completo) L.push(`Tu CV: falta ${[...cv.faltan, ...cv.trampas.map((x) => x.motivo)].join(', ')}.`); M.revisarTexto(X.REGLA_CORREO, ev.correo?.t, { min: jsonMin('correo') }).fallos.forEach((f) => L.push('Correo: ' + f)); }
     if (E.id === 'E2') { const R = M.revisarLibreta(ev); R.fichas.forEach((f, i) => Object.entries(f).forEach(([k, r]) => { if (!r.ok) L.push(`Empresa ${i + 1} · ${X.LIBRETA[k].titulo}: ${r.fallos[r.fallos.length - 1]}`); })); R.eleccion.fallos.forEach((f) => L.push('Elección: ' + f)); }
-    if (E.id === 'E3') M.revisarTexto(X.REGLA_MEJORA, ev.mejora?.t, { min: jsonMin('mejora') }).fallos.forEach((f) => L.push('Mejora: ' + f));
+    if (E.id === 'E3') { M.revisarTexto(X.REGLA_MEJORA, ev.mejora?.t, { min: jsonMin('mejora') }).fallos.forEach((f) => L.push('Mejora: ' + f)); M.revisarResponsable(this.mi().quien, ev.responsable?.t).fallos.forEach((f) => L.push('Responsable: ' + f)); }
     if (E.id === 'E4') { const I = M.revisarInforme(ev); I.cuadrante.fallos.forEach((f) => L.push('Cuadrante: ' + f)); I.factura.fallos.forEach((f) => L.push('Factura: ' + f)); }
     return L;
   }
@@ -610,13 +615,15 @@ export class EscapeRoom {
   peligro(pid) {
     const C = this.E.mini.caza; const p = C.peligros.find((x) => x.id === pid); const m = this.mi(); m.hallados = m.hallados || {};
     const icp = X.PELIGROS_ICONO[pid] || 'triangle-exclamation-point'; const T = C.peligros.length;
-    const ficha = () => `<dl class="esc-dl"><dt>Riesgo</dt><dd>${esc(p.riesgo)}</dd><dt>Señal</dt><dd>${esc(p.senal)}</dd><dt>Medida</dt><dd>${esc(p.medida)}</dd></dl>`;
+    const pr = X.PROTECCION[pid]; const ficha = () => `<dl class="esc-dl"><dt>Riesgo</dt><dd>${esc(p.riesgo)}</dd><dt>Señal</dt><dd>${esc(p.senal)}</dd><dt>Medida</dt><dd>${esc(p.medida)}</dd>${pr ? `<dt>Colectiva</dt><dd>${esc(X.PROTECCION.colectiva[pr.colectiva])}</dd><dt>EPI</dt><dd>${esc(X.PROTECCION.epi[pr.epi])}</dd>` : ''}</dl>`;
     if (!m.hallados[pid] && m.elec?.[pid]) return this.peligroTexto(pid);
     if (m.hallados[pid]) return this.modal(`<h2>${ic(icp)} ${esc(p.objeto)}</h2>${this.resp(true, 'Peligro resuelto')}${ficha()}<div class="esc-acts"><button class="esc-b pri" data-e="cerrar">Vale</button></div>`);
     const G = [['riesgo', '¿Qué riesgo hay?', 'triangle-exclamation-point', C.opciones_riesgo], ['senal', '¿Qué señal pondrías?', 'signpost', C.opciones_senal], ['medida', '¿Cómo se arregla?', 'shield-check', C.opciones_medida]];
+    if (X.PROTECCION[pid]) G.push(['colectiva', 'Protección COLECTIVA: ¿qué pone la empresa para proteger a todos?', 'users', X.PROTECCION.colectiva], ['epi', 'EPI (protección individual): ¿qué lleva puesto el trabajador?', 'hard-hat', X.PROTECCION.epi]);
+    const ETQ = G.map((g) => ({ riesgo: 'Riesgo', senal: 'Señal', medida: 'Medida', colectiva: 'Colectiva', epi: 'EPI' })[g[0]]);
     const sel = {}; let k = 0, mal = null;
     const pinta = () => { const [g, tit, icg, L] = G[k];
-      return `<h2>${ic(icp)} ${esc(p.objeto)}</h2>${this.puntos(['Riesgo', 'Señal', 'Medida'], k + 1)}${mal ? this.resp(false, 'Casi. Cambia esta respuesta', esc(X.PISTAS_PELIGRO[mal])) : ''}
+      return `<h2>${ic(icp)} ${esc(p.objeto)}</h2>${this.puntos(ETQ, k + 1)}${mal ? this.resp(false, 'Casi. Cambia esta respuesta', esc(X.PISTAS_PELIGRO[mal])) : ''}
         <p class="esc-big esc-preg">${ic(icg)} ${tit}</p><div class="esc-wops">${L.map((o, i) => `<button type="button" class="esc-wop ${sel[g] === o ? 'on' : ''} ${mal === g && sel[g] === o ? 'mal' : ''}" data-e="pel:${g}:${i}"><span class="esc-wradio">${sel[g] === o ? ic('check') : ''}</span>${esc(o)}</button>`).join('')}</div>
         <div class="esc-acts">${k > 0 ? `<button class="esc-b" data-e="pelatras">${ic('arrow-left')} Atrás</button>` : ''}<button class="esc-b" data-e="cerrar">Luego</button></div>`; };
     const re = () => this.modal(pinta(), this.accion, { ancho: true });
@@ -625,9 +632,9 @@ export class EscapeRoom {
       if (a !== 'pel') return;
       const [g, i] = v.split(':'); const gi = G.findIndex((x) => x[0] === g); if (gi < 0) return; sel[g] = G[gi][3][+i]; if (mal === g) mal = null;
       const falta = G.findIndex((x) => !sel[x[0]]); if (falta >= 0) { k = falta; return re(); }
-      const r = M.cazaComprobar(p, sel);
+      const r0 = M.cazaComprobar(p, sel); const rp = M.protComprobar(pid, sel); const r = { ok: r0.ok && rp.ok, mal: [...r0.mal, ...rp.mal] };
       if (!r.ok) { m.fallos = (m.fallos || 0) + 1; this.energia(-8); pitido('mal', this.mudo); this.guardar(); mal = r.mal[0]; k = G.findIndex((x) => x[0] === mal); return re(); }
-      m.elec = { ...(m.elec || {}), [pid]: 1 }; pitido('ok', this.mudo); this.guardar();
+      m.elec = { ...(m.elec || {}), [pid]: 1 }; if (X.PROTECCION[pid]) m.prot = { ...(m.prot || {}), [pid]: { colectiva: sel.colectiva, epi: sel.epi } }; pitido('ok', this.mudo); this.guardar();
       return this.peligroTexto(pid);
     }, { ancho: true });
   }
@@ -636,9 +643,9 @@ export class EscapeRoom {
     const C = this.E.mini.caza; const p = C.peligros.find((x) => x.id === pid); const m = this.mi(); const T = C.peligros.length;
     const icp = X.PELIGROS_ICONO[pid] || 'triangle-exclamation-point'; const P = X.PELIGRO_TEXTO;
     const regla = { min: P.min, palabras: P.palabras, pide: P.re[pid] ? [{ chip: 'Qué daño hace', msg: P.msg, re: P.re[pid] }] : [] };
-    const ficha = `<dl class="esc-dl"><dt>Riesgo</dt><dd>${esc(p.riesgo)}</dd><dt>Señal</dt><dd>${esc(p.senal)}</dd><dt>Medida</dt><dd>${esc(p.medida)}</dd></dl>`;
+    const pr = m.prot?.[pid]; const ficha = `<dl class="esc-dl"><dt>Riesgo</dt><dd>${esc(p.riesgo)}</dd><dt>Señal</dt><dd>${esc(p.senal)}</dd><dt>Medida</dt><dd>${esc(p.medida)}</dd>${pr ? `<dt>Colectiva</dt><dd>${esc(pr.colectiva)}</dd><dt>EPI</dt><dd>${esc(pr.epi)}</dd>` : ''}</dl>`;
     let msg = '';
-    const pinta = () => `<h2>${ic(icp)} ${esc(p.objeto)}</h2>${this.puntos(['Riesgo', 'Señal', 'Medida', 'Explica'], 4)}${this.resp(true, '¡Bien elegido!', 'Último paso: explícalo con tus palabras.')}${ficha}${msg}
+    const pinta = () => `<h2>${ic(icp)} ${esc(p.objeto)}</h2>${this.puntos(X.PROTECCION[pid] ? ['Riesgo', 'Señal', 'Medida', 'Colectiva', 'EPI', 'Explica'] : ['Riesgo', 'Señal', 'Medida', 'Explica'], X.PROTECCION[pid] ? 6 : 4)}${this.resp(true, '¡Bien elegido!', 'Último paso: explícalo con tus palabras.')}${ficha}${msg}
       ${this.campo('pel_' + pid, P.preg, 0, { filas: 3, regla })}
       <div class="esc-acts"><button class="esc-b" data-e="cerrar">Luego</button><button class="esc-b pri" data-e="peltxt">${ic('notebook-pen')} Apuntar en el parte</button></div>`;
     this.modal(pinta(), (k) => {
@@ -747,14 +754,18 @@ export class EscapeRoom {
     const pinHTML = `<label class="esc-lab" for="escPin">PIN del guardián</label><input id="escPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" data-e="nada" placeholder="••••"><p class="esc-muted">Solo lo escribe tu profesor.</p>`;
     const cuerpo = this.prof ? `<p class="esc-big">${ic('shield-check')} Eres el profesor: puedes abrir esta puerta para probar.</p><div class="esc-acts"><button class="esc-b pri" data-e="abrirprof">${ic('door-open')} Abrir (profesor)</button></div>`
       : !this.fb || this.sinReglas ? `<p class="esc-big">${esc(X.TEXTOS.casa)}</p><div class="esc-acts"><button class="esc-b pri" data-e="cerrar">Vale</button></div>`
+      : !this.enClase() ? `<p class="esc-big">${ic('house')} ${esc(X.TEXTOS.enCasa)}</p><div class="esc-acts"><button class="esc-b pri" data-e="cerrar">Vale</button></div>`
       : !ll ? `<p class="esc-big">${esc(X.TEXTOS.guardian)}</p><div class="esc-acts"><button class="esc-b pri" data-e="llamar">${ic('bell')} Llamar al guardián</button></div>`
       : `<p class="esc-est esp">${ic('bell')} ${esc(X.TEXTOS.esperando)} Enséñale lo que has hecho y contesta a su pregunta.</p>${pinHTML}<p class="esc-msg" id="escMsg">${msg}</p><div class="esc-acts"><button class="esc-b" data-e="nollamar">Cancelar la llamada</button><button class="esc-b pri" data-e="pin">${ic('key')} Abrir</button></div>`;
     this.modal(`<h2>${ic('shield-check')} El guardián</h2>${cuerpo}`, (k) => this.accionGuardian(k));
     const p = this.$('#escPin'); if (p) { p.addEventListener('paste', (e) => e.preventDefault()); p.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); this.accionGuardian('pin'); } }); }
   }
+  // A7: fuera del horario de clase (en casa) no se llama al guardián ni vale el PIN. En pruebas locales se puede fijar la hora.
+  enClase() { const loc = /^(127\.0\.0\.1|localhost)$/.test(location.hostname); const t = loc && window.__ESC_HORA ? window.__ESC_HORA : Date.now(); return M.puertaEnClase(t, window.PORTAL_SESION?.horario || null); }
   async accionGuardian(k) {
     const E = this.E;
     if (k === 'abrirprof') { this.abiertas.add(E.id); localStorage.setItem(this.clave + ':puertas', JSON.stringify([...this.abiertas])); return this.abierta(E.id); }
+    if ((k === 'pin' || k === 'llamar') && !this.prof && !this.enClase()) return this.guardian();
     if (k === 'llamar') { const ms = Date.now(); this.s.llamada = { esc: E.id, ms }; this.s.log.ultLlamada = { ...(this.s.log.ultLlamada || {}), [E.id]: ms }; this.guardar(); clearTimeout(this.tGuardar); this.fb?.guardar(this.s).catch(() => {}); pitido('aviso', this.mudo); this.vigilarPuertas(); this.pintarLado(); return this.guardian(); }
     if (k === 'nollamar') { this.s.llamada = null; this.guardar(); return this.cerrarModal(); }
     if (k === 'pin') {
