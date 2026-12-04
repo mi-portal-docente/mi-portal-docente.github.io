@@ -51,7 +51,9 @@ const CSS = `
 .esc-prueba-ir .esc-prueba-b{padding:6px 12px;min-height:36px;font-size:.92em}
 .esc-prueba-sep{width:1px;height:22px;background:rgba(80,108,136,.25);margin:0 2px}
 .esc-prueba-mut{color:#6b7785;font-size:.85em;flex:1 1 180px}
-.esc-pesc{position:fixed;inset:0;z-index:2400;background:rgba(31,41,51,.45);display:flex;flex-direction:column;overflow:auto}
+.esc-prueba-fija{position:fixed;left:10px;right:10px;bottom:12px;z-index:10180;margin:0;
+  box-shadow:0 10px 32px rgba(31,41,51,.18),0 1px 0 rgba(255,255,255,.6) inset}
+.esc-pesc{position:fixed;inset:0;z-index:10150;background:rgba(31,41,51,.45);display:flex;flex-direction:column;overflow:auto}
 .esc-pesc-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;background:rgba(255,255,255,.86);
   -webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);border-bottom:1px solid rgba(255,255,255,.7)}
 .esc-pesc-bar h2{margin:0;font-size:1.1em;color:var(--r);display:flex;align-items:center;gap:8px}
@@ -64,12 +66,13 @@ const DESTINOS = [
   { id: 'E5', t: 'E5' }, { id: 'H', t: 'Mi historia' }, { id: 'G', t: 'Escaparate' },
 ];
 
-export function htmlBarra(juego) {
+export function htmlBarra(juego, id = 'escPrueba') {
   if (!esVistaPrueba(juego) || juego.vista !== 'juego') return '';
   const act = juego.s?.escena || 'E1';
   const enH = !!(juego.$?.('#escModal .fin-h'));
   const enG = !!document.getElementById('escPesc');
-  return `<div class="esc-prueba" id="escPrueba" role="region" aria-label="Controles de la vista de prueba del profesor">
+  const cls = id === 'escPruebaFija' ? 'esc-prueba esc-prueba-fija' : 'esc-prueba';
+  return `<div class="${cls}" id="${id}" role="region" aria-label="Controles de la vista de prueba del profesor">
     <span class="esc-prueba-eti">${ic('flask-conical')}<span class="t">Modo prueba</span></span>
     <button type="button" class="esc-prueba-b pri" data-e="prueba:saltar">${ic('step-forward')} Saltar paso</button>
     <span class="esc-prueba-sep" aria-hidden="true"></span>
@@ -81,6 +84,38 @@ export function htmlBarra(juego) {
     <button type="button" class="esc-prueba-b" data-e="prueba:reiniciar" title="Borra solo esta vista previa">${ic('rotate-ccw')} Reiniciar</button>
     <span class="esc-prueba-mut">No se guarda en el portal ni en las fichas de los alumnos. Datos de ejemplo para ver las pantallas.</span>
   </div>`;
+}
+
+// Barra fija por encima del modal y del escaparate, para poder saltar sin cerrar la pantalla.
+let _juego = null;
+export function elevarBarra(juego) {
+  _juego = juego || _juego;
+  const j = _juego;
+  const modal = j?.$?.('#escModal');
+  const hayCapa = !!(modal && !modal.hidden) || !!document.getElementById('escPesc');
+  const mostrar = !!(j && esVistaPrueba(j) && j.vista === 'juego' && hayCapa);
+  let fija = document.getElementById('escPruebaFija');
+  if (!mostrar) { fija?.remove(); return; }
+  const html = htmlBarra(j, 'escPruebaFija');
+  if (!html) { fija?.remove(); return; }
+  if (!fija) {
+    const wrap = document.createElement('div');
+    wrap.innerHTML = html;
+    fija = wrap.firstElementChild;
+    (document.body || j.host).appendChild(fija);
+    fija.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-e]'); if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      const [k, ...r] = b.dataset.e.split(':');
+      clic(_juego, k, r.join(':'));
+    });
+  } else {
+    const wrap = document.createElement('div');
+    wrap.innerHTML = html;
+    const nuevo = wrap.firstElementChild;
+    fija.className = nuevo.className;
+    fija.innerHTML = nuevo.innerHTML;
+  }
 }
 
 export function clic(juego, k, v) {
@@ -364,11 +399,13 @@ export function abrirEscaparatePrueba(juego) {
   document.body.appendChild(el);
   document.documentElement.style.overflow = 'hidden';
   el.addEventListener('click', (e) => { if (e.target.closest('[data-e="prueba:cerrarEsc"]')) cerrarEscaparate(); });
+  elevarBarra(juego);
 }
 
 export function cerrarEscaparate() {
   const el = document.getElementById('escPesc');
   if (el) { el.remove(); document.documentElement.style.overflow = ''; }
+  if (_juego) elevarBarra(_juego);
 }
 
 // Expuesto solo para pruebas unitarias (no se usa en el juego del alumno).

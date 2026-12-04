@@ -229,3 +229,14 @@ ESCAPE «RUMBO AL EMPLEO» · FINAL: ESCAPARATE, VOTO ODS, «MI HISTORIA», RÚB
   «H» no se guarda en la nube (el alumno ve «el guardián todavía no puede validar») y el resto del estado se sigue guardando.
   Prueba: e2e/run_escape_final_sinreglas.sh (usa las reglas anteriores, commit be08aee).
 - Instrucciones para desplegar: fuente/tools/firebase/DESPLEGAR-REGLAS-FINAL.txt. Sin librerías nuevas.
+
+MODO DE PRUEBA DEL PROFESOR EN «PROBAR EL JUEGO» (rama grok-escape-profe, 04/12/2026)
+- En la pestaña «Probar el juego» el profesor ve una barra «Modo prueba»: «Saltar paso» (avanza sin rellenar),
+  «Ir a escena» (E1–E5, Mi historia, Escaparate) y «Reiniciar». Si hay un modal abierto, la misma barra aparece
+  fija abajo para poder saltar sin cerrar. Solo se activa con el rol interno de profesor (Google + config/profesores);
+  un alumno no la ve ni la puede encender con la URL, la consola o inyectando botones. Las validaciones del alumno
+  siguen igual.
+- No escribe en escape, escapeVoto, escapeRubrica, escapeVivo ni avances: se guarda solo en localStorage
+  (clave escape:profe-prueba). El escaparate de prueba es una vista previa local, sin votación real.
+- Sin cambios en firebase-config.js ni en las reglas. Pruebas: escape_profe_test.mjs y e2e/run_escape_profe.sh.
+  Sin librerías nuevas (iconos Lucide ya incluidos: flask-conical, step-forward, rotate-ccw, map, store).
