@@ -90,12 +90,13 @@ ok('Profesor: «Ir a E5» abre Mi propia empresa con datos de ejemplo', /VerdePa
 // Mi historia
 await P.pg.locator('#escPrueba [data-e="prueba:ir:H"]').click(); await P.pg.waitForSelector('#escModal .fin-h', { timeout: 10000 });
 const h = await P.pg.locator('#escModal .fin-h').innerText();
-await foto(P.pg, 'profe_historia.png', '#escModal .esc-mcaja');
+await P.pg.waitForSelector('#escPruebaFija', { timeout: 8000 });
+await foto(P.pg, 'profe_historia.png');
 ok('Profesor: «Mi historia» se abre con la línea del tiempo', /Mi historia|Tu camino|línea del tiempo|superada/i.test(h), h.replace(/\s+/g, ' ').slice(0, 200));
+ok('Profesor: la barra de prueba queda por encima del modal', (await P.pg.locator('#escPruebaFija [data-e="prueba:saltar"], #escPruebaFija [data-e="prueba:ir:G"]').count()) >= 2);
 
-// Escaparate local (la barra fija queda por encima de «Mi historia»)
-const irG = P.pg.locator('#escPruebaFija [data-e="prueba:ir:G"], #escPrueba [data-e="prueba:ir:G"]');
-await irG.first().click(); await P.pg.waitForSelector('#escPesc', { timeout: 10000 });
+// Escaparate local (solo la barra fija, la del flujo queda detrás del modal)
+await P.pg.locator('#escPruebaFija [data-e="prueba:ir:G"]').click(); await P.pg.waitForSelector('#escPesc', { timeout: 10000 });
 const gtxt = await P.pg.locator('#escPesc').innerText();
 await foto(P.pg, 'profe_escaparate.png');
 ok('Profesor: el escaparate de prueba muestra la empresa y no es la votación real', /VerdePad/.test(gtxt) && /Vista previa del escaparate/.test(gtxt) && /no hay votación real|No hay votación real/i.test(gtxt), gtxt.replace(/\s+/g, ' ').slice(0, 180));
@@ -115,19 +116,19 @@ await A.pg.waitForSelector('#asig .as-tabs', { timeout: 30000 });
 await A.pg.locator('#asig .as-tabs [role=tab]', { hasText: 'Laboratorio' }).click(); await A.pg.waitForTimeout(800);
 await A.pg.locator('.ac-card, article', { hasText: 'Rumbo al empleo' }).first().locator('a').filter({ hasText: /Hacer|Jugar|Abrir|Entrar|actividad/ }).first().click();
 await A.pg.waitForSelector('#escRoot', { timeout: 20000 });
-// Intro: avanzar o cerrar hasta la sala, sin usar controles de prueba
-for (let i = 0; i < 8; i++) {
+await A.pg.waitForSelector('#escSala, #escModal [data-e="introsig"], #escModal [data-e="introfin"], #escModal [data-e="tutosig"], #escModal [data-e="tutofin"]', { timeout: 15000 });
+// Intro y tutorial: avanzar hasta la sala, sin usar controles de prueba
+for (let i = 0; i < 12; i++) {
   const fin = A.pg.locator('#escModal:not([hidden]) [data-e="introfin"], #escModal:not([hidden]) [data-e="tutofin"]');
   const sig = A.pg.locator('#escModal:not([hidden]) [data-e="introsig"], #escModal:not([hidden]) [data-e="tutosig"]');
-  if (await fin.count()) { await fin.first().click(); await A.pg.waitForTimeout(400); }
-  else if (await sig.count()) { await sig.first().click(); await A.pg.waitForTimeout(400); }
+  if (await fin.count()) { await fin.first().click(); await A.pg.waitForTimeout(450); }
+  else if (await sig.count()) { await sig.first().click(); await A.pg.waitForTimeout(450); }
   else break;
 }
-if (await A.pg.locator('#escModal:not([hidden]) [data-e="cerrar"], #escModal:not([hidden]) .esc-mx').count()) {
-  await A.pg.locator('#escModal:not([hidden]) .esc-mx, #escModal:not([hidden]) [data-e="cerrar"]').first().click();
-  await A.pg.waitForTimeout(300);
-}
-await A.pg.waitForSelector('#escSala, #escObjetivo', { timeout: 10000 });
+await A.pg.waitForFunction(() => {
+  const m = document.querySelector('#escModal');
+  return document.querySelector('#escSala') && (!m || m.hidden);
+}, { timeout: 10000 });
 await foto(A.pg, 'alumno_sin_barra.png');
 ok('Alumno: no aparece la barra de «Saltar paso»', (await A.pg.locator('#escPrueba, [data-e="prueba:saltar"], [data-e^="prueba:ir"]').count()) === 0);
 const ev0 = await A.pg.evaluate(() => window.localStorage.getItem('escape:profe-prueba'));
@@ -147,13 +148,13 @@ const bloqueado = await A.pg.evaluate(async () => {
 ok('Alumno: inyectar «Saltar paso» y fingir ser profesor no avanza ni rellena el CV', /E1|habitaci/i.test(bloqueado.mapa || 'E1') && !bloqueado.cv, JSON.stringify(bloqueado));
 
 // Las validaciones siguen bloqueando: abrir el CV y pulsar seguir sin escribir
-const ordenador = A.pg.locator('[data-e="usar:ordenador"], [data-e="ir:obj:ordenador"], [data-e="objetivo"]').first();
-if (await ordenador.count()) { await ordenador.click(); await A.pg.waitForTimeout(600); }
-const modal = await A.pg.locator('#escModal').innerText().catch(() => '');
-// Si el CV se abrió, intentar seguir vacío
-const seguir = A.pg.locator('#escModal [data-e="cvsig"], #escModal [data-e="cvok"], #escModal button.pri');
-if (await A.pg.locator('#escModal:not([hidden])').count() && await seguir.count()) {
-  await seguir.first().click(); await A.pg.waitForTimeout(400);
+const irObj = A.pg.locator('#escObjetivo [data-e="objetivo"], [data-e="usar:ordenador"]');
+if (await irObj.count()) { await irObj.first().click(); await A.pg.waitForTimeout(700); }
+else { await A.pg.locator('[data-e="ir:obj:ordenador"]').first().click({ timeout: 5000 }); await A.pg.waitForTimeout(700); }
+const modal = await A.pg.locator('#escModal:not([hidden])').innerText().catch(() => '');
+const seguir = A.pg.locator('#escModal:not([hidden]) [data-e="cvsig"]');
+if (await seguir.count()) {
+  await seguir.click(); await A.pg.waitForTimeout(400);
   const msg = await A.pg.locator('#escModal').innerText();
   ok('Alumno: sin rellenar, el CV no deja seguir y dice qué falta', /falta|Aún no|rellen|escribe|completa/i.test(msg), msg.replace(/\s+/g, ' ').slice(0, 160));
 } else {
