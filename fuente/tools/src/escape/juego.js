@@ -65,6 +65,7 @@ export class EscapeRoom {
     this.U.forEach((u) => { try { u(); } catch (e) { /* nada */ } }); this.panel?.destruir();
     this.host.removeEventListener('click', this._click); window.removeEventListener('keydown', this._kd); window.removeEventListener('keyup', this._ku);
     document.removeEventListener('visibilitychange', this._vis); window.removeEventListener('portal-apartados', this._ap); this.host.classList.remove('esc-host');
+    document.getElementById('escPruebaFija')?.remove();
   }
   // --------------------------------------------------------------------------- arranque y guardado
   async iniciar() {
@@ -116,7 +117,7 @@ export class EscapeRoom {
   pintarTodo() {
     const R = this.$('#escRoot'); if (!R) return; if (this.vista === 'juego' && !this.s) return;
     const tabs = this.prof ? `<div class="esc-tabs" role="tablist"><button role="tab" data-e="vista:panel" class="${this.vista === 'panel' ? 'on' : ''}">${ic('shield-check')} Panel del guardián</button><button role="tab" data-e="vista:juego" class="${this.vista === 'juego' ? 'on' : ''}">${ic('gamepad-2')} Probar el juego</button></div>` : '';
-    if (this.vista === 'panel') { R.innerHTML = tabs + '<div id="escPanel"></div>'; cancelAnimationFrame(this.raf); this.panel = this.panel || new PanelEscape(this.P, this.C); this.panel.montar(R.querySelector('#escPanel')); return; }
+    if (this.vista === 'panel') { R.innerHTML = tabs + '<div id="escPanel"></div>'; cancelAnimationFrame(this.raf); this.panel = this.panel || new PanelEscape(this.P, this.C); this.panel.montar(R.querySelector('#escPanel')); Prueba.elevarBarra(this); return; }
     this.panel?.destruir(); this.panel = null;
     const s = this.s; const E = this.E;
     const jug = M.escenasJugables(this.abiertas, this.sesiones(), this.saltos()); const SES = this.sesiones(); const NOS = new Set(M.noSuperadas(this.abiertas, this.saltos()));
@@ -136,6 +137,7 @@ export class EscapeRoom {
       <div class="esc-main"><section class="esc-salaw" aria-label="${esc(E.titulo)}"><div id="escSala"></div></section>
         <aside class="esc-lado" id="escLado" aria-live="polite"></aside></div>`;
     this.pintarSala(); this.pintarLado();
+    Prueba.elevarBarra(this);
     if (!this.$('#escModal').hidden) return;
     if (!this.s.log?.intro) return this.intro(0);
     let visto = false; try { visto = localStorage.getItem('escape:tuto') === '1'; } catch (e) { /* nada */ }
@@ -365,9 +367,10 @@ export class EscapeRoom {
     // La barra fija del portal (asignatura/menú) queda por encima del modal: dejamos hueco arriba para que no tape la «X» ni el título.
     try { const h = Math.max(0, ...[...document.querySelectorAll('.asigbar, header.top, .scr-top, .as-tabs')].map((el) => { const r = el.getBoundingClientRect(); return r.height && r.height < 220 && r.top <= 2 && !m.contains(el) ? r.bottom : 0; })); m.style.paddingTop = h ? `${Math.ceil(h) + 8}px` : ''; } catch (e) { /* nada */ }
     this.prepararCampos(m);
+    Prueba.elevarBarra(this);
     setTimeout(() => (m.querySelector('textarea,input,button.pri') || m.querySelector('button'))?.focus({ preventScroll: true }), 30);
   }
-  cerrarModal() { const m = this.$('#escModal'); if (!m || m.hidden) return; m.hidden = true; m.innerHTML = ''; this.accion = null; this.campoActivo = null; this.pintarLado(); if (this.vista === 'juego' && this.$('#escSala')) this.pintarSala(); if (!this.s.sencillo) this.$('#escPlano')?.focus({ preventScroll: true }); this.alCerrar?.(); this.alCerrar = null; }
+  cerrarModal() { const m = this.$('#escModal'); if (!m || m.hidden) return; m.hidden = true; m.innerHTML = ''; this.accion = null; this.campoActivo = null; this.pintarLado(); if (this.vista === 'juego' && this.$('#escSala')) this.pintarSala(); if (!this.s.sencillo) this.$('#escPlano')?.focus({ preventScroll: true }); this.alCerrar?.(); this.alCerrar = null; Prueba.elevarBarra(this); }
   // --------------------------------------------------------------------------- escritura propia: no se puede pegar
   registro(id, e = this.s.escena) { const ev = this.ev(e); const k = id; ev[k] = ev[k] || { t: '' }; ev[k].r = ev[k].r || M.nuevoRegistro(); const rk = e + ':' + k; return (this.reg[rk] = this.reg[rk] || Object.assign(M.nuevoRegistro(), ev[k].r)); }
   prepararCampos(raiz) {
