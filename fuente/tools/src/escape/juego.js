@@ -10,6 +10,7 @@ import { PanelEscape } from './panel.js';
 import { imprimirTexto } from './imprimir.js';
 import { ARTE } from './arte.js';
 import { abrirHistoria, anotarPuerta, anotarLlamada, anotarRepetir } from './final/historia.js';
+import * as Prueba from './profe-prueba.js';
 import { iniciarVoto } from './final/voto.js';
 import * as E5 from './e5/ui.js'; // E5 «Mi propia empresa» (spin-off, bloque F) y sus muebles
 // Objetos que son personas dibujadas en la escena: su diana es un aro transparente para que se vea la persona.
@@ -35,12 +36,14 @@ function pitido(tipo, mudo) {
 
 export class EscapeRoom {
   constructor(host, def, opts = {}) {
-    ponerCSS();
+    ponerCSS(); Prueba.ponerCSS();
     this.host = host; this.def = def; this.opts = opts; this.P = window.PORTAL || null;
     this.C = M.importarContenido(CONTENIDO);
     this.prof = !!opts.esProfesor;
-    this.fb = !this.prof && this.P?.rol === 'alumno' && this.P?.escape?.disponible?.() ? this.P.escape : null;
-    this.clave = 'escape:' + (this.P?.ambito?.() || 'anon');
+    // Vista de prueba del profesor: se marca solo si el rol interno es «profesor» (no basta un flag en la consola).
+    const prueba = Prueba.marcar(this);
+    this.fb = prueba ? null : (!this.prof && this.P?.rol === 'alumno' && this.P?.escape?.disponible?.() ? this.P.escape : null);
+    this.clave = prueba ? Prueba.CLAVE : 'escape:' + (this.P?.ambito?.() || 'anon');
     this.mudo = localStorage.getItem('escape:mudo') === '1';
     this.abiertas = new Set(); this.sinReglas = false; this.prof_doc = {}; this.reg = {}; this.U = [];
     this.vista = this.prof ? 'panel' : 'juego';
@@ -87,6 +90,7 @@ export class EscapeRoom {
   marcarURL() { const base = this.def ? `#asig/${this.def.asig}/actividades/${this.def.id}` : location.hash; const u = `${base}/${this.s.escena}`; if (location.hash !== u && this.vista === 'juego') history.replaceState(null, '', u); }
   guardar() {
     const s = this.s; s.log.actMs = Date.now();
+    if (Prueba.esVistaPrueba(this)) { Prueba.guardarPrueba(this); return; }
     try { localStorage.setItem(this.clave, JSON.stringify(s)); } catch (e) { /* lleno */ }
     if (!this.fb || this.sinReglas) return;
     clearTimeout(this.tGuardar);
@@ -121,7 +125,7 @@ export class EscapeRoom {
     const aviso = this.prof ? `<p class="esc-banda">${ic('info')} Vista del profesor: las puertas se abren sin PIN y no se guarda en el portal.</p>`
       : !this.fb ? `<p class="esc-banda">${ic('info')} Sin sesión: se guarda solo en este navegador y las puertas no se abren.</p>`
       : this.sinReglas ? `<p class="esc-banda mal">${ic('triangle-exclamation-point')} El escape room aún no está activado: avisa a tu profesor.</p>` : '';
-    R.innerHTML = `${tabs}${aviso}
+    R.innerHTML = `${tabs}${aviso}${Prueba.htmlBarra(this)}
       <header class="esc-top"><div class="esc-tit"><h1>${ic('door-open')} Rumbo al empleo</h1></div>
         <div class="esc-btns"><div class="esc-ener" title="Energía">${ic('battery-charging')}<span class="esc-ener-b" id="escEnergia" style="--v:${s.energia}%"></span></div><span class="esc-nube" id="escNube" title="Guardado">${ic('save')}</span>
           <button type="button" class="esc-b ic" data-e="sencillo" aria-pressed="${!!s.sencillo}" title="${s.sencillo ? 'Modo juego' : 'Modo sencillo'}" aria-label="${s.sencillo ? 'Modo juego' : 'Modo sencillo'}">${ic(s.sencillo ? 'gamepad-2' : 'layout-grid')}</button>
@@ -319,6 +323,7 @@ export class EscapeRoom {
   onClick(e) {
     const b = e.target.closest('[data-e]'); if (!b || !this.host.contains(b)) return;
     const [k, ...r] = b.dataset.e.split(':'); const v = r.join(':');
+    if (Prueba.clic(this, k, v)) return;
     if (k === 'vista') { this.vista = v; if (v === 'juego' && !this.s) return; this.pintarTodo(); return; }
     if (k === 'cerrar') return this.cerrarModal();
     if (k === 'nada') return;
