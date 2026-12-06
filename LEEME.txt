@@ -105,7 +105,7 @@ Las 8 lecciones compilan sin errores. Librerías: LiquidCrystal I2C 1.1.2, ESP32
 Adafruit SH110X 2.1.15, Adafruit GFX 1.13.0, Adafruit BMP280 3.0.0 (+ Unified Sensor, BusIO).
 P8 usa ledcAttach(): requiere core esp32 3.x.
 
-LIBRERÍAS DE TERCEROS (aula virtual · solo MIT, BSD o Apache)
+LIBRERÍAS DE TERCEROS (aula virtual · MIT, BSD o Apache; SIL OFL 1.1 en tipografías, autorizado por Pablo)
 - Firebase JS SDK (Apache-2.0), three.js (MIT), iconos Lucide (ISC, equivalente a MIT).
 - Exportación .docx del editor de documentos: código propio (sin librería).
 - pdf.js 3.11.174 de Mozilla (Apache-2.0): visor de PDF del portal, en vendor/pdfjs/ (licencia en LICENCIA.txt).
@@ -115,7 +115,7 @@ LIBRERÍAS DE TERCEROS (aula virtual · solo MIT, BSD o Apache)
 - Hoja de cálculo (fórmulas, gráficos y tabla dinámica): código propio (sin librería).
 - jsPDF 4.2.1 (MIT): «Exportar asignatura en PDF» y PDF de los cuestionarios, en vendor/jspdf/ (licencia en LICENSE).
   Se carga solo al exportar. El ZIP de la exportación es código propio (el mismo que el del .docx), sin JSZip.
-  Tipografía del ejemplo de diseño (rama grok-diseno-cristal): pila del sistema (ui-sans-serif, system-ui, Segoe UI, Helvetica Neue, Noto Sans, Liberation Sans). No se ha autoalojado una familia nueva: las más distintivas y profesionales (IBM Plex Sans, Source Sans 3, Inter, Geist) están bajo SIL Open Font License, fuera de la regla MIT/BSD/Apache de este repositorio. Decima Nova Pro ya estaba en fonts/ (licencia comercial; no se toca). Pendiente de que Pablo elija familia.
+  Tipografía del ejemplo de diseño (rama grok-diseno-cristal): Source Sans 3, versión 3.052 (Adobe), autoalojada en fonts/source-sans-3/ (WOFF2 variable, subconjuntos latin y latin-ext para el español). Licencia SIL Open Font License 1.1 (archivo OFL.txt junto a las fuentes). Origen: https://github.com/adobe-fonts/source-sans/releases/tag/3.052R. Pablo autorizó SIL OFL para las tipografías. La pila del sistema (ui-sans-serif, system-ui, Segoe UI, Helvetica Neue, Noto Sans, Liberation Sans) queda como recambio. Decima Nova Pro ya estaba en fonts/ (licencia comercial; no se toca).
 
 SUPERPROFE PABLO PARA ALUMNOS · v5 (secciones por asignatura, 19/11/2026)
 - Secciones: Avisos · Teoría · Ejercicios en clase · Tareas · Test · Exámenes · Laboratorio y «Gestión» (profesor).
