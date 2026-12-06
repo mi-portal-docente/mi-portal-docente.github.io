@@ -115,6 +115,7 @@ LIBRERÍAS DE TERCEROS (aula virtual · solo MIT, BSD o Apache)
 - Hoja de cálculo (fórmulas, gráficos y tabla dinámica): código propio (sin librería).
 - jsPDF 4.2.1 (MIT): «Exportar asignatura en PDF» y PDF de los cuestionarios, en vendor/jspdf/ (licencia en LICENSE).
   Se carga solo al exportar. El ZIP de la exportación es código propio (el mismo que el del .docx), sin JSZip.
+  Tipografía del ejemplo de diseño (rama grok-diseno-cristal): pila del sistema (ui-sans-serif, system-ui, Segoe UI, Helvetica Neue, Noto Sans, Liberation Sans). No se ha autoalojado una familia nueva: las más distintivas y profesionales (IBM Plex Sans, Source Sans 3, Inter, Geist) están bajo SIL Open Font License, fuera de la regla MIT/BSD/Apache de este repositorio. Decima Nova Pro ya estaba en fonts/ (licencia comercial; no se toca). Pendiente de que Pablo elija familia.
 
 SUPERPROFE PABLO PARA ALUMNOS · v5 (secciones por asignatura, 19/11/2026)
 - Secciones: Avisos · Teoría · Ejercicios en clase · Tareas · Test · Exámenes · Laboratorio y «Gestión» (profesor).
