@@ -3,7 +3,7 @@
 // Sirven al alumno (con su grupo + nº + PIN) y al profesor (vista previa).
 import { carasHTML } from './caras-ui.js';
 import { seccionesActivas } from '../lms/secciones.js';
-import { doc, setDoc, updateDoc, getDoc, serverTimestamp, arrayUnion } from 'firebase/firestore';
+import { doc, setDoc, updateDoc, getDoc, getDocFromServer, serverTimestamp, arrayUnion } from 'firebase/firestore';
 import { resumenIntentos, datosAlEmpezar, datosAlEntregar, entregasExamen } from '../act/intentos.js';
 import { esc } from './util.js';
 import { ic } from './ico.js';
@@ -13,6 +13,7 @@ import { preguntaHTML, leerRespuesta, enlazarPreguntas, solucionTexto, nombreTip
 import { crearModoExamen } from './modo-examen.js';
 import { montarPruebaProfe } from './prueba-profe.js';
 import { crearReloj } from './reloj-examen.js';
+import { crearControl, claveLocal, mezclarRespuestas, leerLocal, borrarLocal, textoEstado, conTiempo, cierrePorEntrega, TEXTO_ERROR, TEXTO_ENTREGA_KO } from './guardado-examen.js';
 import { txtEl, imgEl } from '../lms/preguntas.js';
 import { svgComponente } from './colores-ui.js';
 import { montarExplicacion } from './explicacion-ui.js';
@@ -129,7 +130,14 @@ export function crearVistas({ db, aula, rol, ses, uid }) {
     if (st.notas.get(it.id)) return h + notaHTML(it);
     if (tr?.estado === 'entregado') return h + '<div class="au-ok">✅ Examen entregado. Verás la nota cuando el profesor la publique.</div>';
     if (tr?.estado === 'en_curso' && now <= Math.min(v.hasta, tr.inicio + (v.limiteMin ? v.limiteMin * 60e3 : Infinity)) + 60e3) return h + '<div class="au-acts"><button class="btn primary" data-au="seguir">▶ Continuar el examen</button></div>';
-    if (tr) return h + '<div class="au-ok">⏱ Se acabó el tiempo. Se han guardado las respuestas que diste.</div>';
+    if (tr) {
+      const loc = rol === 'alumno' && al ? leerLocal(localStorage, claveLocal(it.id, al)) : null;
+      if (loc?.pendiente) {
+        return h + `<div class="au-aviso ex-aviso-inline" role="status">${ic('cloud-off')} ${esc(TEXTO_ERROR)}</div>
+          <div class="au-acts"><button class="btn primary" data-au="seguir">${ic('refresh-cw')} Seguir e intentar guardar</button></div>`;
+      }
+      return h + '<div class="au-ok">⏱ Se acabó el tiempo. Se han guardado las respuestas que diste.</div>';
+    }
     if (now < v.desde) return h + `<p class="au-vacio">El examen se abrirá el ${esc(fFecha(v.desde))}.</p>`;
     if (now > v.hasta) return h + '<p class="au-vacio">El plazo del examen ha terminado.</p>';
     const me = it.examen?.sinExternos || it.sinExternos ? '<div class="au-aviso ex-modo-aviso pb-aviso">' + ic('shield-check') + ' <b>Prueba sin elementos externos</b>: esta prueba registra si sales de la pantalla y se bloquea. Se abre a pantalla completa; si sales de la pestaña, de la ventana o de la pantalla completa, solo podrás seguir con el código de tu profesor. No se puede pegar texto.</div>' : it.examen?.pantallaCompleta ? '<div class="au-aviso ex-modo-aviso">' + ic('shield-check') + ' <b>Modo examen</b>: se abrirá a pantalla completa. Si sales de la pestaña o de la pantalla completa, queda anotada la hora y cuánto tiempo (lo ve solo tu profesor). No anula el examen.</div>' : '';
@@ -239,6 +247,65 @@ export function crearVistas({ db, aula, rol, ses, uid }) {
     } finally { btn.disabled = false; }
   }
 
+  // ---------------------------------------------------------------- aviso de guardado del examen
+  let tAvisoOk = null;
+  function quitarAvisoGuardado() {
+    clearTimeout(tAvisoOk); tAvisoOk = null;
+    document.getElementById('exAvisoGuardado')?.remove();
+    document.body.classList.remove('con-aviso-guardado');
+  }
+  function pintarAvisoGuardado(st) {
+    let el = document.getElementById('exAvisoGuardado');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'exAvisoGuardado';
+      el.setAttribute('aria-live', 'polite');
+      el.addEventListener('click', (e) => { if (e.target.closest('[data-ex-reintentar]')) ex.ctrl?.reintentar(); });
+      (document.getElementById('auReloj') || document.body).appendChild(el);
+    } else {
+      const host = document.getElementById('auReloj') || document.body;
+      if (el.parentNode !== host) host.appendChild(el);
+    }
+    if (st.error) {
+      clearTimeout(tAvisoOk); tAvisoOk = null;
+      el.className = 'ex-aviso-guardado on'; el.setAttribute('role', 'status');
+      el.innerHTML = `${ic('cloud-off')}<span>${TEXTO_ERROR}</span><button type="button" class="btn small" data-ex-reintentar>${ic('refresh-cw')} Reintentar</button>`;
+      document.body.classList.add('con-aviso-guardado');
+    } else if (st.okReciente) {
+      el.className = 'ex-aviso-guardado on ok'; el.setAttribute('role', 'status');
+      el.innerHTML = `${ic('circle-check')}<span>Guardado</span>`;
+      document.body.classList.add('con-aviso-guardado');
+      clearTimeout(tAvisoOk);
+      tAvisoOk = setTimeout(() => { el.classList.remove('on'); document.body.classList.remove('con-aviso-guardado'); }, 2800);
+    } else {
+      el.classList.remove('on'); el.innerHTML = '';
+      document.body.classList.remove('con-aviso-guardado');
+    }
+    ex.reloj?.setGuardado?.(st.estado || '');
+  }
+  function arrancarGuardado(it) {
+    ex.ctrl?.parar();
+    const clave = claveLocal(it.id, al);
+    const ref = () => doc(db, 'trabajos', idTrabajo(it.id, ses.grupo, ses.numero));
+    ex.ctrl = crearControl({
+      store: localStorage, clave,
+      escribir: (resp) => conTiempo(updateDoc(ref(), { respuestas: resp, fecha: serverTimestamp() })),
+      onCambio: pintarAvisoGuardado,
+    });
+    const loc = ex.ctrl.hidratar();
+    const fechaServ = st.trabajos.get(it.id)?.fecha;
+    ex.resp = mezclarRespuestas(ex.resp, loc, fechaServ);
+    if (loc?.pendiente) void ex.ctrl.guardar(ex.resp);
+    else if (ex.reloj && loc && !loc.pendiente && loc.t) ex.reloj.setGuardado?.(textoEstado(loc.t));
+  }
+  function cerrarExamen({ guardar = false } = {}) {
+    clearTimeout(ex.tGuardar);
+    if (guardar) void guardarExamen();
+    ex.ctrl?.parar(); ex.ctrl = null;
+    quitarAvisoGuardado();
+    modo?.parar(true);
+    clearInterval(ex.timer); ex.reloj?.quitar(); ex.reloj = null; ex.id = null; ex.examen = null;
+  }
+
   // ---------------------------------------------------------------- examen (alumno)
   function limiteDe(it, tr) { const v = ventana(it); return Math.min(v.hasta, v.limiteMin ? tr.inicio + v.limiteMin * 60e3 : Infinity); }
   async function empezar(btn) {
@@ -257,6 +324,8 @@ export function crearVistas({ db, aula, rol, ses, uid }) {
     if (!examen) throw { code: 'permission-denied' };
     const tr = st.trabajos.get(it.id) || { inicio: Date.now(), respuestas: {} };
     Object.assign(ex, { id: it.id, examen, resp: { ...(tr.respuestas || {}) }, guardado: Date.now(), enviando: false, error: '' });
+    const loc0 = rol === 'alumno' && al ? leerLocal(localStorage, claveLocal(it.id, al)) : null;
+    ex.resp = mezclarRespuestas(ex.resp, loc0, tr.fecha);
     const V = versionAlumno(examen, it.id, al); const s = V.semilla; const qs = V.preguntas; // 6c: su versión (orden, opciones y datos)
     const r = (q) => ex.resp[q.id];
     actual.el.innerHTML = barraSup() + `<div class="au-page au-examen">${cabeceraItem(it)}
@@ -269,12 +338,13 @@ export function crearVistas({ db, aula, rol, ses, uid }) {
     if (sinExt(it)) await modo.asegurarPrueba(it).catch(() => { });
     const v = ventana(it); const fin = limiteDe(it, tr);
     ex.reloj?.quitar(); ex.reloj = crearReloj({ fin, inicio: v.limiteMin ? Math.min(fin, tr.inicio || Date.now()) : Math.min(Date.now(), v.desde || Date.now()), sinLimite: !v.limiteMin || fin < (tr.inicio || 0) + v.limiteMin * 60e3 });
+    if (rol === 'alumno') arrancarGuardado(it);
     clearInterval(ex.timer); ex.timer = setInterval(() => tic(it), 1000); tic(it);
   }
   function tic(it) {
     const tr = st.trabajos.get(it.id); const el = document.getElementById('auReloj');
     if (!el || ex.id !== it.id || !document.getElementById('auExamen')) { clearInterval(ex.timer); ex.reloj?.quitar(); ex.reloj = null; return; }
-    if (tr?.estado === 'entregado') { modo?.parar(true); clearInterval(ex.timer); ex.reloj?.quitar(); ex.reloj = null; ex.id = null; ex.examen = null; renderItem(actual.el, it.id); return; }
+    if (cierrePorEntrega(tr)) { const id = it.id; if (al) borrarLocal(localStorage, claveLocal(id, al)); cerrarExamen(); renderItem(actual.el, id); return; }
     const s = ex.reloj ? ex.reloj.tic() : 0;
     if (s <= 0 && !ex.enviando) entregarExamen(true);
   }
@@ -295,6 +365,7 @@ export function crearVistas({ db, aula, rol, ses, uid }) {
   async function guardarExamen() {
     if (!ex.id || ex.enviando) return;
     ex.guardado = Date.now();
+    if (ex.ctrl) return ex.ctrl.guardar(ex.resp);
     try { await updateDoc(doc(db, 'trabajos', idTrabajo(ex.id, ses.grupo, ses.numero)), { respuestas: ex.resp, fecha: serverTimestamp() }); } catch (e) { /* se reintenta al entregar */ }
   }
   async function entregarExamen(auto) {
@@ -302,17 +373,25 @@ export function crearVistas({ db, aula, rol, ses, uid }) {
     const f = document.getElementById('auExamen'); if (f) leerRespuestas(f);
     if (!auto && !await confirmar('¿Entregar el examen? Después ya no podrás cambiar las respuestas.')) return;
     ex.enviando = true; clearTimeout(ex.tGuardar);
-    const msg = document.getElementById('auMsg'); if (msg) msg.textContent = 'Entregando…';
+    const msg = document.getElementById('auMsg'); if (msg) { msg.textContent = 'Entregando…'; msg.className = 'au-msg'; }
     const id = ex.id;
-    try {
-      await updateDoc(doc(db, 'trabajos', idTrabajo(id, ses.grupo, ses.numero)), { respuestas: ex.resp, estado: 'entregado', fecha: serverTimestamp() });
-      modo?.parar(true);
-      clearInterval(ex.timer); ex.reloj?.quitar(); ex.reloj = null; ex.id = null; ex.examen = null; renderItem(actual.el, id);
-    } catch (e) {
+    const escribirEntrega = (resp) => conTiempo(updateDoc(doc(db, 'trabajos', idTrabajo(id, ses.grupo, ses.numero)), { respuestas: resp, estado: 'entregado', fecha: serverTimestamp() }));
+    const r = ex.ctrl ? await ex.ctrl.entregar(ex.resp, escribirEntrega) : await escribirEntrega(ex.resp).then(() => ({ ok: true }), (e) => ({ ok: false, error: e }));
+    if (!r.ok) {
+      // La escritura puede haber llegado al servidor aunque el cliente haya perdido la respuesta (tiempo o red).
+      const confirmado = await conTiempo(getDocFromServer(doc(db, 'trabajos', idTrabajo(id, ses.grupo, ses.numero))), 2500).then((s) => s.data()?.estado === 'entregado').catch(() => false);
+      if (confirmado) {
+        if (al) borrarLocal(localStorage, claveLocal(id, al));
+        cerrarExamen();
+        renderItem(actual.el, id);
+        return;
+      }
       ex.enviando = false;
-      if (msg) { msg.textContent = auto ? '⏱ Se acabó el tiempo: se han guardado las últimas respuestas enviadas.' : '❌ No se ha podido entregar. Revisa la conexión y vuelve a pulsar.'; msg.className = 'au-msg ko'; }
-      if (auto) { clearInterval(ex.timer); ex.reloj?.quitar(); ex.reloj = null; ex.id = null; ex.examen = null; }
+      if (msg) { msg.textContent = TEXTO_ENTREGA_KO; msg.className = 'au-msg ko'; }
+      return;
     }
+    cerrarExamen();
+    renderItem(actual.el, id);
   }
 
   // ---------------------------------------------------------------- vista previa del profesor
@@ -400,7 +479,7 @@ export function crearVistas({ db, aula, rol, ses, uid }) {
   const alCambiar = (e) => { const f = e.target.closest?.('#auExamen'); if (f && ex.examen) { leerRespuestas(f); programarGuardado(); } };
   document.addEventListener('change', alCambiar); document.addEventListener('input', alCambiar);
   window.addEventListener('hashchange', () => { if (!ex.id && modo?.activo && actual?.tipo === 'item' && !location.hash.startsWith('#trabajo/' + actual.id)) modo.parar(true); });
-  window.addEventListener('hashchange', () => { if (ex.id && !location.hash.startsWith('#trabajo/' + ex.id)) { guardarExamen(); modo?.parar(true); clearInterval(ex.timer); ex.reloj?.quitar(); ex.reloj = null; ex.id = null; ex.examen = null; } });
+  window.addEventListener('hashchange', () => { if (ex.id && !location.hash.startsWith('#trabajo/' + ex.id)) cerrarExamen({ guardar: true }); });
 
   // ---------------------------------------------------------------- actividades de clase (alumno)
   // Tarea de tipo «actividad» publicada para su grupo que enlaza a esta actividad (#asig/<a>/actividades/<id>).

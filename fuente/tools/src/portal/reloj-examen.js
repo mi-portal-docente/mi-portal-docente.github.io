@@ -26,7 +26,8 @@ export function crearReloj({ id = 'auReloj', fin, inicio, sinLimite = false, ext
   document.getElementById(id)?.remove();
   const el = document.createElement('div'); el.className = 'ex-reloj'; el.id = id; el.setAttribute('role', 'timer');
   el.innerHTML = `<div class="ex-reloj-in"><div class="ex-reloj-n">${ic('timer')}<span class="ex-sr">Tiempo restante: </span><b class="ex-reloj-t">--:--</b></div>
-    <div class="ex-reloj-sub">${sinLimite ? 'hasta que cierre' : 'te quedan'}${extra ? ' · ' + extra : ''}</div>
+    <div class="ex-reloj-lado"><div class="ex-reloj-sub">${sinLimite ? 'hasta que cierre' : 'te quedan'}${extra ? ' · ' + extra : ''}</div>
+    <div class="ex-guardado" hidden></div></div>
     <div class="ex-reloj-barra" aria-hidden="true"><i></i></div></div>`;
   document.body.appendChild(el); document.body.classList.add('con-reloj');
   const total = Math.max(1, (fin - inicio) / 1000); const avisados = new Set();
@@ -40,7 +41,12 @@ export function crearReloj({ id = 'auReloj', fin, inicio, sinLimite = false, ext
     else if (s > 60 && s <= 300 && !avisados.has(5)) { avisados.add(5); aviso('Te quedan 5 minutos', { tipo: 'ambar' }); }
     return s;
   }
+  function setGuardado(texto) {
+    const g = el.querySelector('.ex-guardado'); if (!g) return;
+    const s = String(texto || '').trim();
+    g.hidden = !s; g.textContent = s;
+  }
   function quitar() { el.remove(); if (!document.querySelector('.ex-reloj')) document.body.classList.remove('con-reloj'); }
   tic();
-  return { tic, quitar, el };
+  return { tic, quitar, setGuardado, el };
 }
