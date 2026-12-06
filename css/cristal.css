@@ -498,7 +498,7 @@ body:not(:has(.cx, .vv, .labg)) :is(
   .org-stat, .au-facts div, .cl-h, .au-mia, .ac-lado,
   .esp-entrega, .pl-prog, .xp, .lg-card, .p5-izq, .p5-der,
   .lb-ent, .ifl section, .cb-panel, .pi-tarea, .pi-entrada,
-  .en-coms-w, .gs-hero, .gs, [class*="card"]:not(.cx *):not(.vv *):not(.labg *)
+  .en-coms-w, .gs-hero, .gs, [class*="card"]:not(.cx *):not(.vv *):not(.labg *):not(#escModal *):not(.esc-pcard)
 ) {
   background: var(--glass) !important;
   background-color: var(--glass) !important;
@@ -793,4 +793,26 @@ body:has(.labg) .labg { background: revert-layer; }
     min-height: 34px;
     gap: 4px;
   }
+}
+
+/* El modal del escape no hereda el cristal: un backdrop-filter en .esc-pcard
+   (u otro hijo) crea un contexto de apilado y deja el botón cerrar (.esc-mx)
+   debajo, inclicable. El panel del escape sí lleva cristal; el diálogo no. */
+#escModal, #escModal * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+#escModal .esc-mcaja {
+  background: #fff;
+}
+#escModal .esc-pcard {
+  background: #fffbea !important;
+  background-color: #fffbea !important;
+  border: 1px solid #f6e2a0 !important;
+  box-shadow: none !important;
+  border-radius: 14px;
+}
+#escModal .esc-mx {
+  z-index: 2;
+  position: absolute;
 }
