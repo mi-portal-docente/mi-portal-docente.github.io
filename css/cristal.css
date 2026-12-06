@@ -1674,3 +1674,38 @@ body.scr-act .as-tabs.as-secs,
 #act:has(#escRoot) .as-tabs.as-secs {
   display: none !important;
 }
+
+/* Reloj del examen y aviso de autoguardado: tipografía y cristal unificados.
+   El botón Reintentar queda por encima del desenfoque (no se tapa el clic). */
+.ex-reloj, .ex-aviso-guardado, .ex-toast, .ex-portada-t {
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+.ex-reloj { overflow: visible; }
+.ex-reloj-in {
+  background: var(--glass-fuerte);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border-color: var(--glass-borde);
+  box-shadow: var(--sh1);
+}
+.ex-reloj-n { font-weight: var(--peso-bd); letter-spacing: -.03em; }
+.ex-guardado { font-weight: var(--peso-sem); }
+.ex-aviso-guardado {
+  background: var(--glass-fuerte);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--sh1);
+  font-weight: var(--peso-sem);
+  pointer-events: auto;
+  overflow: visible;
+}
+.ex-aviso-guardado .btn {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+}
+html[data-theme="dark"] .ex-reloj-in,
+html[data-theme="dark"] .ex-aviso-guardado {
+  background: var(--glass-fuerte);
+}
