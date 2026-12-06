@@ -19,34 +19,49 @@
   --azul: #506C88;
   --azul-tint: rgba(80, 108, 136, .12);
 
-  --glass: rgba(255, 255, 255, .58);
-  --glass-fuerte: rgba(255, 255, 255, .78);
-  --glass-borde: rgba(255, 255, 255, .86);
-  --glass-hilite: inset 0 1px 1px rgba(255, 255, 255, .95), inset 0 0 0 .5px rgba(255, 255, 255, .45);
-  --blur: saturate(180%) blur(22px);
-  --r-xs: 10px; --r-sm: 14px; --r: 18px; --r-lg: 24px; --r-xl: 32px;
+  --glass: rgba(255, 255, 255, .50);
+  --glass-fuerte: rgba(255, 255, 255, .58);
+  --glass-borde: rgba(255, 255, 255, .40);
+  --glass-hilite: inset 0 1px 1px rgba(255, 255, 255, .70), inset 0 0 0 1px rgba(255, 255, 255, .28);
+  --blur: saturate(180%) blur(28px);
+  --r-xs: 12px; --r-sm: 16px; --r: 24px; --r-lg: 28px; --r-xl: 36px;
+  --card: rgba(255, 255, 255, .52);
+  --card2: rgba(255, 255, 255, .40);
+  --sep: rgba(80, 108, 136, .14);
+  --sep2: rgba(80, 108, 136, .16);
+  --claro: rgba(80, 108, 136, .14);
+  --fill: rgba(255, 255, 255, .28);
+  --fill2: rgba(255, 255, 255, .18);
 
-  /* Fondo abstracto: solo acento rojo y pizarra, sin foto ni morado. */
-  --fondo: #f3f5f8;
+  /* Fondo abstracto bien visible detrás del cristal (sin foto ni morado).
+     El desenfoque de la malla se deja bajo: si no, las manchas se lavan. */
+  --fondo: #d8deea;
+  --fondo-blur: 8px;
   --fondo-malla:
-    radial-gradient(ellipse 90% 70% at 0% -10%, rgba(222, 7, 20, .16), transparent 62%),
-    radial-gradient(ellipse 80% 60% at 100% 0%, rgba(80, 108, 136, .20), transparent 58%),
-    radial-gradient(ellipse 70% 50% at 80% 110%, rgba(80, 108, 136, .12), transparent 60%);
+    radial-gradient(ellipse 80% 55% at 0% 0%, rgba(222, 7, 20, .42), transparent 58%),
+    radial-gradient(ellipse 70% 50% at 100% 0%, rgba(80, 108, 136, .48), transparent 55%),
+    radial-gradient(ellipse 55% 45% at 85% 100%, rgba(80, 108, 136, .36), transparent 58%),
+    radial-gradient(ellipse 50% 40% at 10% 95%, rgba(222, 7, 20, .22), transparent 52%),
+    radial-gradient(ellipse 40% 30% at 50% 40%, rgba(255, 255, 255, .35), transparent 70%);
   --fondo-velo: var(--fondo-malla);
-  --sh1: var(--glass-hilite), 0 1px 2px rgba(31, 41, 51, .06), 0 10px 28px rgba(31, 41, 51, .08);
-  --sh2: var(--glass-hilite), 0 4px 10px rgba(31, 41, 51, .07), 0 18px 40px rgba(31, 41, 51, .11);
+  --sh1: var(--glass-hilite), 0 8px 28px rgba(31, 41, 55, .10);
+  --sh2: var(--glass-hilite), 0 16px 48px rgba(31, 41, 55, .14);
   --esquina-w: 96px;
 }
 
 html[data-theme="dark"] {
-  --glass: rgba(28, 28, 30, .62);
-  --glass-fuerte: rgba(44, 44, 46, .78);
-  --glass-borde: rgba(255, 255, 255, .12);
-  --fondo: #1c1c1e;
+  --glass: rgba(28, 28, 30, .48);
+  --glass-fuerte: rgba(44, 44, 46, .58);
+  --glass-borde: rgba(255, 255, 255, .18);
+  --card: rgba(44, 44, 46, .52);
+  --card2: rgba(44, 44, 46, .40);
+  --fondo: #1a1c22;
+  --fondo-blur: 8px;
   --fondo-malla:
-    radial-gradient(ellipse 90% 70% at 0% -10%, rgba(222, 7, 20, .22), transparent 62%),
-    radial-gradient(ellipse 80% 60% at 100% 0%, rgba(80, 108, 136, .28), transparent 58%),
-    radial-gradient(ellipse 70% 50% at 80% 110%, rgba(80, 108, 136, .16), transparent 60%);
+    radial-gradient(ellipse 80% 55% at 0% 0%, rgba(222, 7, 20, .38), transparent 58%),
+    radial-gradient(ellipse 70% 50% at 100% 0%, rgba(80, 108, 136, .42), transparent 55%),
+    radial-gradient(ellipse 55% 45% at 85% 100%, rgba(80, 108, 136, .30), transparent 58%),
+    radial-gradient(ellipse 50% 40% at 10% 95%, rgba(222, 7, 20, .20), transparent 52%);
 }
 
 /* ---------- cristal como estándar (no en el banco 3D) ---------- */
@@ -389,4 +404,393 @@ summary.btn.tiny {
 
 @media (max-width: 420px) {
   .scr-top:not(.asb-top) .top-nav-a[href="#panel"] { display: none; }
+}
+
+
+/* =====================================================================================
+   Visión «cristal» (2.ª pasada): malla visible, superficies translúcidas, cromo flotante,
+   tipografía más grande y menos ruido. No se aplica al banco 3D (.cx, .vv, .labg).
+   ===================================================================================== */
+
+html:not(:has(.cx, .vv, .labg)),
+body.scr-subjects, body.scr-asig, body.scr-aula, body.scr-panelprof, body.scr-biblio, body.scr-inicio {
+  background-color: var(--fondo) !important;
+  background-image: var(--fondo-malla);
+  background-attachment: fixed;
+  background-size: cover;
+}
+
+/* La malla de cada pantalla (ya pintada en ::before) deja de diluirse */
+body.scr-subjects #subjects::before,
+body.scr-asig #asig::before,
+body.scr-aula #aula::before,
+body.scr-panelprof #panelprof::before,
+body.scr-biblio #biblio::before,
+.gate::before, #cover::before {
+  filter: blur(var(--fondo-blur, 8px));
+  transform: none;
+  opacity: 1;
+  background: var(--fondo-malla);
+}
+
+/* Las pantallas son fijas sobre el laboratorio 3D: no pueden ser transparentes
+   del todo (se vería el banco). Fondo tintado + malla en ::before. */
+body.scr-subjects #subjects,
+body.scr-asig #asig,
+body.scr-aula #aula,
+body.scr-panelprof #panelprof,
+body.scr-biblio #biblio,
+.gate, #cover, .screen,
+#act:not(:has(.cx, .vv, .labg)) {
+  background-color: var(--fondo) !important;
+  background-image: none;
+  border-bottom: 0;
+}
+.crumbs { background: transparent !important; border: 0 !important; box-shadow: none; padding-top: 10px; padding-bottom: 4px; color: var(--gris); }
+
+/* El cromo del laboratorio (header.top, lesson-strip) vive DETRÁS de las
+   pantallas .screen (z-index 40). No se puede elevar: si no, se ve a través. */
+body:is(.scr-panelprof, .scr-asig, .scr-aula, .scr-biblio, .scr-subjects, .scr-inicio) > header.top,
+body:is(.scr-panelprof, .scr-asig, .scr-aula, .scr-biblio, .scr-subjects, .scr-inicio) > .lesson-strip,
+body:is(.scr-panelprof, .scr-asig, .scr-aula, .scr-biblio, .scr-subjects, .scr-inicio) > .stepbar,
+body:is(.scr-panelprof, .scr-asig, .scr-aula, .scr-biblio, .scr-subjects, .scr-inicio) > .vtools {
+  display: none !important;
+}
+
+/* Encabezado del portal: cápsula de cristal flotante (no header.top del lab) */
+body:is(.scr-panelprof, .scr-asig, .scr-aula, .scr-biblio, .scr-subjects) .scr-top:not(.asb-top) {
+  position: sticky;
+  top: 10px;
+  z-index: 6;
+  margin: 10px 16px 6px;
+  width: auto;
+  max-width: calc(100% - 32px);
+  box-sizing: border-box;
+  border-radius: 999px;
+  border: 1px solid var(--glass-borde) !important;
+  border-bottom: 1px solid var(--glass-borde) !important;
+  background: var(--glass) !important;
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--sh1);
+}
+.scr-top .brand, .scr-top .brand-n { font-size: 20px; font-weight: 700; letter-spacing: -.03em; }
+
+/* Barra de la asignatura (labs / escape): misma cápsula */
+.asigbar { background: transparent !important; border: 0 !important; box-shadow: none; }
+.asigbar .asb-top {
+  margin: 8px 12px 0;
+  border-radius: 999px;
+  border: 1px solid var(--glass-borde) !important;
+  background: var(--glass) !important;
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--sh1);
+}
+
+/* Superficies: cristal real, radio grande, sin blanco plano */
+body:not(:has(.cx, .vv, .labg)) :is(
+  .pn-card, .pn-grupo, .pn-g, .ap-card, .ac-card, .subj:not(.off),
+  .as-hero-in, .mt-det, .pn-det, .esc-tabs, .gate-card,
+  .pn-t, .ap-tabla, .ap-tabla-wrap, section.pn-sec, .as-sec,
+  .au-q, .cl-modal .cl-dlg, .au-sec, .org-box, .ap-unidad,
+  .cl-anuncio-f, .cl-post, .pn-vacio, .as-vacio, .cl-vacio,
+  .org-stat, .au-facts div, .cl-h, .au-mia, .ac-lado,
+  .esp-entrega, .pl-prog, .xp, .lg-card, .p5-izq, .p5-der,
+  .lb-ent, .ifl section, .cb-panel, .pi-tarea, .pi-entrada,
+  .en-coms-w, .gs-hero, .gs, [class*="card"]:not(.cx *):not(.vv *):not(.labg *)
+) {
+  background: var(--glass) !important;
+  background-color: var(--glass) !important;
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-borde) !important;
+  box-shadow: var(--sh1);
+  border-radius: var(--r-lg);
+}
+.as-hero { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: transparent !important; box-shadow: none !important; border: 0 !important; }
+.as-hero-in { border-radius: var(--r-lg); }
+
+/* Campos translúcidos (el !important de ios.css usa --card; lo reforzamos) */
+body:not(:has(.cx, .vv, .labg)) :is(
+  input[type=text], input[type=search], input[type=password], input[type=number],
+  input[type=email], input[type=url], input[type=time], input[type=date],
+  input[type=datetime-local], select, textarea
+) {
+  background-color: rgba(255, 255, 255, .38) !important;
+  border: 1px solid var(--glass-borde) !important;
+  border-radius: 16px !important;
+  box-shadow: none;
+}
+html[data-theme="dark"] body:not(:has(.cx, .vv, .labg)) :is(
+  input[type=text], input[type=search], input[type=password], input[type=number],
+  input[type=email], input[type=url], input[type=time], input[type=date],
+  input[type=datetime-local], select, textarea
+) {
+  background-color: rgba(44, 44, 46, .45) !important;
+}
+
+/* Tablas: cristal, sin filas planas de #fff */
+.ap-tabla-wrap, .ap-tabla, .ap-tabla-calif, .pn-t, .tbl {
+  background: var(--glass) !important;
+  border-radius: var(--r);
+}
+.ap-tabla-calif tbody th.ap-n,
+.ap-tabla-calif tbody tr:nth-child(even) th.ap-n,
+.ap-tabla-calif tbody tr:nth-child(even) td.ap-c {
+  background: rgba(255, 255, 255, .28) !important;
+}
+
+/* Tipografía: títulos más grandes, secundario más ligero, más aire */
+.pn-h1, .as-hero h1, h1.pn-h1 {
+  font-size: clamp(28px, 4vw, 38px) !important;
+  font-weight: 750 !important;
+  letter-spacing: -.035em;
+  line-height: 1.1;
+  margin-bottom: 4px;
+}
+.pn-card, .pn-grupo, .ap-card, .as-hero-in, .mt-det, section.pn-sec {
+  padding: 26px 28px;
+}
+.pn-layout { gap: 28px; }
+
+/* Texto de ayuda: no llena la página; se muestra al pasar por el icono «i» */
+.pn-h1 { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.pn-h1::after {
+  content: "i";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px; height: 22px;
+  border-radius: 999px;
+  background: rgba(80, 108, 136, .16);
+  color: var(--a-t, #3d556c);
+  font: italic 700 12px/1 Georgia, "Times New Roman", serif;
+  cursor: help;
+  flex: none;
+}
+.pn-h1 + .pn-desc {
+  position: absolute;
+  z-index: 8;
+  max-width: min(28rem, 90%);
+  margin: 8px 0 0;
+  padding: 12px 16px;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--gris);
+  background: var(--glass-fuerte);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-borde);
+  border-radius: 16px;
+  box-shadow: var(--sh2);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-4px);
+  transition: opacity .18s ease, transform .18s ease;
+}
+.pn-h1:hover + .pn-desc,
+.pn-h1:focus-within + .pn-desc,
+.pn-desc:hover {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+/* El bloque necesita un ancla de posición */
+.pn > header, .pn-main, .pn-cuerpo, #pnMain, .pn-layout > main { position: relative; }
+
+/* Escritorio: barra lateral flotante, icono + etiqueta corta, activa en píldora roja */
+@media (min-width: 901px) {
+  .pn-layout { grid-template-columns: 120px minmax(0, 1fr); gap: 28px; padding: 8px 8px 24px; }
+  .pn-nav {
+    position: sticky;
+    top: 88px;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 10px;
+    margin: 0;
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--blur);
+    backdrop-filter: var(--blur);
+    border: 1px solid var(--glass-borde);
+    border-radius: 28px;
+    box-shadow: var(--sh2);
+  }
+  .pn-g { background: transparent; border: 0; box-shadow: none; padding: 0; gap: 4px; }
+  .pn-gt {
+    display: block;
+    font-size: 10px;
+    letter-spacing: .08em;
+    color: var(--gris);
+    text-align: center;
+    padding: 8px 0 4px;
+  }
+  .pn-nav a {
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    min-height: 64px;
+    padding: 8px 6px;
+    border-radius: 18px;
+    font-size: 11px;
+    font-weight: 600;
+    text-align: center;
+    white-space: normal;
+    line-height: 1.15;
+    color: var(--tinta);
+    background: transparent;
+    box-shadow: none;
+    border: 0;
+  }
+  .pn-nav a .pn-txt-largo { display: none; }
+  .pn-nav a .pn-txt-corto { display: block; }
+  .pn-nav a .pn-n {
+    position: static;
+    margin: 0;
+    font-size: 10px;
+    line-height: 1.2;
+    padding: 1px 5px;
+    max-width: 100%;
+    background: rgba(255,255,255,.45);
+  }
+  .pn-nav a.on .pn-n { background: rgba(255,255,255,.28); }
+}
+
+/* Activo: solo el acento rojo, en píldora */
+.pn-nav a.on,
+.as-tabs a.on,
+.asb-tabs a.on,
+.top-nav-a.on,
+.gate-tabs button.on,
+.pn-pill.on, .cc-tab.on, .ap-vista-b.on {
+  background: var(--acc) !important;
+  color: #fff !important;
+  box-shadow: 0 6px 16px rgba(222, 7, 20, .28);
+  border-color: transparent !important;
+}
+.pn-nav a.on .pn-n, .as-tabs a.on .as-n { background: rgba(255,255,255,.28); color: #fff; }
+.top-nav-a:not(.on), .pn-nav a:not(.on), .as-tabs a:not(.on) { color: var(--tinta); }
+
+/* Acciones primarias: rojo. El resto, cristal neutro. */
+.btn:not(.primary):not(.pn-peligro),
+.btn.tiny {
+  background: rgba(255, 255, 255, .36);
+  color: var(--tinta);
+  border: 1px solid var(--glass-borde);
+  box-shadow: none;
+}
+.btn.primary, .btn.rojo, a.btn.primary {
+  background: var(--acc) !important;
+  color: #fff !important;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: 0 8px 20px rgba(222, 7, 20, .25);
+}
+
+/* Número grande como único foco */
+.gs-hero-n, .gs-n, [class*="hero-n"] {
+  font-size: clamp(52px, 8vw, 72px);
+  font-weight: 750;
+  letter-spacing: -.05em;
+  line-height: .95;
+  color: var(--tinta);
+}
+
+/* Móvil: barra inferior flotante de cristal (no casi opaca) */
+@media (max-width: 720px) {
+  .as-tabs.as-secs {
+    left: 12px; right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    background: var(--glass) !important;
+    -webkit-backdrop-filter: var(--blur);
+    backdrop-filter: var(--blur);
+    border: 1px solid var(--glass-borde);
+    border-radius: 28px;
+    box-shadow: var(--sh2);
+  }
+  html[data-theme="dark"] .as-tabs.as-secs {
+    background: var(--glass) !important;
+  }
+}
+@media (max-width: 900px) {
+  .pn-nav {
+    background: var(--glass) !important;
+    border-radius: 999px;
+    margin: 4px 8px 16px;
+    box-shadow: var(--sh1);
+  }
+  .pn-nav a.on { background: var(--acc) !important; color: #fff !important; }
+}
+
+/* Pestañas de sección en escritorio: píldora de cristal flotante */
+.as-tabs:not(.as-secs), .as-tabs.as-secs {
+  background: var(--glass);
+  border: 1px solid var(--glass-borde);
+  box-shadow: var(--sh1);
+}
+@media (min-width: 721px) {
+  .as-tabs.as-secs { margin: 8px 24px 20px; border-radius: 999px; padding: 4px; }
+}
+
+/* Menos rayas */
+.pn-t, .tbl, table { border-collapse: separate; border-spacing: 0; }
+.pn-t th, .tbl th, table th { font-weight: 600; color: var(--gris); border-bottom: 0; background: transparent; }
+.pn-t td, .tbl td { border-color: transparent; }
+
+html.glass-lite {
+  --fondo-blur: 0px;
+  --card: rgba(255, 255, 255, .62);
+  --glass: rgba(255, 255, 255, .62);
+  --glass-fuerte: rgba(255, 255, 255, .70);
+}
+
+/* El banco 3D no hereda estos fondos ni el cristal */
+body:has(.cx) .cx,
+body:has(.vv) .vv,
+body:has(.labg) .labg { background: revert-layer; }
+
+@media (max-width: 860px) {
+  /* El chip de cuenta solo pisa la 1.ª fila (logo); la fila de pestañas usa todo el ancho. */
+  body:is(.scr-panelprof, .scr-asig, .scr-aula, .scr-biblio, .scr-subjects) .scr-top:not(.asb-top) {
+    padding: 8px 12px;
+    padding-right: 12px;
+    row-gap: 4px;
+  }
+  .scr-top:not(.asb-top) > .brand,
+  .scr-top:not(.asb-top) > .scr-ttl {
+    padding-right: calc(var(--esquina-w, 96px) - 8px);
+    box-sizing: border-box;
+  }
+  .scr-top:not(.asb-top) > .top-nav {
+    flex: 1 0 100%;
+    width: 100%;
+    max-width: 100% !important;
+    margin-right: 0 !important;
+    padding-right: 4px !important;
+    box-sizing: border-box;
+  }
+  .scr-top:not(.asb-top) .brand-n { font-size: 17px; }
+  .top-nav-a, .navb { padding: 0 10px; }
+}
+@media (max-width: 720px) {
+  .as-tabs.as-secs {
+    background: rgba(255, 255, 255, .86) !important;
+  }
+  body.scr-asig #asig,
+  body.scr-asig #asig:has(.as-tabs.as-secs) {
+    padding-bottom: calc(118px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 420px) {
+  .scr-top:not(.asb-top) > .top-nav { gap: 2px; }
+  .scr-top:not(.asb-top) .top-nav-a, .scr-top:not(.asb-top) .navb {
+    padding: 0 8px !important;
+    font-size: 13px;
+    min-height: 34px;
+    gap: 4px;
+  }
 }
