@@ -1709,3 +1709,263 @@ html[data-theme="dark"] .ex-reloj-in,
 html[data-theme="dark"] .ex-aviso-guardado {
   background: var(--glass-fuerte);
 }
+
+/* =====================================================================================
+   Tema «gris y rojo» (propuesta, rama diseno-gris-rojo). Modo oscuro grafito, cristal
+   ahumado y el rojo #DE0714 como ÚNICO color de resalte (avisos, insignias, estado
+   crítico, barra de progreso). Lo activo y la acción principal van en blanco, como la
+   barra flotante en píldora de la referencia. Sin fotos de fondo: solo degradados grises.
+   El rojo de texto sobre gris oscuro usa una variante luminosa (#FF5A63) para llegar
+   a contraste AA; los rellenos siguen siendo #DE0714 (texto blanco 5,06:1).
+   Los bancos 3D (.cx, .vv, .labg) no se tocan.
+   ===================================================================================== */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --acc: #DE0714;
+  --acc-t: #FF5A63;
+  --acc-tint: rgba(222, 7, 20, .16);
+  --acc-ring: rgba(255, 90, 99, .45);
+  --rojo: #DE0714;
+  --rojo-t: #FF5A63;
+  --rojo-tint: rgba(222, 7, 20, .16);
+  /* #506C88 no llega a AA sobre gris oscuro: se aclara a un gris azulado secundario */
+  --a: #9AA8B6;
+  --a-t: #B4C0CC;
+  --a-tint: rgba(154, 168, 182, .12);
+  --azul: #9AA8B6;
+  --azul-tint: rgba(154, 168, 182, .12);
+  --verde: #8FCFA0;
+  --verde-tint: rgba(143, 207, 160, .12);
+  --ambar-t: #E2B97A;
+  --ambar-tint: rgba(226, 185, 122, .12);
+
+  --tinta: #F2F2F2;
+  --gris: #A8A8AD;
+  --gris2: #9A9AA0;
+  --claro: rgba(255, 255, 255, .08);
+  --sep: rgba(255, 255, 255, .08);
+  --sep2: rgba(255, 255, 255, .12);
+  --fill: rgba(255, 255, 255, .06);
+  --fill2: rgba(255, 255, 255, .04);
+
+  --glass: rgba(30, 30, 30, .65);
+  --glass-fuerte: rgba(30, 30, 31, .72);
+  --glass-osc: rgba(24, 24, 25, .86);
+  --glass-borde: rgba(255, 255, 255, .10);
+  --glass-hilite: inset 0 1px 0 rgba(255, 255, 255, .06);
+  --glass-luz: linear-gradient(135deg, rgba(255, 255, 255, .07) 0%, rgba(255, 255, 255, 0) 42%);
+  --card: rgba(34, 34, 35, .62);
+  --card2: rgba(44, 44, 46, .48);
+  --blur: saturate(120%) blur(24px);
+  --sh1: var(--glass-hilite), 0 24px 48px rgba(0, 0, 0, .5);
+  --sh2: var(--glass-hilite), 0 24px 56px rgba(0, 0, 0, .55);
+  --sh3: var(--glass-hilite), 0 32px 80px rgba(0, 0, 0, .6);
+
+  --fondo: #111112;
+  --fondo-blur: 0px;
+  --fondo-malla:
+    radial-gradient(ellipse 65% 55% at 10% -8%, rgba(255, 255, 255, .13), transparent 62%),
+    radial-gradient(ellipse 50% 60% at 102% 30%, rgba(200, 200, 208, .08), transparent 60%),
+    radial-gradient(ellipse 70% 45% at 40% 112%, rgba(255, 255, 255, .06), transparent 62%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .012) 0 1px, transparent 1px 7px),
+    linear-gradient(165deg, #222224 0%, #161617 45%, #0e0e0f 100%);
+  --fondo-velo: var(--fondo-malla);
+
+  --r: 24px; --r-lg: 28px; --r-xl: 32px;
+  --peso-reg: 400; --peso-med: 500; --peso-sem: 560; --peso-bd: 600;
+}
+html[data-theme="dark"] body { color: var(--tinta); }
+
+/* --- paneles de cristal ahumado: borde fino, luz arriba-izquierda, sombra profunda --- */
+html[data-theme="dark"] :is(.pn-card, .pn-grupo, .pn-g, .ap-card, .ac-card, .subj:not(.off),
+  .as-hero-in, .mt-det, .pn-det, .gate-card, section.pn-sec, .as-sec, .au-q, .cl-modal .cl-dlg) {
+  background: var(--glass-luz), var(--glass-fuerte) !important;
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-borde) !important;
+  box-shadow: var(--sh1) !important;
+}
+html[data-theme="dark"] :is(.scr-top, header.top, .asigbar .asb-top) {
+  background: rgba(22, 22, 23, .66) !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .45) !important;
+}
+html[data-theme="dark"] :is(.as-tabs, .gate-tabs, .ap-vista, .pn-pills, .cc-tabs, .bib-chips, .pn-nav) {
+  background: rgba(26, 26, 27, .66) !important;
+  border-color: var(--glass-borde) !important;
+  box-shadow: var(--sh1) !important;
+}
+/* separadores internos */
+html[data-theme="dark"] :is(.pn-t, .tbl, table) :is(td, th),
+html[data-theme="dark"] :is(.pn-card, .pn-grupo, section.pn-sec, .as-sec) hr {
+  border-color: var(--sep) !important;
+}
+html[data-theme="dark"] :is(.ap-tabla-wrap, .ap-tabla, .ap-tabla-calif, .pn-t, .tbl) { background: var(--glass) !important; }
+html[data-theme="dark"] .ap-tabla-calif tbody :is(th.ap-n, tr:nth-child(even) th.ap-n, tr:nth-child(even) td.ap-c) {
+  background: rgba(255, 255, 255, .03) !important;
+}
+
+/* --- tipografía: títulos medios, etiquetas grises, sin mayúsculas agresivas --- */
+html[data-theme="dark"] :is(.pn-h1, .as-hero h1, h1.pn-h1, .screen h1:not(:is(.cx, .vv, .labg) *), .au-page > h2, .en-page h1) {
+  font-weight: 500 !important;
+  letter-spacing: -.025em;
+  color: #fff;
+}
+html[data-theme="dark"] .gate-card h1 { font-weight: 500; letter-spacing: -.02em; color: #fff; }
+html[data-theme="dark"] :is(.pn-card, .pn-grupo, section.pn-sec, .as-sec, .au-q, .ap-card, .ac-card) :is(h2, h3, h4, legend) {
+  font-weight: 500;
+  color: #fff;
+}
+html[data-theme="dark"] :is(.screen, .gate, header.top, .tema-caja) :not(input):not(textarea):not(.cx *):not(.vv *):not(.labg *) {
+  text-transform: none;
+}
+html[data-theme="dark"] :is(label, .pn-f > span, .pn-lbl, .au-tipo, .au-small, .pn-desc, .au-fecha, .crumbs, .au-crumbs) {
+  color: var(--gris2);
+}
+html[data-theme="dark"] :is(.pn-f, .gate-card) label { font-weight: 500; letter-spacing: 0; }
+/* cifra protagonista: grande y fina */
+html[data-theme="dark"] :is(.gs-hero-n, .gs-n, .gs-big, [class*="hero-n"]) { font-weight: 300 !important; letter-spacing: -.04em; color: #fff; }
+html[data-theme="dark"] .ex-reloj-n { font-weight: 300 !important; letter-spacing: -.02em; }
+
+/* --- activo: en blanco, como la barra flotante de píldora; el rojo queda para avisos, crítico y progreso --- */
+html[data-theme="dark"] :is(.pn-nav a.on, .as-tabs a.on, .asb-tabs a.on, .top-nav-a.on, .gate-tabs button.on,
+  .pn-pill.on, .cc-tab.on, .ap-vista-b.on, .bib-chip.on, .tabs button.on) {
+  background: #F2F2F2 !important;
+  color: #111112 !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .35) !important;
+  border-color: transparent !important;
+}
+html[data-theme="dark"] :is(.pn-nav a.on, .as-tabs a.on, .asb-tabs a.on, .top-nav-a.on) :is(svg, .pn-ico, .pn-ico svg) { color: #111112 !important; }
+html[data-theme="dark"] :is(.pn-nav a:not(.on), .as-tabs a:not(.on), .top-nav-a:not(.on), .gate-tabs button:not(.on), .bib-chip:not(.on)) {
+  background: transparent !important;
+  color: #E6E6E8 !important;
+}
+html[data-theme="dark"] :is(.pn-nav a:not(.on), .as-tabs a:not(.on), .top-nav-a:not(.on)):hover { background: rgba(255, 255, 255, .06) !important; }
+/* iconos sin tesela, trazo fino blanco/gris claro */
+html[data-theme="dark"] :is(.pn-nav a .pn-ico, .top-nav-a > svg, .as-tabs a > svg, .as-tabs.as-secs a > svg, .asb-tabs a > svg) {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: currentColor;
+}
+html[data-theme="dark"] :is(.screen, .gate, header.top, .scr-top, .tema-caja, .ex-reloj) svg[stroke="currentColor"]:not(.cx svg):not(.vv svg):not(.labg svg) {
+  stroke-width: 1.5;
+}
+html[data-theme="dark"] :is(.pn-nav a.on .pn-n, .as-tabs a.on .as-n) { background: #DE0714 !important; color: #fff !important; }
+html[data-theme="dark"] :is(.pn-n, .as-n) { background: rgba(255, 255, 255, .08) !important; color: #E6E6E8 !important; }
+
+/* --- botones: contorno; el principal, contorno rojo --- */
+html[data-theme="dark"] .btn:not(.primary):not(.rojo):not(.pn-peligro):not(.peligro),
+html[data-theme="dark"] .btn.tiny:not(.primary):not(.rojo) {
+  background: transparent !important;
+  color: #EDEDEF !important;
+  border: 1px solid rgba(255, 255, 255, .16) !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .btn:not(.primary):not(.rojo):not(.pn-peligro):hover { background: rgba(255, 255, 255, .06) !important; }
+html[data-theme="dark"] :is(.btn.primary, a.btn.primary, button.btn.primary, .gate-go) {
+  background: #F2F2F2 !important;
+  color: #111112 !important;
+  border: 1px solid transparent !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .35) !important;
+}
+html[data-theme="dark"] :is(.btn.primary, a.btn.primary, button.btn.primary, .gate-go):hover { background: #FFFFFF !important; }
+html[data-theme="dark"] :is(.btn.primary, a.btn.primary, button.btn.primary) svg { color: #111112; }
+html[data-theme="dark"] .btn.rojo { background: #DE0714 !important; color: #fff !important; border: 0 !important; box-shadow: none !important; }
+html[data-theme="dark"] :is(.btn.ghost, .btn-salir) {
+  border-color: rgba(255, 255, 255, .16) !important;
+  color: #E6E6E8 !important;
+  background: transparent !important;
+}
+html[data-theme="dark"] :is(.btn.pn-peligro, .pn-peligro, .btn.peligro) { color: var(--acc-t) !important; border-color: rgba(255, 90, 99, .5) !important; background: transparent !important; }
+
+/* --- chips: texto de color, sin relleno pesado --- */
+html[data-theme="dark"] :is(.pchip-b, .pchip-who, .ap-chip, .pi-chip, .ia-chip, .en-chip, .ex-cl-chip, .au-est, .ccp-pill, .pn-tag) {
+  background: rgba(255, 255, 255, .07) !important;
+  border: 1px solid rgba(255, 255, 255, .08) !important;
+  box-shadow: none !important;
+  color: #D8D8DC;
+}
+html[data-theme="dark"] :is(.au-est.e-tarde, .au-est.e-critico, .vv-chip.ko, .pn-chip-ko) {
+  background: #DE0714 !important; border-color: transparent !important; color: #fff !important;
+}
+html[data-theme="dark"] .scr-top > .au-chip { border: 0 !important; background: transparent !important; box-shadow: none !important; }
+html[data-theme="dark"] .cov-band :is(.pchip-who, .pchip-b) { background: rgba(26, 26, 27, .7) !important; color: #F2F2F2; }
+
+/* --- campos (fuera de los bancos 3D) --- */
+html[data-theme="dark"] :is(#panelprof, #asig, #aula, #subjects, #biblio, #cover, .screen, .gate, .cl-modal) :is(
+  input:not([type]), input[type=text], input[type=search], input[type=password], input[type=number],
+  input[type=email], input[type=url], input[type=time], input[type=date],
+  input[type=datetime-local], select, textarea
+):not(:is(.cx, .vv, .labg) *) {
+  background-color: rgba(255, 255, 255, .04) !important;
+  border: 1px solid rgba(255, 255, 255, .12) !important;
+  color: #F2F2F2 !important;
+}
+html[data-theme="dark"] :is(#panelprof, #asig, #aula, #subjects, #biblio, #cover, .screen, .gate, .cl-modal) :is(input, textarea):not(:is(.cx, .vv, .labg) *)::placeholder { color: #8E8E93; opacity: 1; }
+html[data-theme="dark"] :is(#panelprof, #asig, #aula, #subjects, #biblio, #cover, .screen, .gate, .cl-modal) :is(input, select, textarea):not(:is(.cx, .vv, .labg) *):focus {
+  border-color: rgba(255, 90, 99, .75) !important;
+  box-shadow: 0 0 0 3px rgba(222, 7, 20, .22) !important;
+}
+html[data-theme="dark"] :is(#panelprof, #asig, #aula, #subjects, #biblio, #cover, .screen, .gate, .cl-modal) select:not(:is(.cx, .vv, .labg) *) option { background: #1c1c1e; color: #F2F2F2; }
+html[data-theme="dark"] .pn-chk input[type=checkbox]:not(:checked),
+html[data-theme="dark"] body .pn-chk input[type=checkbox]:not(:checked) { background: rgba(255, 255, 255, .14) !important; }
+html[data-theme="dark"] .pn-chk input[type=checkbox]:checked { background: #E6E6E8 !important; }
+html[data-theme="dark"] .pn-chk input[type=checkbox]:checked::after { background: #1c1c1e !important; box-shadow: none !important; }
+
+/* --- estado y progreso: rojo solo en lo destacado --- */
+html[data-theme="dark"] .ex-reloj-barra {
+  height: 6px;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .22) 0 2px, transparent 2px 7px);
+}
+html[data-theme="dark"] .ex-reloj-barra i { background: #DE0714; }
+html[data-theme="dark"] .ex-reloj-in { background: var(--glass-luz), rgba(26, 26, 27, .74) !important; border: 1px solid var(--glass-borde) !important; color: #F2F2F2; }
+html[data-theme="dark"] .ex-reloj.ambar .ex-reloj-in { color: #E2B97A; border-color: rgba(226, 185, 122, .5) !important; }
+html[data-theme="dark"] .ex-reloj.ambar .ex-reloj-barra i { background: #E2B97A; }
+html[data-theme="dark"] .ex-reloj.rojo .ex-reloj-in { color: #FF5A63; border-color: rgba(255, 90, 99, .7) !important; background: var(--glass-luz), rgba(58, 16, 20, .82) !important; }
+html[data-theme="dark"] .ex-aviso-guardado { background: rgba(26, 26, 27, .82) !important; border: 1px solid var(--glass-borde) !important; color: #F2F2F2; }
+html[data-theme="dark"] .ex-aviso-guardado:not(.ok) { border-color: rgba(255, 90, 99, .6) !important; }
+html[data-theme="dark"] .au-qn { background: #DE0714; color: #fff; }
+html[data-theme="dark"] input[type=radio], html[data-theme="dark"] input[type=checkbox], html[data-theme="dark"] progress { accent-color: #DE0714; }
+html[data-theme="dark"] :is(.portal-red, .pn-toast, .toast, .au-aviso) { background: rgba(26, 26, 27, .9) !important; color: #F2F2F2 !important; border: 1px solid var(--glass-borde) !important; }
+html[data-theme="dark"] :is(.crumbs, .au-crumbs) a { color: #C8C8CC !important; }
+
+/* --- transiciones suaves de fundido + escala --- */
+@keyframes gr-entrar { from { opacity: 0; transform: scale(.985); } to { opacity: 1; transform: none; } }
+html[data-theme="dark"] :is(.gate-card, .cl-modal .cl-dlg, .tema-menu:not([hidden])) { animation: gr-entrar .26s cubic-bezier(.2, .8, .2, 1) both; }
+html[data-theme="dark"] :is(.btn, .pn-nav a, .as-tabs a, .top-nav-a, .gate-tabs button, .subj, .pn-grupo) {
+  transition: background-color .2s ease, color .2s ease, border-color .2s ease, box-shadow .2s ease, opacity .2s ease, transform .2s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="dark"] :is(.gate-card, .cl-modal .cl-dlg, .tema-menu) { animation: none !important; }
+}
+
+/* --- botones redondos de cristal con icono (tema, cuenta) y navegación en píldora --- */
+html[data-theme="dark"] :is(.tema-btn, .pchip-b) {
+  background: rgba(255, 255, 255, .07) !important;
+  border: 1px solid rgba(255, 255, 255, .10) !important;
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  color: #F2F2F2 !important;
+  box-shadow: var(--glass-hilite) !important;
+}
+html[data-theme="dark"] .tema-btn { border-radius: 999px !important; }
+html[data-theme="dark"] .scr-top > .top-nav {
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid rgba(255, 255, 255, .06);
+  border-radius: 999px;
+  padding: 4px;
+}
+html[data-theme="dark"] :is(.top-nav-a, .as-tabs a, .gate-tabs button) { border-radius: 999px !important; }
+html[data-theme="dark"] .pn-nav a.on .pn-n, html[data-theme="dark"] .as-tabs a.on .as-n { background: #DE0714 !important; color: #fff !important; }
+/* interruptores: encendido en blanco (el rojo no se gasta en ajustes) */
+html[data-theme="dark"] :is(.screen, #panelprof, #asig, #aula, #subjects, #biblio) .pn-chk input[type=checkbox]:checked { background: #E6E6E8 !important; }
+html[data-theme="dark"] :is(.screen, #panelprof, #asig, #aula, #subjects, #biblio) .pn-chk input[type=checkbox]:checked::after { background: #1c1c1e !important; box-shadow: none !important; }
+/* subpestañas de Gestión: activo en blanco */
+html[data-theme="dark"] .gs-nav-b.on { background: #F2F2F2 !important; color: #111112 !important; }
+html[data-theme="dark"] .gs-nav-b.on .ic { color: #111112 !important; }
+html[data-theme="dark"] .gs-nav-b:not(.on) { background: rgba(255, 255, 255, .06) !important; color: #E6E6E8 !important; }
+/* filas etiqueta-valor: sin relleno pesado, separador fino */
+html[data-theme="dark"] .gs-row { background: rgba(255, 255, 255, .035) !important; border: 1px solid rgba(255, 255, 255, .07) !important; box-shadow: none !important; }
+html[data-theme="dark"] .gs-row:hover { background: rgba(255, 255, 255, .06) !important; }
+html[data-theme="dark"] .gs-ri { background: rgba(255, 255, 255, .06) !important; color: #E6E6E8 !important; }
+html[data-theme="dark"] :is(.gs-desc, .gs-sum-t span) { color: var(--gris2) !important; }

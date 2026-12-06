@@ -1,6 +1,6 @@
 // Tema claro / oscuro / automático del portal. Se carga el primero en <head> (síncrono) para que no haya destello:
 // pone data-theme="light|dark" en <html> antes de pintar y, al cargar la página, añade el botón de la esquina.
-// La preferencia se guarda en localStorage («portal.tema» = light | dark | auto). Los laboratorios 3D siguen claros.
+// La preferencia se guarda en localStorage («portal.tema» = light | dark | auto); sin nada guardado, oscuro. Los laboratorios 3D siguen claros.
 const CLAVE = 'portal.tema';
 const OPC = [
   { v: 'light', t: 'Claro', i: 'sun' },
@@ -18,7 +18,9 @@ const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" width="18" height="18" fi
 
 const root = document.documentElement;
 const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-function leer() { try { const v = localStorage.getItem(CLAVE); return v === 'light' || v === 'dark' ? v : 'auto'; } catch (e) { return 'auto'; } }
+// Sin preferencia guardada: oscuro (tema gris y rojo). «Automático» se guarda tal cual para respetarlo.
+const POR_DEFECTO = 'dark';
+function leer() { try { const v = localStorage.getItem(CLAVE); return v === 'light' || v === 'dark' || v === 'auto' ? v : POR_DEFECTO; } catch (e) { return POR_DEFECTO; } }
 function resuelto(p) { return p === 'auto' ? (mq && mq.matches ? 'dark' : 'light') : p; }
 let pref = leer();
 function aplicar() {
@@ -30,7 +32,7 @@ function aplicar() {
 }
 function elegir(p) {
   pref = p;
-  try { if (p === 'auto') localStorage.removeItem(CLAVE); else localStorage.setItem(CLAVE, p); } catch (e) { /* modo privado: solo esta visita */ }
+  try { localStorage.setItem(CLAVE, p); } catch (e) { /* modo privado: solo esta visita */ }
   aplicar();
 }
 if (mq) { const f = () => { if (pref === 'auto') aplicar(); }; mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener && mq.addListener(f); }
