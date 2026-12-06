@@ -91,7 +91,7 @@ const PORTAL = window.PORTAL = {
     const mis = rol !== 'profesor' ? a('#mis-trabajos', 'mis', `${ic('briefcase')} Mis trabajos`) : '';
     const con = concurso?.activo() ? a('#concurso', 'conc', `${ic('trophy')} Concurso`) : '';
     if (rol !== 'profesor') return `<nav class="top-nav" aria-label="Principal">${a('#asignaturas', 'asig', '📅 Curso')}${mis}${cal}${con}</nav>`;
-    return `<nav class="top-nav" aria-label="Principal">${a('#asignaturas', 'asig', '📅 Curso')}${cal}${a('#biblioteca', 'biblio', '🗂 Biblioteca')}${a('#panel', 'panel', '⚙️ Panel del profesor')}</nav>`;
+    return `<nav class="top-nav" aria-label="Principal">${a('#asignaturas', 'asig', '📅 Curso')}${cal}${a('#biblioteca', 'biblio', '🗂 Biblioteca')}${a('#panel', 'panel', '⚙️ <span class="tn-largo">Panel del profesor</span><span class="tn-corto">Panel</span>')}</nav>`;
   },
   // Concurso de laboratorios (alumno de un grupo con EEE): clasificación anónima. null para el profesor o sin sesión.
   get concurso() { return concurso; },

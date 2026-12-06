@@ -10,7 +10,7 @@ import { MODULO, RA, SOFTWARE_STEPS, LIBS, TOOLS_BASE, SAFETY_BASE, BOARD_GUIDE,
 import { boardDesc, boardShort, COLOR_NAME } from './describe.js';
 import { BIBLIOTECA, asignatura } from './lms/biblioteca.js';
 import { bibliotecaHTML, enlazarBiblioteca, refrescarBiblioteca, tarjetaAsig } from './lms/vistas-biblio.js';
-import { asigHTML, pestañas, pestañaPorDefecto, pestañaValida, conSecciones, tabHTML, refrescarContadores } from './asig.js';
+import { asigHTML, pestañas, pestañaPorDefecto, pestañaValida, conSecciones, tabHTML, refrescarContadores, alinearPestanaActiva } from './asig.js';
 import { Actividad3D } from './act/motor.js';
 import { ACTIVIDADES, actividad, enlaceActividad, enlaceExamen, SUFIJO_EXAMEN } from './act/registro.js';
 import { instalarIconos, ic } from './ui/iconos.js';
@@ -283,7 +283,7 @@ function alinearBarras() {
 let _alT = 0;
 function alinearLuego() { alinearBarras(); clearTimeout(_alT); _alT = setTimeout(alinearBarras, 120); setTimeout(alinearBarras, 600); }
 window.addEventListener('resize', () => { clearTimeout(_alT); _alT = setTimeout(alinearBarras, 60); });
-window.addEventListener('hashchange', () => setTimeout(alinearLuego, 0));
+window.addEventListener('hashchange', () => { setTimeout(alinearLuego, 0); setTimeout(() => alinearPestanaActiva(), 80); });
 let barraId = null;
 function mostrarBarraAsig(id, tab = 'laboratorio') {
   const el = $('#asigbar'); if (!el) return; barraId = id || null;
@@ -297,6 +297,7 @@ function mostrarBarraAsig(id, tab = 'laboratorio') {
   const medir = () => { if (!el.hidden) document.documentElement.style.setProperty('--asigbar-h', el.offsetHeight + 'px'); };
   medir(); if (!el._ro && window.ResizeObserver) { el._ro = new ResizeObserver(() => { medir(); window.dispatchEvent(new Event('resize')); }); el._ro.observe(el); }
   window.dispatchEvent(new Event('resize')); setTimeout(alinearLuego, 0);
+  requestAnimationFrame(() => alinearPestanaActiva(el)); setTimeout(() => alinearPestanaActiva(el), 80);
 }
 function coverHTML() {
   const P = portal(); const prof = !!P?.esProfesor; const alumno = P?.rol === 'alumno'; const ses = window.PORTAL_SESION;
@@ -406,6 +407,7 @@ function pintarAsig({ id, tab }) {
   const enCurso = misAsignaturas().some(a => a.id === id);
   const el = $('#asig'); const misma = asigActual && asigActual.id === id;
   el.innerHTML = asigHTML(id, tab, { cabecera: cabecera(asignatura(id).corto, enCurso || !portal()?.esProfesor ? 'asig' : 'biblio'), chip: chip(), enCurso });
+  requestAnimationFrame(() => alinearPestanaActiva(el)); setTimeout(() => alinearPestanaActiva(el), 80);
   asigActual = { id, tab, firma: pestañas(id).map((x) => x[0] + ':' + x[2]).join('|') };
   const A = portal()?.aula;
   if (tab === 'trabajo' || tab === 'tablon' || conSecciones(id)) A?.renderVista?.($('#asTrabajo'), id, tab);

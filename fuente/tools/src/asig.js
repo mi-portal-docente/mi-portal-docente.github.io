@@ -46,10 +46,43 @@ export function pestañaValida(id, t) {
   return null;
 }
 const badge = (n) => `<span class="as-n" ${n ? '' : 'hidden'} aria-label="${n} pendiente${n === 1 ? '' : 's'}">${n || ''}</span>`;
+const TAB_CORTO = { 'Ejercicios en clase': 'Ejercicios', 'Trabajo de clase': 'Trabajo', 'Actividades de clase': 'Actividades', 'Tablón del alumno': 'Tablón', 'Laboratorio': 'Labs', 'Programa': 'Programa', 'Gestión': 'Gestión', 'Avisos': 'Avisos', 'Teoría': 'Teoría', 'Tareas': 'Tareas', 'Test': 'Test', 'Exámenes': 'Exámenes', 'Tablón': 'Tablón' };
+const tabCorto = (t) => TAB_CORTO[t] || t;
 export const tabHTML = (id, [k, icono, t, n], on, { barra = false } = {}) => barra
-  ? `<a id="asb-${k}" href="#asig/${esc(id)}/${k}" class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''}><span aria-hidden="true">${icono}</span> ${esc(t)}${n != null ? badge(n) : ''}</a>`
-  : `<a role="tab" id="tab-${k}" href="#asig/${esc(id)}/${k}" aria-selected="${on}" aria-controls="asPanel" tabindex="${on ? 0 : -1}" class="${on ? 'on' : ''}"><span class="as-ti" aria-hidden="true">${icono}</span> <span class="as-tt">${esc(t)}</span>${n != null ? badge(n) : ''}</a>`;
-// Actualiza solo los contadores de las pestañas (sin repintar ni perder el foco)
+  ? `<a id="asb-${k}" href="#asig/${esc(id)}/${k}" class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''}><span aria-hidden="true">${icono}</span> <span class="as-tt">${esc(t)}</span><span class="as-tc">${esc(tabCorto(t))}</span>${n != null ? badge(n) : ''}</a>`
+  : `<a role="tab" id="tab-${k}" href="#asig/${esc(id)}/${k}" aria-selected="${on}" aria-controls="asPanel" tabindex="${on ? 0 : -1}" class="${on ? 'on' : ''}"><span class="as-ti" aria-hidden="true">${icono}</span> <span class="as-tt">${esc(t)}</span><span class="as-tc">${esc(tabCorto(t))}</span>${n != null ? badge(n) : ''}</a>`;
+
+/** Deja la pestaña activa visible y esconde cualquier sílaba suelta en el borde. */
+export function alinearPestanaActiva(root = document) {
+  const mover = (nav) => {
+    if (!nav) return;
+    const on = nav.querySelector('a.on, a[aria-current="page"], a[aria-selected="true"]');
+    if (on) {
+      const max = Math.max(0, nav.scrollWidth - nav.clientWidth);
+      // Coloca la pestaña activa al final visible, con un pequeño margen.
+      const dest = on.offsetLeft + on.offsetWidth - nav.clientWidth + 12;
+      nav.scrollLeft = Math.max(0, Math.min(max, dest));
+    }
+    // Si el primer ítem visible está a medias, avanza hasta ocultarlo del todo.
+    for (let i = 0; i < 6; i++) {
+      const links = [...nav.querySelectorAll('a')];
+      const parcial = links.find((el) => {
+        const left = el.offsetLeft - nav.scrollLeft;
+        return left < -2 && left + el.offsetWidth > 8;
+      });
+      if (!parcial) break;
+      nav.scrollLeft = parcial.offsetLeft + parcial.offsetWidth + 2;
+    }
+  };
+  const go = () => {
+    const r = root && root.querySelector ? root : document;
+    mover(r.querySelector('.as-tabs.as-secs') || document.querySelector('.as-tabs.as-secs'));
+    mover(r.querySelector('.asb-tabs') || document.querySelector('.asb-tabs'));
+  };
+  go();
+  requestAnimationFrame(go);
+}
+
 export function refrescarContadores(id) {
   if (!conSecciones(id)) return;
   for (const [k, , , n] of pestañas(id)) for (const sel of ['#tab-' + k, '#asb-' + k]) { const b = document.querySelector(sel + ' .as-n'); if (b) { b.textContent = n || ''; b.hidden = !n; b.setAttribute('aria-label', `${n} pendiente${n === 1 ? '' : 's'}`); } }
