@@ -47,7 +47,33 @@
   --sh1: var(--glass-hilite), 0 8px 28px rgba(31, 41, 55, .10);
   --sh2: var(--glass-hilite), 0 16px 48px rgba(31, 41, 55, .14);
   --esquina-w: 96px;
+
+  /* Escala de espacio (base 4/8) */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px;
+  --s5: 24px; --s6: 32px; --s7: 40px; --s8: 48px;
+  --gap-ico: 8px;
+  --pad-chip-y: 6px; --pad-chip-x: 12px;
+  --pad-btn-y: 8px; --pad-btn-x: 16px;
+  --pad-in: 12px 16px;
+
+  /* Tipografía: pila del sistema (las familias más distintivas son SIL OFL). */
+  --font: ui-sans-serif, system-ui, "Segoe UI", "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --fs-xs: 12px; --lh-xs: 16px;
+  --fs-sm: 13px; --lh-sm: 18px;
+  --fs-md: 15px; --lh-md: 24px;
+  --fs-lg: 17px; --lh-lg: 24px;
+  --fs-h3: 18px; --lh-h3: 24px;
+  --fs-h2: 24px; --lh-h2: 30px;
+  --fs-h1: clamp(32px, 4.2vw, 40px); --lh-h1: 1.15;
+  --fs-display: clamp(52px, 8vw, 72px);
+  --track-h1: -.04em;
+  --track-h2: -.03em;
+  --peso-reg: 450; --peso-med: 560; --peso-sem: 640; --peso-bd: 730;
+  --r-ctl: 14px; /* controles: ni píldora iOS ni cuadrado duro */
+  --r-tile: 9px;
 }
+
 
 html[data-theme="dark"] {
   --glass: rgba(28, 28, 30, .48);
@@ -815,4 +841,794 @@ body:has(.labg) .labg { background: revert-layer; }
 #escModal .esc-mx {
   z-index: 2;
   position: absolute;
+}
+
+/* =====================================================================================
+   Pase 3 · kit de componentes, escala 4/8, tipografía y texto sin recortar
+   ===================================================================================== */
+
+body.scr-subjects, body.scr-asig, body.scr-aula, body.scr-panelprof,
+body.scr-biblio, body.scr-inicio, body.scr-act,
+.gate, .screen, .scr-top, .pn, #panelprof, #asig, #aula, #subjects, #biblio {
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+.screen, .gate, #panelprof, #asig, #aula, #subjects, #biblio {
+  font-size: var(--fs-md);
+  line-height: var(--lh-md);
+  font-weight: var(--peso-reg);
+}
+
+/* Escala tipográfica */
+.pn-h1, .as-hero h1, h1.pn-h1, .as-hero-in h1, h1.as-h {
+  font-family: var(--font);
+  font-size: var(--fs-h1) !important;
+  font-weight: var(--peso-bd) !important;
+  letter-spacing: var(--track-h1);
+  line-height: var(--lh-h1);
+  text-wrap: balance;
+  overflow: visible !important;
+  text-overflow: unset !important;
+  white-space: normal !important;
+  overflow-wrap: break-word;
+  hyphens: manual;
+}
+h2, .as-h2, .pn-card h2, .as-sec h2, .pn-sec h2 {
+  font-size: var(--fs-h2);
+  font-weight: var(--peso-bd);
+  letter-spacing: var(--track-h2);
+  line-height: var(--lh-h2);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  overflow: visible;
+  text-overflow: unset;
+  white-space: normal;
+}
+h3, .pn-card h3, .org-box h3, .au-sec h3, .au-h h3 {
+  font-size: var(--fs-h3);
+  font-weight: var(--peso-sem);
+  letter-spacing: -.02em;
+  line-height: var(--lh-h3);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.pn-desc, .pn-small, .crumbs, .as-quien, p.pn-muted, .esc-muted {
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  color: var(--gris);
+  font-weight: var(--peso-reg);
+}
+.gs-hero-n, .gs-n, [class*="hero-n"] {
+  font-size: var(--fs-display);
+  font-weight: var(--peso-bd);
+  letter-spacing: -.05em;
+  line-height: .95;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Nada se corta con puntos suspensivos ni se recorta a medias */
+.scr-ttl, .pchip-who, .pchip-b, .as-quien, .btn.tiny, .mt-det > summary,
+.pn-n, .brand, .brand-n, .top-nav-a, .navb,
+[class*="chip"], [class*="pill"], .ap-chip, .pi-chip, .ia-chip, .en-chip {
+  overflow: visible !important;
+  text-overflow: unset !important;
+  white-space: normal !important;
+  -webkit-line-clamp: unset !important;
+  line-clamp: unset !important;
+  overflow-wrap: break-word;
+}
+.scr-ttl { white-space: normal !important; }
+.top-nav-a, .navb, .as-tabs a, .pn-nav a, .asb-tabs a {
+  overflow: visible !important;
+  text-overflow: unset !important;
+}
+.as-tabs.as-secs a .as-tc {
+  overflow: visible !important;
+  -webkit-line-clamp: unset !important;
+  line-clamp: unset !important;
+  max-width: none !important;
+  white-space: normal !important;
+}
+.pchip-who, .pchip-b { max-width: none; }
+
+/* -------- Encabezado móvil: cápsula 28px (no píldora 999) para no comer «Biblioteca» -------- */
+@media (max-width: 860px) {
+  body:is(.scr-panelprof, .scr-asig, .scr-aula, .scr-biblio, .scr-subjects, .scr-inicio)
+    .scr-top:not(.asb-top) {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center;
+    border-radius: 28px !important;
+    padding: var(--s2) var(--s3) var(--s3) !important;
+    row-gap: var(--s1);
+    column-gap: var(--s2);
+    overflow: visible;
+  }
+  .scr-top:not(.asb-top) > .brand,
+  .scr-top:not(.asb-top) > .scr-ttl {
+    padding-right: calc(var(--esquina-w, 96px) - 8px);
+    min-width: 0;
+    white-space: normal !important;
+  }
+  .scr-top:not(.asb-top) > .top-nav {
+    flex: 1 1 100% !important;
+    order: 5;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: var(--s1) 0 0 !important;
+    padding: 0 !important;
+    justify-content: flex-start !important;
+    align-items: center;
+    flex-wrap: wrap !important;
+    gap: var(--s1) var(--s2) !important;
+    overflow: visible !important;
+    mask-image: none !important;
+    -webkit-mask-image: none !important;
+    scroll-snap-type: none;
+  }
+  .scr-top:not(.asb-top) .top-nav-a,
+  .scr-top:not(.asb-top) .navb {
+    flex: 0 0 auto;
+    white-space: nowrap !important; /* palabra entera; la fila envuelve */
+    overflow: visible !important;
+    padding: 0 var(--s2) !important;
+    font-size: var(--fs-sm);
+    min-height: 36px;
+    gap: var(--gap-ico) !important;
+  }
+}
+@media (max-width: 420px) {
+  .scr-top:not(.asb-top) .top-nav-a[href="#panel"] { display: none; }
+  .scr-top:not(.asb-top) .top-nav-a,
+  .scr-top:not(.asb-top) .navb {
+    padding: 0 var(--s2) !important;
+    font-size: var(--fs-sm);
+    min-height: 36px;
+    gap: 6px !important;
+  }
+}
+
+/* Barra inferior: más aire para que el último título no quede debajo */
+@media (max-width: 720px) {
+  body.scr-asig #asig,
+  body.scr-asig #asig:has(.as-tabs.as-secs) {
+    padding-bottom: calc(136px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .as-tabs.as-secs {
+    overflow: visible !important;
+    mask-image: none !important;
+    -webkit-mask-image: none !important;
+  }
+  #asig .as-sec:last-of-type,
+  #asig .as-vacio { margin-bottom: var(--s2); }
+}
+
+/* -------- Espaciado estricto: etiquetas, chips, iconos, cabeceras, formularios -------- */
+.top-nav-a, .navb, .btn, .btn.tiny, .btn.sm, a.btn,
+.as-tabs a, .pn-nav a, .pn-pill, .ap-vista-b, .cc-tab, .bib-chip,
+.pchip, .ap-chip, .pi-chip, .ia-chip, .en-chip, .ex-cl-chip,
+.gs-ops .btn, .pn-dia span {
+  gap: var(--gap-ico) !important;
+  column-gap: var(--gap-ico);
+}
+.pchip, .pchip-who, .pchip-b, .ap-chip, .pi-chip, .ia-chip, .en-chip,
+.ex-cl-chip, .pn-est, .pn-n, .bib-chip {
+  padding: var(--pad-chip-y) var(--pad-chip-x) !important;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-ico);
+  line-height: 1.25;
+  font-size: var(--fs-sm);
+  font-weight: var(--peso-sem);
+  letter-spacing: .01em;
+  box-sizing: border-box;
+}
+.pn-h1, .as-hero h1 { gap: var(--s2); }
+.pn-card, .pn-grupo, .ap-card, .as-hero-in, .mt-det, section.pn-sec {
+  padding: var(--s5) var(--s5);
+}
+.pn-layout { gap: var(--s5); }
+.pn-card h3, .pn-grupo h3, .as-sec h2, .pn-sec > header {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-bottom: var(--s3);
+}
+
+/* Formulario: etiqueta y campo con 8px de aire, nunca pegados */
+label.pn-f, .pn-f, .ap-fila .pn-f, .au-form label, .gate-card label {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--s2) !important;
+  margin-bottom: var(--s4);
+  font-size: var(--fs-sm);
+  font-weight: var(--peso-sem);
+  letter-spacing: .02em;
+  color: var(--a-t, #3d556c);
+  line-height: var(--lh-sm);
+}
+label.pn-f input, label.pn-f select, label.pn-f textarea,
+.pn-f input, .pn-f select, .pn-f textarea {
+  margin-top: 0;
+  font-weight: var(--peso-reg);
+  letter-spacing: 0;
+  color: var(--tinta);
+}
+.pn-chk {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s3) !important;
+  min-height: 32px;
+  margin: 0 var(--s4) var(--s2) 0;
+  font-size: var(--fs-md);
+  font-weight: var(--peso-reg);
+}
+.pn-hor { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+
+/* -------- Iconos Lucide: trazo único y tesela de cristal -------- */
+.pn-ico, .top-nav-a > svg, .as-tabs a > svg, .asb-tabs a > svg,
+.btn > svg, a.btn > svg, .pn-pill > svg, .ap-vista-b > svg,
+.crumbs svg, .as-h2 > svg, .pn-h1 > svg {
+  flex: none;
+}
+.pn-ico,
+.top-nav-a > svg,
+.pn-nav a .pn-ico,
+.as-tabs.as-secs a > svg,
+.asb-tabs a > svg {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 5px;
+  box-sizing: border-box;
+  border-radius: var(--r-tile);
+  background: rgba(255, 255, 255, .42);
+  border: 1px solid var(--glass-borde);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8);
+  color: var(--a-t, #3d556c);
+}
+.pn-ico svg,
+.pn-nav a .pn-ico svg,
+.top-nav-a > svg,
+.as-tabs.as-secs a > svg,
+.asb-tabs a > svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.7;
+  overflow: visible;
+}
+.top-nav-a > svg,
+.as-tabs.as-secs a > svg,
+.asb-tabs a > svg {
+  /* el propio svg es la tesela */
+  width: 28px;
+  height: 28px;
+  padding: 6px;
+  box-sizing: border-box;
+}
+.pn-nav a.on .pn-ico,
+.top-nav-a.on > svg,
+.as-tabs a.on > svg,
+.as-tabs.as-secs a.on > svg {
+  background: rgba(255, 255, 255, .22);
+  border-color: rgba(255, 255, 255, .35);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28);
+}
+.screen svg, .scr-top svg, .pn-nav svg, .btn svg, .as-tabs svg {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* -------- Botones: primario, secundario, fantasma, peligro -------- */
+.screen .btn, .gate .btn, .pn .btn, a.btn, button.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap-ico);
+  min-height: 40px;
+  padding: var(--pad-btn-y) var(--pad-btn-x);
+  border-radius: var(--r-ctl);
+  font-family: var(--font);
+  font-size: var(--fs-md);
+  font-weight: var(--peso-sem);
+  letter-spacing: -.01em;
+  line-height: 1.2;
+  white-space: normal;
+  text-wrap: balance;
+  overflow: visible;
+  transition: transform .12s ease, box-shadow .12s ease, background .12s ease, color .12s ease, border-color .12s ease;
+}
+.screen .btn:hover, .pn .btn:hover, a.btn:hover, button.btn:hover {
+  transform: translateY(-1px);
+}
+.screen .btn:active, .pn .btn:active, a.btn:active, button.btn:active {
+  transform: translateY(1px) scale(.98);
+}
+.btn.primary, .btn.rojo, a.btn.primary, button.btn.primary, .gate-go {
+  background: var(--acc) !important;
+  color: #fff !important;
+  border: 0 !important;
+  box-shadow: 0 8px 20px rgba(222, 7, 20, .25);
+}
+.btn.primary:hover, .btn.rojo:hover, a.btn.primary:hover {
+  background: var(--acc-t) !important;
+  color: #fff !important;
+  filter: none;
+}
+.btn:not(.primary):not(.rojo):not(.pn-peligro):not(.peligro),
+.btn.tiny:not(.primary):not(.rojo) {
+  background: rgba(255, 255, 255, .38);
+  color: var(--tinta);
+  border: 1px solid var(--glass-borde) !important;
+  box-shadow: var(--glass-hilite);
+}
+.btn:not(.primary):not(.rojo):not(.pn-peligro):hover {
+  background: rgba(255, 255, 255, .55);
+  color: var(--tinta);
+}
+/* Fantasma: sin relleno, solo trazo pizarra */
+.btn.ghost, .btn-salir {
+  background: transparent !important;
+  border: 1px solid rgba(80, 108, 136, .28) !important;
+  color: var(--a-t, #3d556c) !important;
+  box-shadow: none !important;
+}
+.btn.ghost:hover, .btn-salir:hover {
+  background: rgba(80, 108, 136, .08) !important;
+}
+/* Peligro: trazo rojo, no relleno verde ni rosa plano */
+.btn.pn-peligro, .pn-peligro, .btn.peligro, .vv-btn.peligro {
+  background: transparent !important;
+  color: var(--acc) !important;
+  border: 1.5px solid var(--acc) !important;
+  box-shadow: none !important;
+}
+.btn.pn-peligro:hover, .pn-peligro:hover, .btn.peligro:hover {
+  background: var(--acc-tint) !important;
+  color: var(--acc-t) !important;
+}
+.btn:disabled, a.btn[aria-disabled="true"] {
+  opacity: .42;
+  transform: none !important;
+  cursor: default;
+  box-shadow: none;
+}
+.btn.tiny, .btn.sm, .btn.small {
+  min-height: 32px;
+  padding: 6px 12px;
+  font-size: var(--fs-sm);
+  border-radius: 12px;
+}
+
+/* -------- Interruptores: acento rojo, tesela (no clon verde de iOS) -------- */
+.screen .pn-chk input[type=checkbox],
+#panelprof .pn-chk input[type=checkbox],
+#asig .pn-chk input[type=checkbox],
+#aula .pn-chk input[type=checkbox],
+#subjects .pn-chk input[type=checkbox],
+#biblio .pn-chk input[type=checkbox] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 48px;
+  height: 28px;
+  border-radius: 10px;
+  background: rgba(80, 108, 136, .28) !important;
+  border: 1px solid rgba(80, 108, 136, .22);
+  position: relative;
+  cursor: pointer;
+  flex: none;
+  margin: 0;
+  transition: background .16s ease, border-color .16s ease;
+  vertical-align: middle;
+}
+.screen .pn-chk input[type=checkbox]::after,
+#panelprof .pn-chk input[type=checkbox]::after,
+#asig .pn-chk input[type=checkbox]::after,
+#aula .pn-chk input[type=checkbox]::after,
+#subjects .pn-chk input[type=checkbox]::after,
+#biblio .pn-chk input[type=checkbox]::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 7px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(31, 41, 55, .18), inset 0 1px 0 rgba(255, 255, 255, .9);
+  transition: transform .16s ease;
+}
+.screen .pn-chk input[type=checkbox]:checked,
+#panelprof .pn-chk input[type=checkbox]:checked,
+#asig .pn-chk input[type=checkbox]:checked,
+#aula .pn-chk input[type=checkbox]:checked,
+#subjects .pn-chk input[type=checkbox]:checked,
+#biblio .pn-chk input[type=checkbox]:checked {
+  background: var(--acc) !important;
+  border-color: transparent;
+}
+.screen .pn-chk input[type=checkbox]:checked::after,
+#panelprof .pn-chk input[type=checkbox]:checked::after,
+#asig .pn-chk input[type=checkbox]:checked::after,
+#aula .pn-chk input[type=checkbox]:checked::after,
+#subjects .pn-chk input[type=checkbox]:checked::after,
+#biblio .pn-chk input[type=checkbox]:checked::after {
+  transform: translateX(20px);
+}
+.screen .pn-chk input[type=checkbox]:focus-visible,
+#panelprof .pn-chk input[type=checkbox]:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 4px var(--acc-ring);
+}
+html[data-theme="dark"] .screen .pn-chk input[type=checkbox]:not(:checked),
+html[data-theme="dark"] #panelprof .pn-chk input[type=checkbox]:not(:checked) {
+  background: rgba(80, 108, 136, .42) !important;
+}
+
+/* Casillas y radios con el mismo lenguaje (cuadrado 8px / punto rojo) */
+.screen input[type=checkbox]:not(.pn-chk input):not([class]),
+.screen .pn-gl input[type=checkbox]:not(.pn-chk input) {
+  accent-color: var(--acc);
+}
+.screen input[type=radio] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgba(80, 108, 136, .45);
+  background: rgba(255, 255, 255, .5);
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  margin: 0;
+  vertical-align: -3px;
+}
+.screen input[type=radio]::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--acc);
+  transform: scale(0);
+  transition: transform .12s ease;
+}
+.screen input[type=radio]:checked {
+  border-color: var(--acc);
+}
+.screen input[type=radio]:checked::after { transform: scale(1); }
+
+/* -------- Campos y select: cheurón propio, menú de cristal cuando se puede -------- */
+.screen input[type=text], .screen input[type=search], .screen input[type=password],
+.screen input[type=number], .screen input[type=email], .screen input[type=url],
+.screen input[type=time], .screen input[type=date], .screen input[type=datetime-local],
+.screen select, .screen textarea,
+#panelprof input[type=text], #panelprof input[type=number], #panelprof input[type=search],
+#panelprof select, #panelprof textarea,
+#asig input[type=text], #asig select, #asig textarea {
+  min-height: 44px;
+  padding: 10px 16px !important;
+  border-radius: var(--r-ctl) !important;
+  font-family: var(--font);
+  font-size: var(--fs-md);
+  line-height: var(--lh-md);
+  background-color: rgba(255, 255, 255, .38) !important;
+  border: 1px solid var(--glass-borde) !important;
+  box-shadow: none;
+}
+.screen textarea, #panelprof textarea, #asig textarea { min-height: 80px; padding: 12px 16px !important; }
+.screen select:not([multiple]),
+#panelprof select:not([multiple]),
+#asig select:not([multiple]) {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 44px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23506C88' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 12px center !important;
+  background-size: 18px 18px !important;
+}
+.screen select:not([multiple]):focus,
+#panelprof select:not([multiple]):focus {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23DE0714' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 15l6-6 6 6'/%3E%3C/svg%3E") !important;
+}
+
+/* Pestañas y control segmentado: pista de cristal, activo en rojo */
+.as-tabs, .gate-tabs, .ap-vista, .pn-pills, .cc-tabs, .bib-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1);
+  padding: 4px;
+}
+.as-tabs a, .gate-tabs button, .ap-vista-b, .pn-pill, .cc-tab, .bib-chip {
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 12px;
+  font-size: var(--fs-sm);
+  font-weight: var(--peso-sem);
+  gap: var(--gap-ico);
+  display: inline-flex;
+  align-items: center;
+}
+@media (min-width: 721px) {
+  .as-tabs.as-secs { border-radius: 20px; padding: 4px; }
+}
+
+/* Días L–D: teselas, no bolas iOS */
+.pn-dia span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0 var(--s2);
+  border-radius: var(--r-tile);
+  font-size: var(--fs-sm);
+  font-weight: var(--peso-sem);
+}
+
+/* Barra lateral: tesela + etiqueta con 8px, insignia en flujo */
+@media (min-width: 901px) {
+  .pn-nav a {
+    gap: var(--s1) !important;
+    padding: var(--s2) var(--s1);
+  }
+  .pn-nav a .pn-ico { margin-bottom: 2px; }
+  .pn-n { margin-top: var(--s1); padding: 2px 8px !important; }
+}
+
+/* El modal del escape no hereda el cristal (reafirmado al final). */
+#escModal, #escModal * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+#escModal .esc-mcaja { background: #fff; }
+#escModal .esc-pcard {
+  background: #fffbea !important;
+  background-color: #fffbea !important;
+  border: 1px solid #f6e2a0 !important;
+  box-shadow: none !important;
+  border-radius: 14px;
+}
+#escModal .esc-mx { z-index: 2; position: absolute; }
+
+/* Interruptores y radios también fuera de .screen (kit y formularios sueltos).
+   No en el modal del escape ni en el banco 3D. */
+body .pn-chk input[type=checkbox] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 48px;
+  height: 28px;
+  border-radius: 10px;
+  background: rgba(80, 108, 136, .28) !important;
+  border: 1px solid rgba(80, 108, 136, .22);
+  position: relative;
+  cursor: pointer;
+  flex: none;
+  margin: 0;
+  transition: background .16s ease, border-color .16s ease;
+}
+body .pn-chk input[type=checkbox]::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 7px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(31, 41, 55, .18), inset 0 1px 0 rgba(255, 255, 255, .9);
+  transition: transform .16s ease;
+}
+body .pn-chk input[type=checkbox]:checked {
+  background: var(--acc) !important;
+  border-color: transparent;
+}
+body .pn-chk input[type=checkbox]:checked::after { transform: translateX(20px); }
+body .pn-chk input[type=checkbox]:focus-visible { outline: 0; box-shadow: 0 0 0 4px var(--acc-ring); }
+html[data-theme="dark"] body .pn-chk input[type=checkbox]:not(:checked) {
+  background: rgba(80, 108, 136, .42) !important;
+}
+.cx .pn-chk input[type=checkbox],
+.vv .pn-chk input[type=checkbox],
+.labg .pn-chk input[type=checkbox],
+#escModal .pn-chk input[type=checkbox] {
+  /* se deja el estilo propio del banco / del juego */
+  background: revert-layer;
+}
+
+body .btn.primary:disabled, body a.btn.primary[disabled] {
+  background: rgba(80, 108, 136, .18) !important;
+  color: rgba(29, 29, 31, .45) !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}
+
+/* El modal del escape: reafirmado */
+#escModal, #escModal * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+#escModal .esc-mx { z-index: 2; position: absolute; }
+
+/* Pase 3 · aire en tarjetas para no recortar botones en el radio */
+.pn-card, .pn-grupo, .ap-card, .as-hero-in, .mt-det, section.pn-sec, .as-sec {
+  overflow: visible;
+  padding-bottom: var(--s6);
+}
+.pn-card .btn, .pn-grupo .btn, .pn-acts { margin-bottom: var(--s1); }
+.pn-dia span {
+  background: rgba(255, 255, 255, .5);
+  border: 1px solid var(--glass-borde);
+  color: var(--a-t, #3d556c);
+}
+.pn-dia input:checked + span {
+  background: var(--acc) !important;
+  color: #fff !important;
+  border-color: transparent;
+}
+
+
+/* Barra de secciones en móvil: una sola fila, etiquetas cortas enteras, sin máscara */
+@media (max-width: 720px) {
+  .as-tabs.as-secs {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch;
+    gap: 4px;
+    padding: 6px 8px !important;
+    left: 12px; right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    width: auto;
+    max-width: none;
+    border-radius: 28px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    mask-image: none !important;
+    -webkit-mask-image: none !important;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 8px;
+    grid-template-columns: none !important;
+  }
+  .as-tabs.as-secs a {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 58px !important;
+    max-width: none !important;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px !important;
+    min-height: 56px;
+    padding: 6px 10px !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: unset !important;
+    box-sizing: border-box;
+    border-radius: 16px;
+    scroll-snap-align: start;
+  }
+  .as-tabs.as-secs a .as-tt { display: none !important; }
+  .as-tabs.as-secs a .as-tc {
+    display: block !important;
+    max-width: none !important;
+    font-size: 11px !important;
+    font-weight: 650;
+    line-height: 1.2;
+    text-align: center;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    -webkit-line-clamp: unset !important;
+    line-clamp: unset !important;
+  }
+  .as-tabs.as-secs a > svg {
+    width: 26px;
+    height: 26px;
+    padding: 5px;
+  }
+  body.scr-asig #asig,
+  body.scr-asig #asig:has(.as-tabs.as-secs) {
+    padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+/* Escape y laboratorios: no robar altura ni cambiar las dianas táctiles (≥44 px) */
+#asig:has(#escRoot),
+#asig:has(.cx),
+#asig:has(.vv),
+#asig:has(.labg) {
+  padding-bottom: 0 !important;
+}
+#asig:has(#escRoot) .as-tabs.as-secs,
+body:has(#escRoot) .as-tabs.as-secs {
+  display: none !important;
+}
+
+/* Teselas y rellenos del kit no se aplican a la barra compacta ni al juego */
+.asigbar .asb-tabs a > svg,
+.asigbar svg {
+  width: 16px !important;
+  height: 16px !important;
+  padding: 0 !important;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+.asigbar .asb-top {
+  margin: 6px 10px 0 !important;
+  padding: 4px 8px !important;
+  border-radius: 20px !important;
+}
+.asigbar .asb-tabs a,
+.asigbar .as-tabs a {
+  min-height: 32px !important;
+  padding: 0 8px !important;
+  gap: 6px !important;
+  font-size: 13px;
+}
+
+/* Escenas del escape: una fila con scroll, etiquetas enteras */
+.esc-tabs {
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+  gap: 6px;
+}
+.esc-tabs button,
+.esc-tabs [role="tab"] {
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+  overflow: visible !important;
+  text-overflow: unset !important;
+  min-height: 36px;
+  padding: 6px 10px;
+}
+
+/* El modal del escape: reafirmado */
+#escModal, #escModal * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+#escModal .esc-mx { z-index: 2; position: absolute; }
+
+/* El escape vive en #act, no en #asig: no heredar el interlineado 24px del kit
+   (las etiquetas .esc-et se vuelven altas y las dianas se salen de la sala). */
+#act:has(#escRoot),
+#act:has(#escRoot) .esc,
+#escRoot, #escRoot .esc, .esc {
+  font-size: 16px;
+  line-height: 1.3;
+}
+#escRoot h1, #escRoot h2, #escRoot .esc-top h1, .esc-top h1 {
+  font-size: 1.05em !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+  line-height: 1.2 !important;
+  margin: 4px 0 !important;
+  text-wrap: unset;
+}
+#escRoot .esc-et, .esc-hs .esc-et, .esc-obj {
+  line-height: 1.15 !important;
+}
+#act:has(#escRoot),
+#act:has(#escRoot) .as-tabs.as-secs,
+body.scr-act {
+  padding-bottom: 0 !important;
+}
+body.scr-act .as-tabs.as-secs,
+#act:has(#escRoot) .as-tabs.as-secs {
+  display: none !important;
 }
