@@ -1709,3 +1709,52 @@ html[data-theme="dark"] .ex-reloj-in,
 html[data-theme="dark"] .ex-aviso-guardado {
   background: var(--glass-fuerte);
 }
+
+/* =====================================================================================
+   Encabezado estable (rama encabezado-compacto) · solo presentación
+   - Sin la ruta/sección junto a «SuperProfe»: dónde estás lo dicen las migas de debajo.
+   - Mismas posiciones y misma altura en todas las pantallas; los bordes ya no siguen
+     el ancho del contenido de cada pantalla.
+   - Cuenta + tema en el mismo eje que las píldoras (Curso, Calendario, Biblioteca…).
+   ===================================================================================== */
+.scr-top .scr-ttl { display: none !important; }
+.scr-top:not(.asb-top) .brand .brand-x { display: none !important; }
+.scr-top:not(.asb-top) > .brand { flex: none; }
+.top-nav-a, .navb { min-height: 36px; height: 36px; display: inline-flex; align-items: center; }
+.tema-caja .pchip-who, .tema-caja .tema-btn, .tema-caja .pchip-b { height: 36px; min-height: 36px; box-sizing: border-box; display: inline-flex; align-items: center; }
+
+@media (min-width: 861px) {
+  html body:is(.scr-subjects, .scr-asig, .scr-aula, .scr-panelprof, .scr-biblio) .scr-top:not(.asb-top) {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center;
+    height: 64px;
+    min-height: 64px;
+    box-sizing: border-box;
+    padding: 0 232px 0 24px !important;
+  }
+  .scr-top:not(.asb-top) > .brand { margin-right: 24px; }
+  .scr-top:not(.asb-top) > .top-nav {
+    flex: 0 1 auto !important;
+    margin-left: auto !important;
+    align-items: center;
+    overflow: visible;
+  }
+  /* cuenta + tema: siempre pegados al borde derecho y centrados con la cabecera (10 + 32 - 18) */
+  html body:is(.scr-subjects, .scr-asig, .scr-aula, .scr-panelprof, .scr-biblio) .tema-caja {
+    right: 32px !important;
+    top: calc(24px + env(safe-area-inset-top, 0px)) !important;
+  }
+}
+@media (max-width: 860px) {
+  html body:is(.scr-subjects, .scr-asig, .scr-aula, .scr-panelprof, .scr-biblio) .tema-caja { right: 28px !important; }
+}
+
+/* una sola indicación de dónde estás: las migas, discretas */
+.crumbs, .crumbs.static, .au-crumbs { font-size: 12.5px; line-height: 1.3; color: var(--gris2, #8e8e93); }
+.crumbs a, .au-crumbs a { color: var(--gris2, #6b7a8b) !important; text-decoration: none; }
+.crumbs a:hover, .au-crumbs a:hover { text-decoration: underline; }
+.crumbs [aria-current="page"] { color: var(--gris, #4b5b6b); }
+/* misma marca en todas las pantallas (logotipo + «SuperProfe», también en móvil) */
+.scr-top:not(.asb-top) .brand { gap: 10px !important; }
+.scr-top:not(.asb-top) .brand :is(.brand-t, .brand-n) { font-size: 18px; font-weight: 700; letter-spacing: -.03em; }
