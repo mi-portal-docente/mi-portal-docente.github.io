@@ -1758,3 +1758,20 @@ html[data-theme="dark"] .ex-aviso-guardado {
 /* misma marca en todas las pantallas (logotipo + «SuperProfe», también en móvil) */
 .scr-top:not(.asb-top) .brand { gap: 10px !important; }
 .scr-top:not(.asb-top) .brand :is(.brand-t, .brand-n) { font-size: 18px; font-weight: 700; letter-spacing: -.03em; }
+
+/* =====================================================================================
+   Cabecera propia de la asignatura alineada (migas, tarjeta, pestañas y contenido
+   comparten el mismo carril; antes la tarjeta y las pestañas salían desplazadas).
+   ===================================================================================== */
+@media (min-width: 861px) {
+  #asig .as-hero-in { max-width: 1132px; margin-left: auto; margin-right: auto; box-sizing: border-box; }
+  html body #asig .as-tabs.as-secs, html body #asig .as-tabs {
+    width: fit-content;
+    max-width: calc(100% - 48px);
+    margin-left: max(24px, calc((100% - 1132px) / 2)) !important;
+    margin-right: auto !important;
+  }
+}
+@media (max-width: 860px) {
+  #asig .as-hero-in { margin-left: 12px; margin-right: 12px; width: auto; box-sizing: border-box; }
+}
