@@ -1775,3 +1775,95 @@ html[data-theme="dark"] .ex-aviso-guardado {
 @media (max-width: 860px) {
   #asig .as-hero-in { margin-left: 12px; margin-right: 12px; width: auto; box-sizing: border-box; }
 }
+
+/* =====================================================================================
+   Menú del panel del profesor, compacto: icono a la izquierda y título al lado, en una
+   fila de ~36px (antes icono arriba, título debajo y una lista muy larga). En móvil
+   siguen las píldoras horizontales de siempre.
+   ===================================================================================== */
+@media (min-width: 901px) {
+  .pn-layout { grid-template-columns: 256px minmax(0, 1fr); gap: 24px; }
+  .pn-nav { top: 84px; gap: 6px; padding: 10px 8px; border-radius: 24px; max-height: calc(100vh - 100px); overflow-y: auto; scrollbar-width: none; }
+  .pn-nav::-webkit-scrollbar { display: none; }
+  .pn-gt { text-align: left; font-size: 11px; letter-spacing: .04em; text-transform: none; padding: 6px 10px 2px; color: var(--gris2, #8e8e93); }
+  .pn-g { gap: 1px; }
+  .pn-nav a {
+    flex-direction: row !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    gap: 10px !important;
+    min-height: 36px !important;
+    height: 36px;
+    padding: 0 10px !important;
+    border-radius: 12px !important;
+    font-size: 14px !important;
+    text-align: left !important;
+    white-space: nowrap !important;
+    line-height: 1.2;
+  }
+  .pn-nav a .pn-txt-largo { display: inline !important; overflow: hidden; text-overflow: ellipsis; }
+  .pn-nav a .pn-txt-corto { display: none !important; }
+  .pn-nav a .pn-ico { margin: 0 !important; width: 24px !important; height: 24px !important; padding: 4px !important; background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+  .pn-nav a .pn-ico svg { width: 18px !important; height: 18px !important; stroke-width: 1.6; }
+  .pn-nav a .pn-n { margin: 0 0 0 auto !important; padding: 0 7px !important; font-size: 11px !important; line-height: 18px; }
+}
+
+/* =====================================================================================
+   Contenido de la asignatura compacto (v5-20261207d)
+   Cabecera de la asignatura más baja, apartados en filas de icono + título, menos
+   texto secundario visible y agrupación clara. Solo presentación.
+   ===================================================================================== */
+html body #asig .as-hero-in { padding: 14px 20px; gap: 16px; }
+html body #asig .as-hero-in h1 { font-size: clamp(24px, 2.6vw, 30px); line-height: 1.12; }
+html body #asig .as-hero-in img, html body #asig .as-hero-in .as-foto, html body #asig .as-hero-in .as-ic { width: 64px; height: 64px; border-radius: 14px; }
+html body #asig .as-sec { margin-top: 14px; padding: 10px 12px 12px; }
+html body #asig .as-h2 { display: flex; align-items: center; gap: 10px; font-size: 17px; line-height: 1.2; margin: 0 0 6px; }
+html body #asig .as-h2 > svg, html body #asig .as-h2 > .ic { width: 20px; height: 20px; flex: none; }
+html body #asig .as-intro, html body #asig .as-sec > p.muted.small { display: none; }
+
+/* Barra de candados: una línea, sin la frase larga */
+html body #asig .lc-bar { margin: 4px 0 10px; }
+html body #asig .lc-bar > span:not(:first-child):not(:has(select)) { display: none; }
+
+/* Tarjetas de laboratorio: filas de miniatura + título (+ etiquetas), el resto sale al pasar el ratón */
+html body #asig .ap-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 10px; margin-top: 8px; }
+html body #asig .ap-card, html body #asig .ap-card.con-foto {
+  display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; grid-template-areas: "ft tt go" "ft tg go";
+  align-items: center; column-gap: 12px; row-gap: 2px; padding: 10px 14px 10px 10px; min-height: 0; overflow: hidden;
+}
+html body #asig .ap-card > .ap-foto, html body #asig .ap-card > .ap-ic { grid-area: ft; grid-row: 1 / span 2; width: 56px; height: 56px; aspect-ratio: auto; margin: 0; border-radius: 12px; font-size: 26px; display: flex; align-items: center; justify-content: center; }
+html body #asig .ap-card > .ap-foto::after { display: none; }
+html body #asig .ap-card > h3 { grid-area: tt; margin: 0 !important; font-size: 15.5px !important; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body #asig .ap-card > p { display: none; }
+html body #asig .ap-card > .ap-tags { grid-area: tg; margin: 0 !important; flex-wrap: nowrap; overflow: hidden; gap: 4px; }
+html body #asig .ap-card > .ap-tags span { font-size: 11.5px; padding: 1px 8px; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+html body #asig .ap-card > .ap-tags span:nth-child(n+3) { display: none; }
+html body #asig .ap-card > .ap-go { grid-area: go; margin: 0; padding: 0; font-size: 12.5px; white-space: nowrap; }
+html body #asig .ap-card.con-foto > :not(.ap-foto) { margin-left: 0; margin-right: 0; }
+html body #asig .ap-card.cerrada > .ap-go, html body #asig .ap-card .ap-go.lc-cerr { font-size: 0; }
+html body #asig .ap-card .ap-go.lc-cerr svg { width: 16px; height: 16px; }
+html body #asig .ap-card:hover > p { display: none; }
+html body #asig .ap-card > .ap-go:not(.lc-cerr) { font-size: 0; }
+html body #asig .ap-card > .ap-go:not(.lc-cerr)::after { content: '›'; font-size: 22px; line-height: 1; color: var(--ap, var(--rojo)); }
+html body #asig .ap-card.lc-con { padding-right: 52px; }
+
+/* Actividades 3D: tarjeta con foto baja (lleva botones y modo examen, no se pasa a fila) */
+html body #asig .ac-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 10px; margin-top: 8px; align-items: start; }
+html body #asig .ac-card, html body #asig .ac-card.con-foto { gap: 6px; padding-bottom: 12px; }
+html body #asig .ac-card.con-foto > .ap-foto { aspect-ratio: 16 / 5; margin-bottom: 0; }
+html body #asig .ac-card.con-foto > .ac-card-b { margin-left: 14px; margin-right: 14px; }
+html body #asig .ac-card h3 { margin: 0 0 2px; font-size: 16px; line-height: 1.2; }
+html body #asig .ac-card p { display: none; }
+html body #asig .ac-card-acts { margin-top: 6px; }
+html body #asig .as-vacio, html body #asig .cl-vacio, html body #asig .pn-vacio { padding: 14px 16px; }
+
+/* Gestión: filas más bajas y descripción de una sola línea */
+html body #asig .gs-row { min-height: 44px; padding-top: 6px; padding-bottom: 6px; }
+html body #asig .gs-row .gs-desc, html body #asig .gs-row small { display: block; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body #asig .gs-big { font-size: 40px; }
+
+@media (max-width: 700px) {
+  html body #asig .as-hero-in { padding: 12px 14px; }
+  html body #asig .as-hero-in img, html body #asig .as-hero-in .as-foto, html body #asig .as-hero-in .as-ic { width: 52px; height: 52px; }
+  html body #asig .ap-grid { grid-template-columns: 1fr; }
+}
