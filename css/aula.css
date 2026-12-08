@@ -517,3 +517,42 @@ html[data-theme="dark"] .ap-resp li.med { background: rgba(255,159,10,.16); }
 .pn-guiado, .ap-gd { display: inline-block; font-size: 10.5px; font-weight: 800; letter-spacing: .02em; line-height: 1; padding: 2px 6px; border-radius: 999px; color: #506C88; background: rgba(80,108,136,.14); border: 1px solid rgba(80,108,136,.35); vertical-align: middle; }
 .ap-tabla-calif td .ap-gd { display: block; width: fit-content; margin: 2px auto 0; font-size: 9.5px; padding: 1px 5px; }
 .pn-evguia { margin-left: 4px; }
+
+/* ---- «Cuenta para la evaluación» (Trabajo de clase / Evaluable) y «Ver todo» de un alumno ---- */
+.ap-veval { margin-left: 4px; }
+.ap-eval { display: inline-flex; align-items: center; justify-content: center; gap: 4px; margin-top: 3px; padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(80,108,136,.28); background: rgba(255,255,255,.62); -webkit-backdrop-filter: saturate(1.6) blur(14px); backdrop-filter: saturate(1.6) blur(14px); color: #3d556c; font: 600 11.5px/1.2 inherit; cursor: pointer; white-space: nowrap; }
+.ap-eval svg { width: 14px; height: 14px; flex: none; }
+.ap-eval.si { color: #1f6b3a; border-color: rgba(31,107,58,.30); background: rgba(232,246,237,.78); }
+.ap-eval.no { color: #6b7783; border-style: dashed; }
+.ap-eval:hover { box-shadow: 0 0 0 3px rgba(80,108,136,.14); }
+.ap-eval:disabled { opacity: .6; cursor: progress; }
+.ap-tabla-calif th.ap-col.ap-noeval .ap-cth { color: #88949e; text-decoration: line-through; text-decoration-color: rgba(136,148,158,.6); }
+.ap-eval-info { display: flex; align-items: flex-start; gap: 8px; margin: 8px 0; padding: 10px 14px; border-radius: 18px; background: rgba(255,255,255,.58); -webkit-backdrop-filter: saturate(1.6) blur(18px); backdrop-filter: saturate(1.6) blur(18px); border: 1px solid rgba(80,108,136,.2); color: #3d556c; font-size: 13.5px; }
+.ap-eval-info svg { width: 18px; height: 18px; flex: none; color: #506C88; margin-top: 1px; }
+.ap-n-b { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: 34px; min-height: 28px; padding: 0 6px; border-radius: 999px; cursor: pointer; font: inherit; font-variant-numeric: tabular-nums; color: #3d556c; }
+.ap-n-b:hover, .ap-n-b:focus-visible { background: rgba(80,108,136,.14); outline: none; box-shadow: 0 0 0 2px rgba(80,108,136,.28); }
+/* Listado apilado del alumno */
+.ap-al { display: flex; flex-direction: column; gap: 10px; }
+.ap-al-h { display: flex; align-items: center; gap: 12px; }
+.ap-al-h h3 { margin: 0; font-size: 16px; }
+.ap-al-h .btn { margin-left: auto; }
+.ap-al-num { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 18px; background: #506C88; color: #fff; font: 800 22px/1 inherit; font-variant-numeric: tabular-nums; box-shadow: 0 6px 18px rgba(80,108,136,.28); }
+.ap-al-cat { border-radius: 20px; background: rgba(255,255,255,.6); -webkit-backdrop-filter: saturate(1.6) blur(18px); backdrop-filter: saturate(1.6) blur(18px); border: 1px solid rgba(255,255,255,.55); box-shadow: 0 4px 16px rgba(29,29,31,.06), inset 0 1px 1px rgba(255,255,255,.7); overflow: hidden; }
+.ap-al-cat > summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 10px 14px; cursor: pointer; font-weight: 700; color: #1d1d1f; }
+.ap-al-cat > summary::-webkit-details-marker { display: none; }
+.ap-al-cat > summary svg { width: 18px; height: 18px; flex: none; color: #506C88; }
+.ap-al-cat > summary small { margin-left: auto; font-weight: 600; color: #6b7783; font-variant-numeric: tabular-nums; }
+.ap-al-cat > summary svg:last-child { transition: transform .2s; color: #88949e; }
+.ap-al-cat:not([open]) > summary svg:last-child { transform: rotate(-90deg); }
+.ap-al-cat ul { list-style: none; margin: 0; padding: 0 8px 8px; }
+.ap-al-f { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 8px; border-radius: 12px; cursor: pointer; font-size: 13.5px; }
+.ap-al-f:hover, .ap-al-f:focus-visible { background: rgba(80,108,136,.1); }
+.ap-al-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap-al-f.ap-noeval .ap-al-t { color: #88949e; }
+.ap-al-no { flex: none; font-size: 11px; font-weight: 600; color: #6b7783; padding: 1px 7px; border-radius: 999px; border: 1px dashed rgba(107,119,131,.5); }
+.ap-al-v { flex: none; min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; color: #1d1d1f; }
+.ap-al-v.auto { color: #6b7783; font-weight: 600; }
+.ap-al-v.baja { color: #DE0714; }
+html[data-theme="dark"] .ap-al-cat, html[data-theme="dark"] .ap-eval-info, html[data-theme="dark"] .ap-eval { background: rgba(28,28,30,.72); border-color: rgba(255,255,255,.12); color: #e5e5ea; }
+html[data-theme="dark"] .ap-al-cat > summary, html[data-theme="dark"] .ap-al-v { color: #e5e5ea; }
+@media (max-width: 600px) { .ap-veval { margin-left: 0; } .ap-al-num { width: 44px; height: 44px; font-size: 19px; border-radius: 15px; } }
