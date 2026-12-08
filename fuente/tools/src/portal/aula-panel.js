@@ -55,7 +55,7 @@ async function enLotes(ops) { for (let i = 0; i < ops.length; i += 400) { const 
 
 export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
   const A = { el: null, sub: null, cursoEdit: null, asig: null, edit: null, preguntas: [], gGrupo: '', gAsig: '', gUnsubs: [], trabajos: new Map(), notas: new Map(), listoG: false, abierta: null, cargaEx: new Map(), msg: '' };
-  // «Trabajo de clase» (todo, como siempre) o «Evaluable» (solo lo que cuenta). Solo cambia lo que se ve.
+  // «Todo el trabajo» (todo, como siempre) o «Evaluable» (solo lo que cuenta). Solo cambia lo que se ve.
   try { A.vistaEval = localStorage.getItem('ap.vistaEval') === 'evaluable' ? 'evaluable' : 'todo'; } catch (e) { A.vistaEval = 'todo'; }
   A.verAl = null; A.evalMsg = '';
   const st = aula.st;
@@ -223,7 +223,7 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
     const bar = `<div class="pn-bar"><label>Grupo <select data-ap-f="gGrupo">${[...ps.grupos.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map((x) => opt(x.id, x.nombre + (st.cursos.get(x.curso || '') ? ' · ' + st.cursos.get(x.curso).nombre : ''), g.id)).join('')}</select></label>
       <label>Asignatura <select data-ap-f="gAsig">${(g.asignaturas || []).filter((x) => asignatura(x)).map((x) => opt(x, asignatura(x).corto, asig)).join('')}</select></label>
       <span class="ap-vista" role="tablist" aria-label="Vista del cuaderno"><button type="button" role="tab" class="ap-vista-b ${A.vistaNotas === 'criterio' ? '' : 'on'}" aria-selected="${A.vistaNotas !== 'criterio'}" data-ap="vistaNotas" data-v="actividad">${ic('table')} Por actividad</button><button type="button" role="tab" class="ap-vista-b ${A.vistaNotas === 'criterio' ? 'on' : ''}" aria-selected="${A.vistaNotas === 'criterio'}" data-ap="vistaNotas" data-v="criterio">${ic('list-checks')} Por criterio</button></span>
-      <span class="ap-vista ap-veval" role="tablist" aria-label="Qué notas ver"><button type="button" role="tab" class="ap-vista-b ${A.vistaEval === 'evaluable' ? '' : 'on'}" aria-selected="${A.vistaEval !== 'evaluable'}" data-ap="vistaEval" data-v="todo" title="Todo lo que han hecho y sus notas">${ic('layers')} Trabajo de clase</button><button type="button" role="tab" class="ap-vista-b ${A.vistaEval === 'evaluable' ? 'on' : ''}" aria-selected="${A.vistaEval === 'evaluable'}" data-ap="vistaEval" data-v="evaluable" title="Solo lo marcado como «Cuenta» para la evaluación">${ic('graduation-cap')} Evaluable</button></span>
+      <span class="ap-vista ap-veval" role="tablist" aria-label="Qué notas ver"><button type="button" role="tab" class="ap-vista-b ${A.vistaEval === 'evaluable' ? '' : 'on'}" aria-selected="${A.vistaEval !== 'evaluable'}" data-ap="vistaEval" data-v="todo" title="Todo lo que han hecho y sus notas">${ic('layers')} Todo el trabajo</button><button type="button" role="tab" class="ap-vista-b ${A.vistaEval === 'evaluable' ? 'on' : ''}" aria-selected="${A.vistaEval === 'evaluable'}" data-ap="vistaEval" data-v="evaluable" title="Solo lo marcado como «Cuenta» para la evaluación">${ic('graduation-cap')} Evaluable</button></span>
       <span class="pn-grow"></span><button class="btn" data-ap="csvCriterios" title="Una fila por nº de lista, actividad y criterio: nº de lista, actividad, fecha, nota (0–10) y criterio. Sin nombres.">${ic('download')} Exportar CSV</button><button class="btn" data-ap="csvNotas" title="La tabla tal cual: una fila por nº de lista y una columna por actividad">${ic('table')} CSV (tabla)</button></div>`;
     if (!A.listoG || !st.listo.items) return bar + '<p class="pn-small">Cargando…</p>';
     if (A.vistaNotas === 'criterio') return bar + `<p class="pn-small">Una fila por nº de lista y una columna por criterio: en cada casilla, las notas de las actividades de ese criterio (sin medias ni porcentajes; la calificación final la calcula QE). Las preguntas de los exámenes cuentan en su criterio.</p><div class="ap-tabla-wrap" id="apCritW"><p class="pn-small">Cargando…</p></div>`;
@@ -246,7 +246,7 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
   // Interruptor «Cuenta / No cuenta» de cada columna (configuración del profesor; no toca notas ni entregas).
   function evalBoton(c) {
     const si = !c._noeval;
-    return `<button type="button" class="ap-eval ${si ? 'si' : 'no'}" data-ap="evalToggle" aria-pressed="${si}" title="${si ? 'Cuenta para la evaluación. Pulsa para que no cuente (solo se oculta en «Evaluable»; no se borra nada).' : 'No cuenta para la evaluación (se sigue viendo en «Trabajo de clase»). Pulsa para que cuente.'}">${ic(si ? 'circle-check' : 'circle-dashed')}<span>${si ? 'Cuenta' : 'No cuenta'}</span></button>`;
+    return `<button type="button" class="ap-eval ${si ? 'si' : 'no'}" data-ap="evalToggle" aria-pressed="${si}" title="${si ? 'Cuenta para la evaluación. Pulsa para que no cuente (solo se oculta en «Evaluable»; no se borra nada).' : 'No cuenta para la evaluación (se sigue viendo en «Todo el trabajo»). Pulsa para que cuente.'}">${ic(si ? 'circle-check' : 'circle-dashed')}<span>${si ? 'Cuenta' : 'No cuenta'}</span></button>`;
   }
   function actsColumna(c) {
     if (c.lab) return `<div class="pn-small">laboratorio</div>${evalBoton(c)}`;
@@ -280,7 +280,7 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
     const filasCat = (F) => F.map(({ c, v }) => `<li><button type="button" class="ap-al-f${c._noeval ? ' ap-noeval' : ''}" data-celda="${esc(c.k)}" data-n="${n}"><span class="ap-al-t">${esc(c.titulo || '')}</span>${c._noeval ? '<span class="ap-al-no">No cuenta</span>' : ''}<b class="ap-al-v${v.nota != null && Number(v.nota) < 5 && (v.estado === 'nota' || v.auto) ? ' baja' : ''}${v.auto && v.estado !== 'nota' ? ' auto' : ''}">${esc(txtNota(v))}</b></button></li>`).join('');
     const hechas = (F) => F.filter(({ v }) => v.estado !== 'nada').length;
     const cuerpo = cats.length ? cats.map((k) => `<details class="ap-al-cat"${hechas(k.filas) ? " open" : ""}><summary>${ic(k.icono || 'list')}<span>${esc(k.titulo)}</span><small>${hechas(k.filas)}/${k.filas.length}</small>${ic('chevron-down')}</summary><ul>${filasCat(k.filas)}</ul></details>`).join('') : '<p class="pn-small">No hay actividades en esta vista.</p>';
-    return `<div class="ap-al"><div class="ap-al-h"><div class="ap-al-num">${pad(n)}</div><div><h3>${esc(g.nombre)} · nº ${pad(n)}</h3><div class="pn-small">${A.vistaEval === 'evaluable' ? 'Evaluable: solo lo que cuenta' : 'Trabajo de clase: todo lo hecho'}</div></div><button type="button" class="btn tiny" data-ap="cerrarAl" title="Cerrar">${ic('x')}</button></div>${cuerpo}</div>`;
+    return `<div class="ap-al"><div class="ap-al-h"><div class="ap-al-num">${pad(n)}</div><div><h3>${esc(g.nombre)} · nº ${pad(n)}</h3><div class="pn-small">${A.vistaEval === 'evaluable' ? 'Evaluable: solo lo que cuenta' : 'Todo el trabajo: todo lo hecho'}</div></div><button type="button" class="btn tiny" data-ap="cerrarAl" title="Cerrar">${ic('x')}</button></div>${cuerpo}</div>`;
   }
   function pintarDetalle() {
     const D = $('#apDetalle'); if (!D) return;

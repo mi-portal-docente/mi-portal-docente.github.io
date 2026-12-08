@@ -39,7 +39,7 @@ test('marcar y desmarcar solo cambia la lista de la asignatura (sin duplicados, 
   assert.equal(parcheEval('eee', Array.from({ length: 999 }, (_, i) => 'k' + i)).asig['noeval:eee'].length, MAX_NO_CUENTAN);
 });
 
-test('vista «Trabajo de clase» = todo; «Evaluable» = solo lo que cuenta (sin mutar las columnas)', () => {
+test('vista «Todo el trabajo» = todo; «Evaluable» = solo lo que cuenta (sin mutar las columnas)', () => {
   const no = new Set(['lab:c13', 'lab:a2']);
   const antes = JSON.stringify(COLS);
   assert.equal(filtrarVista(COLS, no, 'todo').length, 5);

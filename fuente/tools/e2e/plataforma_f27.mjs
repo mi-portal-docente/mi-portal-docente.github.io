@@ -1,5 +1,5 @@
 // Fase 27 · «Cuenta para la evaluación» (piloto EEE): interruptor «Cuenta / No cuenta» por columna, vistas
-// «Trabajo de clase» (todo) y «Evaluable» (solo lo que cuenta), y «Ver todo» de un alumno apilado por categoría.
+// «Todo el trabajo» (todo) y «Evaluable» (solo lo que cuenta), y «Ver todo» de un alumno apilado por categoría.
 // Demuestra que marcar «No cuenta» NO altera ningún dato de alumno (mismos documentos y mismo updateTime).
 // EVAL_ANTES=1: solo capturas con el portal de main (bundle y CSS de main servidos por la prueba).
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -82,10 +82,10 @@ export default async function ({ T, BASE, ok, docREST, REST, owner }) {
     return;
   }
 
-  // ---- por defecto: todo cuenta y la vista «Trabajo de clase» es la de siempre
+  // ---- por defecto: todo cuenta y la vista «Todo el trabajo» es la de siempre
   const estado = (k) => pg.getAttribute(`th[data-col="${k}"] [data-ap=evalToggle]`, 'aria-pressed');
   ok('F27 · por defecto todas las columnas «Cuenta» (nada cambia hasta marcar)', (await pg.$$eval('[data-ap=evalToggle]', (L) => L.every((b) => b.getAttribute('aria-pressed') === 'true'))) && (await pg.$$('[data-ap=evalToggle]')).length >= 6);
-  ok('F27 · vista «Trabajo de clase» activa por defecto', /on/.test(await pg.getAttribute('[data-ap=vistaEval][data-v=todo]', 'class')));
+  ok('F27 · vista «Todo el trabajo» activa por defecto', /on/.test(await pg.getAttribute('[data-ap=vistaEval][data-v=todo]', 'class')));
 
   // ---- marcar «No cuenta» en las prácticas guiada (c13) y autónoma (a2); el examen 3D (n1) sigue contando
   for (const k of ['lab:c13', 'lab:a2']) {
@@ -97,7 +97,7 @@ export default async function ({ T, BASE, ok, docREST, REST, owner }) {
   const lista = (conf.fields?.asig?.mapValue?.fields?.['noeval:eee']?.arrayValue?.values || []).map((v) => v.stringValue);
   ok('F27 · la marca se guarda en config/secciones · asig["noeval:eee"]', JSON.stringify(lista) === JSON.stringify(['lab:a2', 'lab:c13']), JSON.stringify(lista));
   ok('F27 · el examen de circuitos 3D (n1) sigue contando', (await estado('lab:n1')) === 'true');
-  ok('F27 · en «Trabajo de clase» se siguen viendo las columnas que no cuentan (tachadas)', !!(await pg.$('th.ap-noeval[data-col="lab:c13"]')) && !!(await pg.$('td[data-celda="lab:c13"][data-n="1"]')));
+  ok('F27 · en «Todo el trabajo» se siguen viendo las columnas que no cuentan (tachadas)', !!(await pg.$('th.ap-noeval[data-col="lab:c13"]')) && !!(await pg.$('td[data-celda="lab:c13"][data-n="1"]')));
   await shotCabecera('selector_escritorio'); await shot('marcas_escritorio');
 
   // ---- «Evaluable»: solo lo que cuenta
@@ -115,7 +115,7 @@ export default async function ({ T, BASE, ok, docREST, REST, owner }) {
   await pg.click('#apTablaW [data-ap=verAlumno][data-n="2"]'); await pg.waitForSelector('#apDetalle .ap-al-cat', { timeout: 10000 });
   const catsTodo = await pg.$$eval('#apDetalle .ap-al-cat summary span', (L) => L.map((x) => x.textContent));
   const noCuentaTxt = await pg.$$eval('#apDetalle .ap-al-no', (L) => L.length);
-  ok('F27 · en «Trabajo de clase» el listado incluye Laboratorio y marca lo que no cuenta', catsTodo.includes('Laboratorio') && noCuentaTxt >= 1, JSON.stringify(catsTodo) + ' · ' + noCuentaTxt);
+  ok('F27 · en «Todo el trabajo» el listado incluye Laboratorio y marca lo que no cuenta', catsTodo.includes('Laboratorio') && noCuentaTxt >= 1, JSON.stringify(catsTodo) + ' · ' + noCuentaTxt);
   await pg.click('#apDetalle .ap-al-cat summary:has-text("Laboratorio")'); await pg.waitForTimeout(200);
   ok('F27 · las categorías se pliegan', !(await pg.$eval('#apDetalle .ap-al-cat:has(summary:has-text("Laboratorio"))', (d) => d.open)));
   await pg.click('#apDetalle .ap-al-cat summary:has-text("Laboratorio")');
