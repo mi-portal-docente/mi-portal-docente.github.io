@@ -1867,3 +1867,36 @@ html body #asig .gs-big { font-size: 40px; }
   html body #asig .as-hero-in img, html body #asig .as-hero-in .as-foto, html body #asig .as-hero-in .as-ic { width: 52px; height: 52px; }
   html body #asig .ap-grid { grid-template-columns: 1fr; }
 }
+
+/* =====================================================================================
+   Contraste en modo oscuro de etiquetas y chips con fondo gris (v5-20261208b).
+   - Días L–D del horario: sin marcar, el texto #3d556c sobre gris claro no llegaba a AA;
+     además, con el horario desactivado (.pn-hor.off, opacity .4) todo se apagaba.
+     En oscuro: fondo gris oscuro translúcido, texto casi blanco, y el bloque desactivado
+     se atenúa menos (opacity .8) para seguir leyéndose, y los días marcados (rojo)
+     se oscurecen un poco solo en ese bloque desactivado para que la letra blanca llegue a AA.
+   - Barra «Candados para el grupo» de la asignatura (.lc-bar): fondo blanco al 80 % con
+     texto claro en oscuro. En oscuro pasa a cristal oscuro con texto claro.
+   Solo modo oscuro: el modo claro no cambia. Solo presentación.
+   ===================================================================================== */
+html[data-theme="dark"] .pn-dia span {
+  background: rgba(255, 255, 255, .10);
+  border-color: rgba(255, 255, 255, .18);
+  color: #F2F2F4;
+}
+html[data-theme="dark"] .pn-dia input:focus-visible + span { outline: 2px solid #F2F2F4; outline-offset: 2px; }
+html[data-theme="dark"] .pn-hor.off { opacity: .8; }
+html[data-theme="dark"] .pn-hor.off .pn-dia input:checked + span { background: #B8060F !important; }
+html[data-theme="dark"] #asig .cx-gbar.lc-bar {
+  background: rgba(38, 38, 42, .78);
+  border-color: rgba(255, 255, 255, .12);
+  color: #F2F2F4;
+}
+html[data-theme="dark"] #asig .cx-gbar.lc-bar label,
+html[data-theme="dark"] #asig .cx-gbar.lc-bar .ic { color: #F2F2F4; }
+html[data-theme="dark"] #asig .cx-gbar.lc-bar select {
+  background-color: rgba(255, 255, 255, .08) !important;
+  border-color: rgba(255, 255, 255, .18) !important;
+  color: #F2F2F4 !important;
+}
+html[data-theme="dark"] #asig .cx-gbar.lc-bar select option { background: #1c1c1e; color: #F2F2F4; }
