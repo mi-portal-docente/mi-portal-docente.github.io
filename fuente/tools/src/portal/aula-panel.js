@@ -32,6 +32,7 @@ import { exportarCurso, limpiarCurso } from './curso-datos.js';
 import { totalCopia } from '../lms/copia.js';
 import { seccionDe } from '../lms/secciones.js';
 import { ordenarColumnasCalif, enriquecerCelda, htmlTablaCalif } from './cuaderno-tabla.js';
+import { noCuentan, listaConMarca, parcheEval, filtrarVista, gruposDe, apilarPorCategoria } from '../lms/evaluable.js';
 import { calcularAjuste, ajusteDe, ajustesDe, soloAjustes, claveRespuesta } from '../lms/ajustes.js';
 
 // Elementos que entregan «Aciertos: a/t» (actividades de clase y motores entregables: explicación, laboratorios…)
@@ -54,6 +55,9 @@ async function enLotes(ops) { for (let i = 0; i < ops.length; i += 400) { const 
 
 export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
   const A = { el: null, sub: null, cursoEdit: null, asig: null, edit: null, preguntas: [], gGrupo: '', gAsig: '', gUnsubs: [], trabajos: new Map(), notas: new Map(), listoG: false, abierta: null, cargaEx: new Map(), msg: '' };
+  // «Todo el trabajo» (todo, como siempre) o «Evaluable» (solo lo que cuenta). Solo cambia lo que se ve.
+  try { A.vistaEval = localStorage.getItem('ap.vistaEval') === 'evaluable' ? 'evaluable' : 'todo'; } catch (e) { A.vistaEval = 'todo'; }
+  A.verAl = null; A.evalMsg = '';
   const st = aula.st;
   const $ = (s) => A.el && A.el.querySelector(s);
   const cursos = () => [...st.cursos.values()].sort((a, b) => b.nombre.localeCompare(a.nombre));
@@ -219,22 +223,35 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
     const bar = `<div class="pn-bar"><label>Grupo <select data-ap-f="gGrupo">${[...ps.grupos.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map((x) => opt(x.id, x.nombre + (st.cursos.get(x.curso || '') ? ' · ' + st.cursos.get(x.curso).nombre : ''), g.id)).join('')}</select></label>
       <label>Asignatura <select data-ap-f="gAsig">${(g.asignaturas || []).filter((x) => asignatura(x)).map((x) => opt(x, asignatura(x).corto, asig)).join('')}</select></label>
       <span class="ap-vista" role="tablist" aria-label="Vista del cuaderno"><button type="button" role="tab" class="ap-vista-b ${A.vistaNotas === 'criterio' ? '' : 'on'}" aria-selected="${A.vistaNotas !== 'criterio'}" data-ap="vistaNotas" data-v="actividad">${ic('table')} Por actividad</button><button type="button" role="tab" class="ap-vista-b ${A.vistaNotas === 'criterio' ? 'on' : ''}" aria-selected="${A.vistaNotas === 'criterio'}" data-ap="vistaNotas" data-v="criterio">${ic('list-checks')} Por criterio</button></span>
+      <span class="ap-vista ap-veval" role="tablist" aria-label="Qué notas ver"><button type="button" role="tab" class="ap-vista-b ${A.vistaEval === 'evaluable' ? '' : 'on'}" aria-selected="${A.vistaEval !== 'evaluable'}" data-ap="vistaEval" data-v="todo" title="Todo lo que han hecho y sus notas">${ic('layers')} Todo el trabajo</button><button type="button" role="tab" class="ap-vista-b ${A.vistaEval === 'evaluable' ? 'on' : ''}" aria-selected="${A.vistaEval === 'evaluable'}" data-ap="vistaEval" data-v="evaluable" title="Solo lo marcado como «Cuenta» para la evaluación">${ic('graduation-cap')} Evaluable</button></span>
       <span class="pn-grow"></span><button class="btn" data-ap="csvCriterios" title="Una fila por nº de lista, actividad y criterio: nº de lista, actividad, fecha, nota (0–10) y criterio. Sin nombres.">${ic('download')} Exportar CSV</button><button class="btn" data-ap="csvNotas" title="La tabla tal cual: una fila por nº de lista y una columna por actividad">${ic('table')} CSV (tabla)</button></div>`;
     if (!A.listoG || !st.listo.items) return bar + '<p class="pn-small">Cargando…</p>';
     if (A.vistaNotas === 'criterio') return bar + `<p class="pn-small">Una fila por nº de lista y una columna por criterio: en cada casilla, las notas de las actividades de ese criterio (sin medias ni porcentajes; la calificación final la calcula QE). Las preguntas de los exámenes cuentan en su criterio.</p><div class="ap-tabla-wrap" id="apCritW"><p class="pn-small">Cargando…</p></div>`;
+    const nNo = noCuentan(st.secConf, asig).size;
+    const infoEval = A.vistaEval === 'evaluable'
+      ? `<p class="ap-eval-info">${ic('graduation-cap')} <span><b>Evaluable</b>: solo lo que cuenta para la evaluación${nNo ? ` (${nNo} ${nNo === 1 ? 'actividad oculta' : 'actividades ocultas'})` : ' (todavía no has marcado nada como «No cuenta»: se ve todo)'}. Ocultar no borra ni cambia ninguna nota ni entrega.</span></p>`
+      : (A.evalMsg ? `<p class="ap-eval-info">${esc(A.evalMsg)}</p>` : '');
     const t = tablaNotas(g, asig);
-    if (!t) return bar + `<p class="pn-vacio">Todavía no hay ${A.seccion ? esc(NOMBRE_SECC[A.seccion]) : 'tareas, proyectos ni exámenes'} de ${esc(asignatura(asig)?.corto || asig)} asignados a ${esc(g.nombre)}.</p>`;
-    return bar + `<p class="pn-small">Clic en una casilla para ver la entrega y calificar. Columnas agrupadas por tema (y al final las prácticas 3D). <b>Negrita</b> = nota publicada · <i>cursiva</i> = sin publicar · cifra en gris = nota automática de la actividad (la que vio el alumno; «Poner notas» la deja oficial, sin publicar). Aquí solo se ve la nota de cada actividad: la calificación por criterios se calcula en SuperProfe y en QE.</p>
+    if (!t) return bar + infoEval + `<p class="pn-vacio">Todavía no hay ${A.seccion ? esc(NOMBRE_SECC[A.seccion]) : 'tareas, proyectos ni exámenes'} de ${esc(asignatura(asig)?.corto || asig)} asignados a ${esc(g.nombre)}.</p>`;
+    return bar + infoEval + `<p class="pn-small">Clic en una casilla para ver la entrega y calificar. Clic en el nº de lista para ver todo lo del alumno. Columnas agrupadas por tema (y al final las prácticas 3D). <b>Negrita</b> = nota publicada · <i>cursiva</i> = sin publicar · cifra en gris = nota automática de la actividad (la que vio el alumno; «Poner notas» la deja oficial, sin publicar). Aquí solo se ve la nota de cada actividad: la calificación por criterios se calcula en SuperProfe y en QE.</p>
       <div class="ap-libro"><div class="ap-tabla-wrap" id="apTablaW">${t}</div><aside id="apDetalle" class="pn-det"></aside></div>`;
   }
   function colsCalif(g, asig) {
     const raw = columnas(g, asig).map((c) => (c.it?.unidad ? { ...c, it: { ...c.it, unidadNombre: nombreUnidad(c.it.asig, c.it.unidad) } } : c));
-    return ordenarColumnasCalif(raw, st.temas || new Map());
+    const o = ordenarColumnasCalif(raw, st.temas || new Map());
+    const no = noCuentan(st.secConf, asig);
+    const cols = filtrarVista(o.cols, no, A.vistaEval).map((c) => (no.has(c.k) ? { ...c, _noeval: true } : c));
+    return { cols, grupos: A.vistaEval === 'evaluable' ? gruposDe(cols) : o.grupos };
+  }
+  // Interruptor «Cuenta / No cuenta» de cada columna (configuración del profesor; no toca notas ni entregas).
+  function evalBoton(c) {
+    const si = !c._noeval;
+    return `<button type="button" class="ap-eval ${si ? 'si' : 'no'}" data-ap="evalToggle" aria-pressed="${si}" title="${si ? 'Cuenta para la evaluación. Pulsa para que no cuente (solo se oculta en «Evaluable»; no se borra nada).' : 'No cuenta para la evaluación (se sigue viendo en «Todo el trabajo»). Pulsa para que cuente.'}">${ic(si ? 'circle-check' : 'circle-dashed')}<span>${si ? 'Cuenta' : 'No cuenta'}</span></button>`;
   }
   function actsColumna(c) {
-    if (c.lab) return '<div class="pn-small">laboratorio</div>';
+    if (c.lab) return `<div class="pn-small">laboratorio</div>${evalBoton(c)}`;
     const sinPub = [...A.notas.values()].filter((n) => n.item === c.k && !n.publicada && n.nota != null).length;
-    return `<div class="ap-cacts">${c.it.tipo === 'examen' ? `<button class="btn tiny" data-ap="autocorregir" title="Corregir automáticamente las entregas sin nota">${ic('zap')} Corregir</button>` : `<button class="btn tiny" data-ap="corregir" title="Vista de corrección: un alumno cada vez, con la rúbrica por niveles">${ic('clipboard-check')} Corregir</button>${conResultado(c.it.tipo) ? `<button class="btn tiny" data-ap="notasActividad" title="Poner como nota oficial (sin publicar) el resultado de la actividad a las entregas que aún no tienen nota del profesor">${ic('zap')} Poner notas</button>` : ''}`}${sinPub ? `<button class="btn tiny" data-ap="publicarNotas" title="Publicar las notas a los alumnos">${ic('megaphone')} Publicar ${sinPub}</button>` : ''}</div>`;
+    return `<div class="ap-cacts">${c.it.tipo === 'examen' ? `<button class="btn tiny" data-ap="autocorregir" title="Corregir automáticamente las entregas sin nota">${ic('zap')} Corregir</button>` : `<button class="btn tiny" data-ap="corregir" title="Vista de corrección: un alumno cada vez, con la rúbrica por niveles">${ic('clipboard-check')} Corregir</button>${conResultado(c.it.tipo) ? `<button class="btn tiny" data-ap="notasActividad" title="Poner como nota oficial (sin publicar) el resultado de la actividad a las entregas que aún no tienen nota del profesor">${ic('zap')} Poner notas</button>` : ''}`}${sinPub ? `<button class="btn tiny" data-ap="publicarNotas" title="Publicar las notas a los alumnos">${ic('megaphone')} Publicar ${sinPub}</button>` : ''}${evalBoton(c)}</div>`;
   }
   function tablaNotas(g, asig) {
     const { cols, grupos } = colsCalif(g, asig);
@@ -247,6 +264,7 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
       esc, ic, fmtNota, pad,
       abierta: A.abierta,
       esBaja: (n) => bajasEn(g.apartados, asig).has(n),
+      verAlumno: true,
     });
   }
   const esExamenActividad = (it) => it.tipo === 'actividad' && (it.enlaces || []).some((e) => /\/actividades\/[^/]+-examen$/.test(e.u || ''));
@@ -254,10 +272,21 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
     if (A.cargaEx.has(id)) return A.cargaEx.get(id);
     const r = await aula.examen(id, { claves: true }); A.cargaEx.set(id, r); return r;
   }
+  // «Ver todo» de un alumno: listado apilado y plegable por categoría (en vez de la tabla ancha). Solo lectura.
+  function alumnoApiladoHTML(g, n) {
+    const asig = asigGrupo(g); const { cols } = colsCalif(g, asig);
+    const cats = apilarPorCategoria(cols, (c) => enriquecerCelda({ ...celda(g, c, n), _n: n }));
+    const txtNota = (v) => (v.nota != null && (v.estado === 'nota' || v.auto) ? fmtNota(v.nota) : v.estado === 'entregado' ? 'Entregado' : v.estado === 'curso' ? 'Empezado' : v.estado === 'borrador' ? 'Borrador' : v.estado === 'devuelto' ? 'Devuelto' : '—');
+    const filasCat = (F) => F.map(({ c, v }) => `<li><button type="button" class="ap-al-f${c._noeval ? ' ap-noeval' : ''}" data-celda="${esc(c.k)}" data-n="${n}"><span class="ap-al-t">${esc(c.titulo || '')}</span>${c._noeval ? '<span class="ap-al-no">No cuenta</span>' : ''}<b class="ap-al-v${v.nota != null && Number(v.nota) < 5 && (v.estado === 'nota' || v.auto) ? ' baja' : ''}${v.auto && v.estado !== 'nota' ? ' auto' : ''}">${esc(txtNota(v))}</b></button></li>`).join('');
+    const hechas = (F) => F.filter(({ v }) => v.estado !== 'nada').length;
+    const cuerpo = cats.length ? cats.map((k) => `<details class="ap-al-cat"${hechas(k.filas) ? " open" : ""}><summary>${ic(k.icono || 'list')}<span>${esc(k.titulo)}</span><small>${hechas(k.filas)}/${k.filas.length}</small>${ic('chevron-down')}</summary><ul>${filasCat(k.filas)}</ul></details>`).join('') : '<p class="pn-small">No hay actividades en esta vista.</p>';
+    return `<div class="ap-al"><div class="ap-al-h"><div class="ap-al-num">${pad(n)}</div><div><h3>${esc(g.nombre)} · nº ${pad(n)}</h3><div class="pn-small">${A.vistaEval === 'evaluable' ? 'Evaluable: solo lo que cuenta' : 'Todo el trabajo: todo lo hecho'}</div></div><button type="button" class="btn tiny" data-ap="cerrarAl" title="Cerrar">${ic('x')}</button></div>${cuerpo}</div>`;
+  }
   function pintarDetalle() {
     const D = $('#apDetalle'); if (!D) return;
     const g = grupoSel(); const ab = A.abierta;
-    if (!ab || !g) { D.innerHTML = '<p class="pn-small">Elige una casilla del cuaderno.</p>'; return; }
+    if (!ab && g && A.verAl != null) { D.innerHTML = alumnoApiladoHTML(g, A.verAl); return; }
+    if (!ab || !g) { D.innerHTML = '<p class="pn-small">Elige una casilla del cuaderno o un nº de lista para ver todo lo del alumno.</p>'; return; }
     const pinB = `<button class="btn small" data-ap="pinReset" title="Si el alumno ha olvidado su PIN">🔑 Reiniciar PIN del nº ${pad(ab.n)}</button>`;
     if (ab.k.startsWith('lab:')) {
       const prac = ab.k.slice(4);
@@ -638,6 +667,17 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
       if (acc === 'csvNotas') exportarCSV();
       if (acc === 'csvExCrit' && A.anTC) { const url = URL.createObjectURL(new Blob([csv(csvAlumnoCriterio(A.anTC.T))], { type: 'text/csv;charset=utf-8' })); const x = document.createElement('a'); x.href = url; x.download = `criterios-${nombreArchivo(A.anTC.titulo).replace(/ /g, '_')}-${nombreArchivo(A.anTC.grupo).replace(/ /g, '_')}.csv`; document.body.appendChild(x); x.click(); x.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); }
       if (acc === 'csvCriterios') { b.disabled = true; try { await exportarCSVCriterios(); } finally { b.disabled = false; } }
+      if (acc === 'vistaEval') { A.vistaEval = b.dataset.v === 'evaluable' ? 'evaluable' : 'todo'; try { localStorage.setItem('ap.vistaEval', A.vistaEval); } catch (e) { /* sin almacenamiento */ } A.abierta = null; pintar(true); return; }
+      if (acc === 'verAlumno') { A.verAl = +b.dataset.n; A.abierta = null; A.el.querySelectorAll('.ap-c.sel').forEach((x) => x.classList.remove('sel')); pintarDetalle(); $('#apDetalle')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); return; }
+      if (acc === 'cerrarAl') { A.verAl = null; A.abierta = null; pintarDetalle(); return; }
+      // Solo guarda la configuración (config/secciones · asig['noeval:<asig>']). No toca notas, entregas ni intentos.
+      if (acc === 'evalToggle' && col) {
+        const g = grupoSel(); const asig = asigGrupo(g); const si = b.getAttribute('aria-pressed') !== 'true';
+        b.disabled = true;
+        try { await setDoc(doc(db, 'config', 'secciones'), parcheEval(asig, listaConMarca(st.secConf, asig, col, si)), { merge: true }); A.evalMsg = ''; }
+        catch (e) { A.evalMsg = e?.code === 'permission-denied' ? 'No se ha podido guardar la marca (permiso denegado). No se ha cambiado ninguna nota.' : 'No se ha podido guardar la marca. Revisa la conexión. No se ha cambiado ninguna nota.'; pintar(true); }
+        return;
+      }
       if (acc === 'vistaNotas') { A.vistaNotas = b.dataset.v === 'criterio' ? 'criterio' : 'actividad'; A.abierta = null; pintar(true); return; }
       // P1: «Quitar nota» deja la nota en blanco y sin publicar; el documento (y su historial) se conserva.
       if (acc === 'borrarNota') { const g = grupoSel(); if (await confirmar('¿Quitar la nota? Quedará en blanco y sin publicar.', { aceptar: 'Quitar nota' })) { await updateDoc(doc(db, 'notas', idTrabajo(A.abierta.k, g.id, A.abierta.n)), { nota: null, publicada: false, fecha: Date.now() }); pintarDetalle(); } }

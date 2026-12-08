@@ -107,7 +107,7 @@ export function htmlCeldaCalif(c, v, { esc, ic, fmtNota, abierta } = {}) {
   return `<td class="ap-c e-${E(v.estado)}${v.pub === false ? ' nopub' : ''}${auto}${baja}${sel}" data-celda="${E(c.k)}" data-n="${v._n}" tabindex="0" title="${E(title)}">${cuerpo}${tarde}${gd}</td>`;
 }
 
-export function htmlTablaCalif({ cols, grupos, numeros, valor, esc, ic, fmtNota, pad, abierta, esBaja } = {}) {
+export function htmlTablaCalif({ cols, grupos, numeros, valor, esc, ic, fmtNota, pad, abierta, esBaja, verAlumno } = {}) {
   const E = esc || ((x) => String(x ?? ''));
   const ic_ = ic || (() => '');
   const pad_ = pad || ((n) => String(n).padStart(2, '0'));
@@ -117,7 +117,7 @@ export function htmlTablaCalif({ cols, grupos, numeros, valor, esc, ic, fmtNota,
   const headG = `<tr class="ap-grupos"><th class="ap-n" scope="col">Nº</th>${G.map((g) => `<th class="ap-g" scope="colgroup" colspan="${g.span}">${E(g.titulo)}</th>`).join('')}</tr>`;
   const headC = `<tr class="ap-cols"><th class="ap-n" scope="col"><span class="ap-n-vis">Nº</span></th>${C.map((c) => {
     const acts = c._acts || '';
-    return `<th class="ap-col cat-${E(c.cat || '')}" data-col="${E(c.k)}" title="${E(c.titulo)}"><div class="ap-cth">${E(c.titulo)}</div>${acts}</th>`;
+    return `<th class="ap-col cat-${E(c.cat || '')}${c._noeval ? ' ap-noeval' : ''}" data-col="${E(c.k)}" title="${E(c.titulo)}"><div class="ap-cth">${E(c.titulo)}</div>${acts}</th>`;
   }).join('')}</tr>`;
   const body = (numeros || []).map((n) => {
     const baja = esBaja?.(n) ? ' ap-baja' : '';
@@ -127,7 +127,9 @@ export function htmlTablaCalif({ cols, grupos, numeros, valor, esc, ic, fmtNota,
       const v = enriquecerCelda({ ...(valor?.(c, n) || { estado: 'nada' }), _n: n });
       return htmlCeldaCalif(c, v, { esc: E, ic: ic_, fmtNota: fmt, abierta });
     }).join('');
-    return `<tr class="${baja.trim()}"><th class="ap-n" scope="row"${titBaja}>${pad_(n)}${mark}</th>${tds}</tr>`;
+    // «Ver todo» del alumno (opcional): el nº de lista abre su listado apilado por categoría.
+    const num = verAlumno ? `<button type="button" class="ap-n-b" data-ap="verAlumno" data-n="${n}" title="Ver todo del nº ${pad_(n)}">${pad_(n)}</button>` : pad_(n);
+    return `<tr class="${baja.trim()}"><th class="ap-n" scope="row"${titBaja}>${num}${mark}</th>${tds}</tr>`;
   }).join('');
   return `<table class="pn-t ap-tabla ap-tabla-calif"><thead>${headG}${headC}</thead><tbody>${body}</tbody></table>`;
 }
