@@ -18,7 +18,7 @@ import { instalarVisorPDF, abrirPDF } from './visor-pdf.js';
 import { instalarBotones3D } from './modelo3d-ui.js';
 import { crearVistas } from './aula-vistas.js';
 import { iniciarTablasScroll } from './tablas-scroll.js';
-import { seccionesActivas, seccionesDe, seccionesVisibles, vistaNueva, pendientesPorSeccion, seccionDe } from '../lms/secciones.js';
+import { seccionesActivas, seccionesDe, vistaNueva, pendientesPorSeccion, seccionDe, pestanasDe, contadoresPestana } from '../lms/secciones.js';
 import { crearClase } from './aula-clase.js';
 import { intentosMax } from '../act/intentos.js';
 import { crearDirectoAlumno } from './directo.js';
@@ -115,15 +115,15 @@ const PORTAL = window.PORTAL = {
     // v5 · Secciones de la asignatura (null si no las tiene activadas). Alumno: solo las visibles.
     secciones(asig) {
       const conf = aula?.st.secConf || null; if (!aula || !seccionesActivas(conf, asig)) return null;
-      return rol === 'profesor' ? seccionesDe(conf, asig) : seccionesVisibles(conf, asig);
+      return pestanasDe(seccionesDe(conf, asig)).filter((s) => rol === 'profesor' || s.visible);
     },
     vistaNueva(asig, t) { const S = this.secciones(asig); return S ? vistaNueva(t, { prof: rol === 'profesor', visibles: S.filter((s) => s.visible) }) : null; },
     // Contador de cada sección. Alumno: lo que tiene pendiente. Profesor: elementos «pendientes de completar».
     contadores(asig) {
       if (!aula) return {}; const t = Date.now();
-      if (rol === 'profesor') { const n = {}; for (const it of aula.st.items.values()) if (it.asig === asig && it.curso === aula.st.cursoSel && !it.papelera && it.pendiente) { const k = seccionDe(it); n[k] = (n[k] || 0) + 1; } return n; }
+      if (rol === 'profesor') { const n = {}; for (const it of aula.st.items.values()) if (it.asig === asig && it.curso === aula.st.cursoSel && !it.papelera && it.pendiente) { const k = seccionDe(it); n[k] = (n[k] || 0) + 1; } return contadoresPestana(n); }
       const L = [...aula.st.items.values()].filter((it) => it.asig === asig && !it.papelera && !(it.pub && it.pub > t));
-      return pendientesPorSeccion(L, vistas?.estado);
+      return contadoresPestana(pendientesPorSeccion(L, vistas?.estado));
     },
     reglasV5() { return !!aula?.st.reglasV5; },
     configSecciones() { return aula?.st.secConf || null; },

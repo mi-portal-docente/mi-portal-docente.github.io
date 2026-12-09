@@ -7,7 +7,7 @@ import { TIPOS_INTERACTIVO, validarInteractivo } from '../lms/caras.js';
 import { esc } from './util.js';
 import { ic } from './ico.js';
 import { asignatura, TIPOS, CATEGORIAS } from '../lms/biblioteca.js';
-import { IDS_ELEMENTO, seccionDe, seccionesDe, seccionesActivas } from '../lms/secciones.js';
+import { IDS_ELEMENTO, seccionDe, seccionesDe, seccionesActivas, pestanasDe } from '../lms/secciones.js';
 import { criterioValido, motor } from '../lms/elemento.js';
 import '../lms/motores/index.js';
 import { TIPOS_PREGUNTA, separarPregunta, unirPregunta, validarPregunta, leerRubricaQ, rubricaQTexto, txtEl, imgEl, imagenValida, imagenDe } from '../lms/preguntas.js';
@@ -169,7 +169,7 @@ export function crearEditor({ db, aula, gruposDe }) {
         <textarea name="nota" rows="2" maxlength="2000" placeholder="Recordatorios para ti; los alumnos no la ven.">${esc(e.nota || '')}</textarea>
         ${e.pendiente ? '<label class="pn-chk"><input type="checkbox" name="quitarPend"> Ya está completo: quitar el aviso «Pendiente de completar»</label>' : ''}`;
     const avanzadoInner = `<label class="pn-f">Tipo<select name="tipo">${TIPOS_EDITOR.map((t) => opt(t, TIPOS[t].nombre, e.tipo)).join('')}</select></label>
-      ${conSecciones(e) ? (() => { const S = seccionesDe(st.secConf, e.asig); const nom = (id) => S.find((x) => x.id === id)?.nombre || id; return `<label class="pn-f">Sección<select name="seccion">${opt('', 'Según el tipo (' + nom(seccionDe({ ...e, seccion: null })) + ')', e.seccion || '')}${IDS_ELEMENTO.map((id) => opt(id, nom(id), e.seccion || '')).join('')}</select></label>`; })() : ''}
+      ${conSecciones(e) ? (() => { const S = pestanasDe(seccionesDe(st.secConf, e.asig)); const nom = (id) => S.find((x) => x.id === (id === 'tareas' ? 'clase' : id))?.nombre || id; const rot = (id) => id === 'clase' ? nom(id) + ' · en clase' : id === 'tareas' ? nom(id) + ' · para casa' : nom(id); return `<label class="pn-f">Sección<select name="seccion">${opt('', 'Según el tipo (' + rot(seccionDe({ ...e, seccion: null })) + ')', e.seccion || '')}${IDS_ELEMENTO.map((id) => opt(id, rot(id), e.seccion || '')).join('')}</select></label>`; })() : ''}
       ${entregable && e.tipo !== 'examen' ? `<label class="pn-f">Criterio (opcional)<input type="text" name="criterio" maxlength="60" placeholder="p. ej. eee_c1_1" value="${esc(e.criterio || '')}"></label>` : ''}
       ${entregable ? `<label class="pn-f">Categoría en el cuaderno<select name="categoria">${CATEGORIAS.map((c) => opt(c.id, c.nombre, e.categoria || categoriaDe(e.tipo))).join('')}</select></label>` : ''}
       ${entregable && e.tipo !== 'examen' ? `<label class="pn-chk" title="Si entrega un enlace (Canva, Drive, Tinkercad…), tiene que subir también un PDF, capturas o el archivo de ese momento. Queda con fecha y huella y no se puede cambiar."><input type="checkbox" name="copia" ${e.copia !== false ? 'checked' : ''}> ${ic('lock')} Pedir copia congelada si entrega un enlace</label>` : ''}

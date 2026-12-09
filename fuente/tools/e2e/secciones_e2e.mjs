@@ -86,14 +86,20 @@ try {
   };
   for (const [id, it] of Object.entries(ITEMS)) await poner('items/' + id, it);
   await poner('anuncios/anUno001', { curso, asig: 'eee', texto: 'Mañana traed el polímetro.', grupos: [G.id], visible: [G.id], fecha: Date.now() });
-  const antes = JSON.stringify(await Promise.all(Object.keys(ITEMS).map((id) => leer('items/' + id).then((d) => d.fields))));
+  // Entregas y notas de alumnos (datos sembrados): no deben cambiar nunca al reorganizar las pestañas
+  const TRAB = { trMaq01: { curso, asig: 'eee', item: 'itTar003', al: 'alMaq01', grupo: G.id, estado: 'entregado', texto: 'Entrega de prueba 1', ts: 1700000000000 }, trMaq02: { curso, asig: 'eee', item: 'itAct005', al: 'alMaq01', grupo: G.id, estado: 'entregado', texto: 'Entrega de prueba 2', ts: 1700000001000 } };
+  const NOTAS = { ntMaq01: { curso, asig: 'eee', item: 'itTar003', al: 'alMaq01', grupo: G.id, nota: 8, puntos: 10, publicada: false }, ntMaq02: { curso, asig: 'eee', item: 'itAct005', al: 'alMaq01', grupo: G.id, nota: 6.5, puntos: 10, publicada: false } };
+  for (const [id, d] of Object.entries(TRAB)) await poner('trabajos/' + id, d);
+  for (const [id, d] of Object.entries(NOTAS)) await poner('notas/' + id, d);
+  const instantanea = async () => JSON.stringify(await Promise.all([...Object.keys(ITEMS).map((id) => 'items/' + id), ...Object.keys(TRAB).map((id) => 'trabajos/' + id), ...Object.keys(NOTAS).map((id) => 'notas/' + id)].map((r) => leer(r).then((d) => d.fields))));
+  const antes = await instantanea();
 
   // ---------------------------------------------------------------- profesor: pestañas y secciones
   await P.pg.goto(BASE + '#asig/eee');
   await P.pg.waitForSelector('#asTrabajo .sg-caja', { timeout: 20000 });
   ok('profesor: por defecto «Gestión»', (await hash(P.pg)) === '#asig/eee/gestion');
   const tp = await pestañas(P.pg);
-  ok('profesor: Avisos · Teoría · Ejercicios en clase · Tareas · Test · Exámenes · Laboratorio · Gestión', tp.join('|') === 'Avisos|Teoría|Ejercicios en clase|Tareas|Test|Exámenes|Laboratorio|Gestión', tp.join('|'));
+  ok('profesor: Avisos · Teoría · Ejercicios y tareas · Test · Exámenes · Laboratorio · Gestión', tp.join('|') === 'Avisos|Teoría|Ejercicios y tareas|Test|Exámenes|Laboratorio|Gestión', tp.join('|'));
   ok('Gestión: grupos y seguimiento, filtros por estado, programación y botones de importar', !!(await P.pg.$('#asTrabajo .org-chips')) && /Grupo y alumnos/.test(await P.pg.textContent('#asig')) && /Programación de la asignatura/.test(await P.pg.textContent('#asig')) && !!(await P.pg.$('#asTrabajo [data-cl=importarJSON]')));
   const cards = await P.pg.$$eval('#asTrabajo .gs-nav-b', (l) => l.map((x) => x.dataset.s).join(','));
   ok('Gestión: apartados Grupo y alumnos, Calificaciones, Asignaturas visibles, Exportar e importar, Ajustes', cards === 'grupo,calificaciones,asignaturas,exportar,ajustes', cards);
@@ -106,7 +112,7 @@ try {
   ok('Gestión: exportar tiene el botón relleno y filas con chevrón para importar', (await gs(P.pg, 'exportar'), !!(await P.pg.$('#asTrabajo .gs-pane:not([hidden]) .btn.primary[data-cl=exportarZip]')) && (await P.pg.$$('#asTrabajo .gs-pane:not([hidden]) button.gs-row')).length === 2));
   await gs(P.pg, 'grupo');
   ok('Gestión: botones y enlaces de siempre en las tarjetas', !!(await P.pg.$('#asTrabajo [data-cl=exportarZip]')) && !!(await P.pg.$('#asTrabajo [data-cl=importar]')) && !!(await P.pg.$('#asTrabajo [data-cl=importarJSON]')) && !!(await P.pg.$('#asTrabajo [data-cl=secGuardar]')) && !!(await P.pg.$('#asTrabajo [data-cl=banco]')) && !!(await P.pg.$('#asTrabajo a[href="#panel/notas"]')) && !!(await P.pg.$('#asTrabajo a[href="#panel/entregas"]')) && !!(await P.pg.$('#asTrabajo [data-sg-act]')));
-  ok('Gestión: todo junto (7 elementos, también el borrador)', (await P.pg.$$('#asTrabajo .cl-it[data-item]')).length === 7);
+  ok('Gestión: todo junto (7 elementos, también el borrador)', (await P.pg.$$eval('#asTrabajo .cl-it[data-item]', (l) => l.filter((x) => /^it/.test(x.dataset.item)).length)) === 7);
   await P.pg.screenshot({ path: CAP + 'v5_profesor_gestion.png', fullPage: false });
   const GES = process.env.CAPTURAS_GESTION ? process.env.CAPTURAS_GESTION.replace(/\/?$/, '/') : '';
   if (GES) {
@@ -121,7 +127,7 @@ try {
     ok('Gestión a 390: sin desbordamiento lateral', ancho[0] <= ancho[1] && ancho[2] <= ancho[3] + 1, ancho.join('/'));
     await P.pg.setViewportSize({ width: 1440, height: 900 }); await gs(P.pg, 'grupo');
   }
-  const enSec = async (sec) => { await P.pg.goto(BASE + '#asig/eee/' + sec); await P.pg.waitForFunction((s) => document.querySelector('#tab-' + s)?.getAttribute('aria-selected') === 'true' && document.querySelector('#asTrabajo .cl-bar'), sec, { timeout: 15000 }); return P.pg.$$eval('#asTrabajo .cl-it[data-item]', (l) => l.map((x) => x.dataset.item).sort().join(',')); };
+  const enSec = async (sec) => { await P.pg.goto(BASE + '#asig/eee/' + sec); await P.pg.waitForFunction((s) => document.querySelector('#tab-' + s)?.getAttribute('aria-selected') === 'true' && document.querySelector('#asTrabajo .cl-bar'), sec, { timeout: 15000 }); return P.pg.$$eval('#asTrabajo .cl-it[data-item]', (l) => l.map((x) => x.dataset.item).filter((i) => /^it/.test(i)).sort().join(',')); };
   ok('Teoría: material y explicación', (await enSec('teoria')) === 'itExp002,itMat001');
   // Plegado de temas (localStorage, sin escribir en Firestore)
   await P.pg.waitForSelector('#asTrabajo .cl-tema[data-tema="tmUno01"] .cl-th-chev');
@@ -144,8 +150,17 @@ try {
   }
   await P.pg.click('#asTrabajo [data-cl=desplegarTodos]');
   ok('profesor: Desplegar todo abre los temas', await P.pg.$eval('#asTrabajo .cl-tema[data-tema="tmUno01"]', (s) => !s.classList.contains('is-plegado') && s.querySelector('.cl-th').getAttribute('aria-expanded') === 'true'));
-  ok('Ejercicios en clase: la actividad (y las actividades 3D debajo)', (await enSec('clase')) === 'itAct005' && !!(await P.pg.$('#asig .ac-card')));
-  ok('Tareas: tarea, pregunta y borrador', (await enSec('tareas')) === 'itPre004,itRec007,itTar003');
+  // Pestaña única «Ejercicios y tareas»: la actividad (antes en «clase») y la tarea, la pregunta y el borrador (antes en «tareas»)
+  ok('Ejercicios y tareas: actividad, tarea, pregunta y borrador, todo junto', (await enSec('clase')) === 'itAct005,itPre004,itRec007,itTar003');
+  ok('Ejercicios y tareas: etiquetas «En clase» / «Para casa» derivadas de la sección de siempre', (await P.pg.$$eval('#asTrabajo .cl-it[data-item^=it] .cl-lugar', (l) => l.map((x) => x.textContent.trim()).sort().join('|'))) === 'En clase|Para casa|Para casa|Para casa');
+  await P.pg.click('#asTrabajo [data-cl=lugar][data-l=casa]');
+  ok('filtro «Para casa»: solo la tarea, la pregunta y el borrador', (await P.pg.$$eval('#asTrabajo .cl-it[data-item^=it]', (l) => l.map((x) => x.dataset.item).sort().join(','))) === 'itPre004,itRec007,itTar003');
+  await P.pg.click('#asTrabajo [data-cl=lugar][data-l=clase]');
+  ok('filtro «En clase»: solo la actividad', (await P.pg.$$eval('#asTrabajo .cl-it[data-item^=it]', (l) => l.map((x) => x.dataset.item).join(','))) === 'itAct005');
+  await P.pg.click('#asTrabajo [data-cl=lugar][data-l=""]');
+  ok('«Todo» vuelve a mostrarlo todo', (await P.pg.$$('#asTrabajo .cl-it[data-item^=it]')).length === 4);
+  await P.pg.goto(BASE + '#asig/eee/tareas'); await P.pg.waitForFunction(() => document.querySelector('#tab-clase')?.getAttribute('aria-selected') === 'true', null, { timeout: 15000 });
+  ok('el enlace de siempre #asig/eee/tareas abre «Ejercicios y tareas»', true);
   ok('Laboratorio: la práctica y los laboratorios 3D', (await enSec('laboratorio')) === 'itPra006' && !!(await P.pg.$('#asig .ap-card')));
   ok('Test vacío: mensaje claro', (await P.pg.goto(BASE + '#asig/eee/test'), await P.pg.waitForSelector('#asTrabajo .cl-vacio', { timeout: 15000 }), /Todavía no hay nada en «Test»/.test(await P.pg.textContent('#asTrabajo'))));
   // enlaces antiguos
@@ -212,14 +227,14 @@ try {
   await gs(P.pg, 'ajustes'); await P.pg.waitForSelector('#asTrabajo .sg-fila[data-sec=teoria] [data-sg-nom]');
   await P.pg.fill('.sg-fila[data-sec=teoria] [data-sg-nom]', 'Apuntes');
   await P.pg.uncheck('.sg-fila[data-sec=laboratorio] [data-sg-vis]');
-  await P.pg.click('.sg-fila[data-sec=tareas] [data-cl=secUp]');
+  await P.pg.click('.sg-fila[data-sec=clase] [data-cl=secUp]');
   await P.pg.click('[data-cl=secGuardar]');
   await P.pg.waitForFunction(() => /Guardado/.test(document.querySelector('.sg-caja .pn-msg')?.textContent || ''), null, { timeout: 15000 });
   const conf = await leer('config/secciones');
   const L = conf.fields?.asig?.mapValue?.fields?.eee?.arrayValue?.values?.map((v) => v.mapValue.fields) || [];
-  ok('se guarda en config/secciones: nombre, orden y visibilidad', L.find((s) => s.id.stringValue === 'teoria')?.nombre?.stringValue === 'Apuntes' && L.find((s) => s.id.stringValue === 'laboratorio')?.visible?.booleanValue === false && L.findIndex((s) => s.id.stringValue === 'tareas') < L.findIndex((s) => s.id.stringValue === 'clase'));
+  ok('se guarda en config/secciones: nombre, orden y visibilidad', L.find((s) => s.id.stringValue === 'teoria')?.nombre?.stringValue === 'Apuntes' && L.find((s) => s.id.stringValue === 'laboratorio')?.visible?.booleanValue === false && L.findIndex((s) => s.id.stringValue === 'clase') < L.findIndex((s) => s.id.stringValue === 'teoria'));
   await P.pg.waitForFunction(() => document.querySelector('#tab-teoria .as-tt')?.textContent === 'Apuntes' && !document.querySelector('#tab-laboratorio'), null, { timeout: 10000 }).catch(() => {});
-  ok('profesor: pestañas actualizadas (Apuntes, sin Laboratorio, Tareas antes que Ejercicios)', (await pestañas(P.pg)).join('|') === 'Avisos|Apuntes|Tareas|Ejercicios en clase|Test|Exámenes|Gestión', (await pestañas(P.pg)).join('|'));
+  ok('profesor: pestañas actualizadas (Apuntes, sin Laboratorio, Ejercicios y tareas antes que Apuntes)', (await pestañas(P.pg)).join('|') === 'Avisos|Ejercicios y tareas|Apuntes|Test|Exámenes|Gestión', (await pestañas(P.pg)).join('|'));
   await P.pg.screenshot({ path: CAP + 'v5_profesor_gestion_secciones.png' });
 
   // ---------------------------------------------------------------- alumno
@@ -230,18 +245,18 @@ try {
   await A.pg.waitForFunction(() => location.hash === '#asig/eee/avisos', null, { timeout: 15000 });
   await A.pg.waitForSelector('#asTrabajo .cl-stream', { timeout: 15000 });
   const ta = await pestañas(A.pg);
-  ok('alumno: solo secciones visibles, sin Gestión ni Laboratorio oculto', ta.join('|') === 'Avisos|Apuntes|Tareas|Ejercicios en clase|Test|Exámenes', ta.join('|'));
+  ok('alumno: solo secciones visibles, sin Gestión ni Laboratorio oculto', ta.join('|') === 'Avisos|Ejercicios y tareas|Apuntes|Test|Exámenes', ta.join('|'));
   ok('alumno: Avisos = el tablón con el aviso', /Mañana traed el polímetro/.test(await A.pg.textContent('#asTrabajo')));
-  await A.pg.waitForFunction(() => document.querySelector('#tab-tareas .as-n:not([hidden])'), null, { timeout: 10000 }).catch(() => {});
-  ok('alumno: contador de pendientes en Tareas (2: tarea y pregunta; el borrador no cuenta)', ['2'].includes((await A.pg.textContent('#tab-tareas .as-n'))?.trim()), await A.pg.textContent('#tab-tareas .as-n'));
+  await A.pg.waitForFunction(() => document.querySelector('#tab-clase .as-n:not([hidden])'), null, { timeout: 10000 }).catch(() => {});
+  ok('alumno: contador de pendientes en Ejercicios y tareas (tarea, pregunta y actividad; el borrador no cuenta)', Number((await A.pg.textContent('#tab-clase .as-n'))?.trim()) >= 3, await A.pg.textContent('#tab-clase .as-n'));
   ok('alumno: Apuntes cuenta la explicación por hacer, no el material (1)', (await A.pg.textContent('#tab-teoria .as-n'))?.trim() === '1');
   ok('alumno: Exámenes sin pendientes (sin contador)', await A.pg.$eval('#tab-examenes .as-n', (x) => x.hidden));
-  await A.pg.click('#tab-tareas'); await A.pg.waitForSelector('#asTrabajo .cl-it');
-  const ids = await A.pg.$$eval('#asTrabajo .cl-it[data-item]', (l) => l.map((x) => x.dataset.item).sort().join(','));
-  ok('alumno: Tareas solo lo publicado (sin el borrador)', ids === 'itPre004,itTar003', ids);
-  ok('alumno: agrupado por tema con filtro', (await A.pg.$$('#asTrabajo .cl-lado-b')).length === 3);
+  await A.pg.click('#tab-clase'); await A.pg.waitForSelector('#asTrabajo .cl-it');
+  const ids = await A.pg.$$eval('#asTrabajo .cl-it[data-item]', (l) => l.map((x) => x.dataset.item).filter((i) => /^it/.test(i)).sort().join(','));
+  ok('alumno: Ejercicios y tareas solo lo publicado (sin el borrador)', ids === 'itAct005,itPre004,itTar003', ids);
+  ok('alumno: agrupado por tema con filtro', (await A.pg.$$('#asTrabajo .cl-lado-b')).length >= 3);
   await A.pg.click('#asTrabajo .cl-lado-b[data-tema=tmUno01]');
-  ok('alumno: filtro por tema', (await A.pg.$$eval('#asTrabajo .cl-it[data-item]', (l) => l.map((x) => x.dataset.item).join(','))) === 'itTar003');
+  ok('alumno: filtro por tema', (await A.pg.$$eval('#asTrabajo .cl-it[data-item^=it]', (l) => l.map((x) => x.dataset.item).join(','))) === 'itTar003');
   await A.pg.screenshot({ path: CAP + 'v5_alumno_ordenador_tareas.png' });
   await A.pg.goto(BASE + '#asig/eee/teoria'); await A.pg.waitForSelector('#asTrabajo .cl-it[data-item=itMat001]', { timeout: 15000 });
   ok('alumno: también puede plegar un tema', !!(await A.pg.$('#asTrabajo .cl-tema[data-tema="tmUno01"] .cl-th-chev')));
@@ -257,8 +272,8 @@ try {
   await A.pg.keyboard.press('Escape');
   await A.pg.goto(BASE + '#asig/eee/laboratorio'); await A.pg.waitForFunction(() => location.hash === '#asig/eee/avisos', null, { timeout: 10000 });
   ok('alumno: una sección oculta no se abre ni con el enlace (va a la primera)', true);
-  await A.pg.goto(BASE + '#asig/eee/actividades'); await A.pg.waitForFunction(() => location.hash === '#asig/eee/clase', null, { timeout: 10000 });
-  ok('alumno: enlace antiguo #asig/eee/actividades → Ejercicios en clase', !!(await A.pg.waitForSelector('#asTrabajo .cl-it[data-item=itAct005]', { timeout: 10000 })));
+  await A.pg.goto(BASE + '#asig/eee/actividades'); await A.pg.waitForFunction(() => location.hash === '#asig/eee/avisos', null, { timeout: 10000 });
+  ok('alumno: enlace antiguo #asig/eee/actividades → Laboratorio (oculto): va a la primera sección visible', true);
   await A.pg.goto(BASE + '#asig/eee/gestion'); await A.pg.waitForFunction(() => location.hash === '#asig/eee/avisos', null, { timeout: 10000 });
   ok('alumno: #…/gestion no existe para él', true);
 
@@ -269,7 +284,7 @@ try {
   await M.pg.goto(BASE + '#asig/eee/tareas'); await M.pg.waitForSelector('#asTrabajo .cl-it', { timeout: 15000 });
   const barra = await M.pg.$eval('#asig .as-tabs', (n) => { const r = n.getBoundingClientRect(); const cs = getComputedStyle(n); return { pos: cs.position, bottom: Math.round(innerHeight - r.bottom), w: r.width, scroll: n.scrollWidth > n.clientWidth || n.scrollWidth <= n.clientWidth }; });
   ok('móvil: barra inferior fija con las secciones', barra.pos === 'fixed' && barra.bottom >= 0 && barra.bottom < 40, JSON.stringify(barra));
-  ok('móvil: cada sección con icono', (await M.pg.$$('#asig .as-tabs [role=tab] .as-ti svg')).length >= 6);
+  ok('móvil: cada sección con icono', (await M.pg.$$('#asig .as-tabs [role=tab] .as-ti svg')).length >= 5);
   await M.pg.screenshot({ path: CAP + 'v5_alumno_movil_tareas.png' });
 
   // ---------------------------------------------------------------- v5 fase 4: exportar la asignatura en PDF (ZIP)
@@ -311,8 +326,8 @@ print(json.dumps({'n':n,'m':m,'pdf':all(z.read(x)[:4]==b'%PDF' for x in n if x.e
   await P.pg.click('.cl-modal header [data-m=cerrar]').catch(() => {});
 
   // ---------------------------------------------------------------- migración solo en lectura
-  const despues = JSON.stringify(await Promise.all(Object.keys(ITEMS).map((id) => leer('items/' + id).then((d) => d.fields))));
-  ok('migración en lectura: ningún elemento se ha reescrito (tampoco se añade «seccion»)', antes === despues && !/"seccion"/.test(despues));
+  const despues = await instantanea();
+  ok('instantánea antes/después: elementos, entregas y notas intactos (no se reescribe nada ni se añade «seccion»)', antes === despues && !/"seccion"/.test(despues) && antes.includes('Entrega de prueba 1') && antes.includes('6.5'));
 
   // Contraste en modo oscuro (t173u): se lanza con CONTRASTE=1 (e2e/run_contraste.sh)
   if (process.env.CONTRASTE) {

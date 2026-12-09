@@ -17,7 +17,7 @@ import { contenidoConIntentos, intentosMax } from '../act/intentos.js';
 import { crearBanco } from './aula-banco.js';
 import { crearDirectoProfe } from './directo.js';
 import { subirArchivo } from './archivos.js';
-import { IDS_ELEMENTO, seccionDe, seccionesDe, seccionesActivas } from '../lms/secciones.js';
+import { IDS_ELEMENTO, seccionDe, seccionesDe, seccionesActivas, pestanasDe, enPestana, lugarDe, LUGARES } from '../lms/secciones.js';
 import { carasHTML } from './caras-ui.js';
 import { crearGestionSecciones } from './secciones-ui.js';
 import { crearExportar } from './exportar-ui.js';
@@ -107,8 +107,8 @@ export function crearClase({ db, aula, rol, ses, estado }) {
 
   // ------------------------------------------------------------------ pintar
   function render(el, asig, vista = C.vista) {
-    if (!el) return; if (C.el !== el || C.asig !== asig) { C.filtro = null; C.crear = false; }
-    C.el = el; C.asig = asig; C.vista = vista === 'organizacion' ? (prof ? 'trabajo' : 'tablon') : vista === 'avisos' ? 'tablon' : vista;
+    if (!el) return; if (C.el !== el || C.asig !== asig) { C.filtro = null; C.crear = false; C.lugar = null; }
+    C.el = el; C.asig = asig; C.vista = vista === 'organizacion' ? (prof ? 'trabajo' : 'tablon') : vista === 'avisos' ? 'tablon' : vista === 'tareas' ? 'clase' : vista;
     if (!el.dataset.clOk) { el.dataset.clOk = '1'; el.addEventListener('click', onClick); el.addEventListener('toggle', (e) => { const d = e.target; const k = d?.dataset?.clSet; if (!k) return; const [c, id] = k.split(':'); if (id === undefined) { C[c] = d.open; return; } C[c] = C[c] || new Set(); d.open ? C[c].add(id) : C[c].delete(id); }, true); el.addEventListener('change', onChange); el.addEventListener('submit', onSubmit); enlazarArrastre(el); el.addEventListener('keydown', onKey); el.addEventListener('toggle', (e) => { if (e.target.matches?.('[data-sg-det]')) gestionSec?.toggle(e.target.open); }, true); }
     pintar();
   }
@@ -198,19 +198,28 @@ export function crearClase({ db, aula, rol, ses, estado }) {
     const w = cargando(); if (w) return w;
     return gestionSec.html(C.asig) + matriculaGestionHTML() + `<h2 class="gs-h">${ic('folder-open')} Contenido de la asignatura</h2>` + trabajoHTML(null, true);
   }
+  // Pestaña única «Ejercicios y tareas»: filtro opcional «En clase» / «Para casa» (derivado, sin campos nuevos)
+  const okLugar = (it, sec) => sec !== 'clase' || !C.lugar || lugarDe(it) === C.lugar;
+  const lugarChip = (it) => (C.vista === 'clase' ? `<span class="cl-lugar l-${lugarDe(it)}">${lugarDe(it) === 'casa' ? 'Para casa' : 'En clase'}</span> ` : '');
+  function lugarBarHTML(todos) {
+    const n = { clase: 0, casa: 0 }; for (const it of todos) n[lugarDe(it)]++;
+    if (!(n.clase && n.casa) && !C.lugar) return '';
+    return `<div class="org-chips cl-lugares" role="group" aria-label="Dónde se hace">${[['', 'Todo', n.clase + n.casa], ...LUGARES.map(([k, t]) => [k, t, n[k]])].map(([k, t, c]) => `<button type="button" class="bib-chip ${(C.lugar || '') === k ? 'on' : ''}" data-cl="lugar" data-l="${k}" aria-pressed="${(C.lugar || '') === k}">${t} <span>${c}</span></button>`).join('')}</div>`;
+  }
   // Nombre de la sección en esta asignatura
-  const nomSec = (sec) => seccionesDe(st.secConf, C.asig).find((s) => s.id === sec)?.nombre || sec;
+  const nomSec = (sec) => pestanasDe(seccionesDe(st.secConf, C.asig)).find((s) => s.id === sec)?.nombre || sec;
   function trabajoHTML(sec = null, gestion = !sec) {
     const w = cargando(); if (w) return w;
-    if (!prof) { const D = datosAlumno(null); if (sec) { D.items = D.items.filter((it) => seccionDe(it) === sec); const ids = new Set(D.items.map((i) => i.tema)); D.temas = D.temas.filter((t) => ids.has(t.id)); } return trabajoAlumnoHTML(D, false, sec); }
+    if (!prof) { const D = datosAlumno(null); let barL = ''; if (sec) { const base = D.items.filter((it) => enPestana(it, sec)); barL = sec === 'clase' ? lugarBarHTML(base) : ''; D.items = D.items.filter((it) => enPestana(it, sec) && okLugar(it, sec)); const ids = new Set(D.items.map((i) => i.tema)); D.temas = D.temas.filter((t) => ids.has(t.id)); } return barL + trabajoAlumnoHTML(D, false, sec); }
     const E = estructura(C.asig);
-    if (sec) { const L = E.items.filter((it) => seccionDe(it) === sec); const ids = new Set(L.map((i) => i.tema)); E.items = L; E.temas = E.temas.filter((t) => ids.has(t.id)); E.sin = E.sin.filter((it) => seccionDe(it) === sec); E.de = ((de) => (tid) => de(tid).filter((it) => seccionDe(it) === sec))(E.de); }
+    const barL = sec === 'clase' ? lugarBarHTML(E.items.filter((it) => enPestana(it, sec))) : '';
+    if (sec) { const okS = (it) => enPestana(it, sec) && okLugar(it, sec); const L = E.items.filter(okS); const ids = new Set(L.map((i) => i.tema)); E.items = L; E.temas = E.temas.filter((t) => ids.has(t.id)); E.sin = E.sin.filter(okS); E.de = ((de) => (tid) => de(tid).filter(okS))(E.de); }
     const filtro = C.filtro && E.temas.some((t) => t.id === C.filtro) ? C.filtro : null;
     const bar = prof ? `<div class="cl-bar"><div class="cl-crear"><button class="btn primary cl-crear-b" data-cl="crear" aria-haspopup="true" aria-expanded="${C.crear}">＋ Crear</button>
         ${C.crear ? `<div class="cl-crear-m" role="menu">${[['tarea', 'Tarea'], ['examen', 'Tarea de cuestionario'], ['pregunta', 'Pregunta'], ['material', 'Material']].map(([t, n]) => `<button role="menuitem" data-cl="nuevo" data-tipo="${t}"><span>${icono(t)}</span>${n}</button>`).join('')}
           <hr><button role="menuitem" data-cl="reutilizar"><span>♻️</span>Reutilizar publicación</button><button role="menuitem" data-cl="nuevoTema"><span>🗂</span>Tema</button></div>` : ''}</div>
         ${gestion ? `${C.vista !== 'gestion' ? `<button class="btn" data-cl="importar">${ic('download')} Importar de Classroom</button><button class="btn" data-cl="importarJSON">${ic('upload')} Importar JSON</button>` : ''}<button class="btn" data-cl="banco">${ic('archive')} Banco de preguntas</button><button class="btn" data-cl="directo">${ic('radio')} Pregunta en directo</button>${nDrive(E.items) ? `<button class="btn" data-cl="sustDrive" title="Sube los archivos (PDF, imágenes…) y sustituyen a los enlaces de Drive con el mismo nombre">${ic('upload')} Sustituir adjuntos de Drive <span class="pn-small">(${nDrive(E.items)})</span></button><input type="file" data-cl-sust multiple hidden>` : ''}` : `<span class="pn-small cl-sec-n">${E.items.length} en ${esc(nomSec(sec))}</span>`}<span class="pn-grow"></span>
-        </div>${gestion ? chipsEstadoHTML(E) : ''}` : '';
+        </div>${barL}${gestion ? chipsEstadoHTML(E) : ''}` : '';
     if (sec && !E.items.length) return bar + `<div class="cl-vacio"><p>Todavía no hay nada en «${esc(nomSec(sec))}».</p><p>Pulsa <b>＋ Crear</b> o cambia la sección de un elemento al editarlo (en «Gestión» está todo junto).</p></div>`;
     if (!E.items.length && !E.temas.length) return bar + (prof
       ? `<div class="cl-vacio"><p>Aquí aparecerá el trabajo de clase de ${esc(asignatura(C.asig)?.corto || '')} en ${esc(curso().nombre)}.</p><p>Pulsa <b>⬇ Importar de Classroom</b> para cargar los temas y elementos que tenías en Classroom, o <b>＋ Crear</b> para empezar.</p></div>`
@@ -246,13 +255,13 @@ export function crearClase({ db, aula, rol, ses, estado }) {
   function itemHTML(it) {
     if (!prof) {
       const [k, t] = estado(it);
-      return `<a class="cl-it" href="#trabajo/${esc(it.id)}" data-item="${esc(it.id)}"><span class="cl-ic t-${esc(it.tipo)}">${icono(it.tipo)}</span><span class="cl-tx"><b>${esc(it.titulo)}</b><span class="cl-meta">${esc(nombreTipo(it.tipo))}${metaItem(it) ? ' · ' + esc(metaItem(it)) : ''}</span></span>${t ? `<span class="au-est e-${k}">${esc(t)}</span>` : ''}</a>`;
+      return `<a class="cl-it" href="#trabajo/${esc(it.id)}" data-item="${esc(it.id)}"><span class="cl-ic t-${esc(it.tipo)}">${icono(it.tipo)}</span><span class="cl-tx"><b>${esc(it.titulo)}</b><span class="cl-meta">${lugarChip(it)}${esc(nombreTipo(it.tipo))}${metaItem(it) ? ' · ' + esc(metaItem(it)) : ''}</span></span>${t ? `<span class="au-est e-${k}">${esc(t)}</span>` : ''}</a>`;
     }
     const e = estadoPub(it);
     const temas = temasAsig(C.asig, []);
     return `<div class="cl-it ${e.k}" draggable="true" data-item="${esc(it.id)}" tabindex="0" aria-label="${esc(it.titulo)} (${esc(e.t)})">
       <span class="cl-grip" title="Arrastra para mover" aria-hidden="true">⠿</span><span class="cl-ic t-${esc(it.tipo)}">${icono(it.tipo)}</span>
-      <span class="cl-tx"><a href="#trabajo/${esc(it.id)}" draggable="false"><b>${esc(it.titulo)}</b></a><span class="cl-meta">${esc(nombreTipo(it.tipo))}${metaItem(it) ? ' · ' + esc(metaItem(it)) : ''}</span>${it.nota ? `<span class="org-nota" title="${esc(it.nota)}">🔒 Nota privada: ${esc(it.nota)}</span>` : ''}${IDS_ELEMENTO.includes(C.vista) ? carasHTML(it) : ''}</span>
+      <span class="cl-tx"><a href="#trabajo/${esc(it.id)}" draggable="false"><b>${esc(it.titulo)}</b></a><span class="cl-meta">${lugarChip(it)}${esc(nombreTipo(it.tipo))}${metaItem(it) ? ' · ' + esc(metaItem(it)) : ''}</span>${it.nota ? `<span class="org-nota" title="${esc(it.nota)}">🔒 Nota privada: ${esc(it.nota)}</span>` : ''}${IDS_ELEMENTO.includes(C.vista) ? carasHTML(it) : ''}</span>
       ${it.pendiente ? `<span class="cl-pend" title="${esc(it.nota || 'Faltan instrucciones o adjuntos')}">✎ ${PEND_T}</span>` : ''}<span class="cl-est e-${e.k}">${esc(e.t)}</span>
       <span class="cl-acts"><button class="btn tiny" data-cl="up" aria-label="Subir">↑</button><button class="btn tiny" data-cl="down" aria-label="Bajar">↓</button>
         <button class="btn tiny ${it.publicado ? '' : 'primary'}" data-cl="pub">${it.publicado ? '⏸ Retirar' : '📢 Publicar'}</button>
@@ -275,7 +284,7 @@ export function crearClase({ db, aula, rol, ses, estado }) {
   function filaAlumno(it, prev) {
     const [k, t] = prev ? ['', ''] : estado(it);
     const meta = [nombreTipo(it.tipo), it.tipo === 'examen' && it.examen?.hasta ? 'Cierra ' + fFecha(it.examen.hasta) : it.fechaEntrega ? 'Fecha de entrega: ' + fFecha(it.fechaEntrega) : '', it.puntos ? fmtNota(it.puntos) + ' puntos' : ''].filter(Boolean).join(' · ');
-    const dentro = `<span class="cl-ic t-${esc(it.tipo)}" aria-hidden="true">${icono(it.tipo)}</span><span class="cl-tx"><b>${esc(it.titulo)}</b><span class="cl-meta">${esc(meta)}</span></span>${t ? `<span class="au-est e-${k}">${esc(t)}</span>` : ''}`;
+    const dentro = `<span class="cl-ic t-${esc(it.tipo)}" aria-hidden="true">${icono(it.tipo)}</span><span class="cl-tx"><b>${esc(it.titulo)}</b><span class="cl-meta">${lugarChip(it)}${esc(meta)}</span></span>${t ? `<span class="au-est e-${k}">${esc(t)}</span>` : ''}`;
     if (prev) return `<div class="cl-it cl-prev-it" data-prev-item>${dentro}</div>`;
     const caras = IDS_ELEMENTO.includes(C.vista) ? carasHTML(it) : '';
     return caras ? `<div class="cl-fila"><a class="cl-it" href="#trabajo/${esc(it.id)}" data-item="${esc(it.id)}">${dentro}</a>${caras}</div>` : `<a class="cl-it" href="#trabajo/${esc(it.id)}" data-item="${esc(it.id)}">${dentro}</a>`;
@@ -618,12 +627,13 @@ export function crearClase({ db, aula, rol, ses, estado }) {
         plegarTodos(ids, acc === 'plegarTodos'); pintar(); return;
       }
       if (!prof) return;
+      if (acc === 'lugar') { C.lugar = b.dataset.l || null; pintar(); return; }
       if (acc === 'orgF') { C.orgF = b.dataset.f; pintar(); return; }
       if (acc === 'sustDrive') { C.el.querySelector('[data-cl-sust]')?.click(); return; }
       if (acc === 'verTab') { C.verTab = b.dataset.v; pintar(); return; }
       if (acc === 'crear') { C.crear = !C.crear; pintar(); if (C.crear) C.el.querySelector('.cl-crear-m button')?.focus(); return; }
       C.crear = false;
-      if (acc === 'nuevo') { pintar(); editor.abrir(null, { tipo: b.dataset.tipo, asig: C.asig, curso: st.cursoSel, tema: C.filtro || null, ...(IDS_ELEMENTO.includes(C.vista) && seccionDe({ tipo: b.dataset.tipo }) !== C.vista ? { seccion: C.vista } : {}) }); return; }
+      if (acc === 'nuevo') { pintar(); editor.abrir(null, { tipo: b.dataset.tipo, asig: C.asig, curso: st.cursoSel, tema: C.filtro || null, ...(IDS_ELEMENTO.includes(C.vista) && !enPestana({ tipo: b.dataset.tipo }, C.vista) ? { seccion: C.vista } : {}) }); return; }
       if (acc === 'gsNav') return gestionSec.nav(b);
       if (acc.startsWith('sec')) return gestionSec.click(b, acc);
       if (acc === 'exportarZip') return exportar.abrirAsignatura({ asig: C.asig, items: itemsAsig(C.asig), temas: temasAsig(C.asig, []) });
