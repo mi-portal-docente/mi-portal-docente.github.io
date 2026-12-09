@@ -2076,3 +2076,22 @@ html body #asig .gs-contenido .cl-bar { margin-top: 4px; }
 html body #asig .mt-ayuda { margin: 8px 0 6px; max-width: 70ch; }
 .gs-list > .mt-det { margin: 2px 0 10px 54px; }
 @media (max-width: 520px) { .gs-list > .mt-det { margin-left: 8px; } }
+
+/* ---- Práctica de examen de vivienda (ensayo de la Evaluación, con o sin ayuda) ---- */
+.vv-pe-nota { display: flex; align-items: flex-start; gap: 8px; margin: 4px 0 10px; font-size: 13.5px; color: var(--tinta2, #555); }
+.vv-pe-nota > svg, .vv-pe-nota > .ic { flex: none; width: 18px; height: 18px; color: #DE0714; margin-top: 1px; }
+.vv-pebar { margin: 0 0 10px; }
+.vv-pebar .vv-evk, .vv-pec .vv-pelist { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.vv-pebar .vv-evk .vv-btn { flex: 1 1 140px; justify-content: center; }
+.vv-pesw { display: inline-flex; padding: 3px; gap: 3px; border-radius: 999px; background: var(--glass); border: 1px solid var(--glass-borde); box-shadow: var(--glass-hilite); }
+.vv-pesw button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; font: inherit; font-size: 13.5px; font-weight: 600; padding: 7px 14px; border-radius: 999px; cursor: pointer; color: inherit; }
+.vv-pesw button svg { width: 16px; height: 16px; }
+.vv-pesw button.on { background: #DE0714; color: #fff; }
+.vv-pesw button:focus-visible { outline: 2px solid #DE0714; outline-offset: 2px; }
+.vv-pec .vv-pelist { flex-direction: column; list-style: none; padding: 0; gap: 4px; }
+.vv-pec .vv-pelist a { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 14px; background: var(--glass); border: 1px solid var(--glass-borde); text-decoration: none; color: inherit; font-weight: 600; font-size: 14px; }
+.vv-pec .vv-pelist a:hover { border-color: #DE0714; }
+.vv-pec .vv-pelist svg { width: 16px; height: 16px; color: #DE0714; flex: none; }
+.vv-pe-ver { margin-top: 6px; font-size: 13.5px; }
+.vv-pe-ver summary { cursor: pointer; font-weight: 600; }
+.vv-pe-enun { margin-bottom: 10px; }
