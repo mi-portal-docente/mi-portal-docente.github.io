@@ -18,7 +18,7 @@ export const PROFESOR = 'Pablo Mateos Lema';
 // Laboratorios 3D de cada asignatura (registro: APARTADOS en subjects.js). Para añadir uno, se añade allí.
 export const laboratoriosDe = (asig) => (APARTADOS[asig] || []).map((a) => ({ ...a, href: a.enlace || `#${asig}/${a.id}` }));
 
-// v5 · Con las secciones activadas (EEE y Proyecto por defecto): Avisos · Teoría · Ejercicios en clase · Tareas ·
+// v5 · Con las secciones activadas (EEE y Proyecto por defecto): Avisos · Teoría · Ejercicios y tareas ·
 // Test · Exámenes · Laboratorio (+ Gestión del profesor). Cada pestaña: [id, icono, nombre, contador].
 export const conSecciones = (id) => !!(id && portal()?.aula?.activa?.() && portal()?.aula?.secciones?.(id));
 export function pestañas(id) {
@@ -46,7 +46,7 @@ export function pestañaValida(id, t) {
   return null;
 }
 const badge = (n) => `<span class="as-n" ${n ? '' : 'hidden'} aria-label="${n} pendiente${n === 1 ? '' : 's'}">${n || ''}</span>`;
-const TAB_CORTO = { 'Ejercicios en clase': 'Ejercicios', 'Trabajo de clase': 'Trabajo', 'Actividades de clase': 'Actividades', 'Tablón del alumno': 'Tablón', 'Laboratorio': 'Labs', 'Programa': 'Programa', 'Gestión': 'Gestión', 'Avisos': 'Avisos', 'Teoría': 'Teoría', 'Tareas': 'Tareas', 'Test': 'Test', 'Exámenes': 'Exámenes', 'Tablón': 'Tablón' };
+const TAB_CORTO = { 'Ejercicios en clase': 'Ejercicios', 'Ejercicios y tareas': 'Ejercicios', 'Trabajo de clase': 'Trabajo', 'Actividades de clase': 'Actividades', 'Tablón del alumno': 'Tablón', 'Laboratorio': 'Labs', 'Programa': 'Programa', 'Gestión': 'Gestión', 'Avisos': 'Avisos', 'Teoría': 'Teoría', 'Tareas': 'Tareas', 'Test': 'Test', 'Exámenes': 'Exámenes', 'Tablón': 'Tablón' };
 const tabCorto = (t) => TAB_CORTO[t] || t;
 export const tabHTML = (id, [k, icono, t, n], on, { barra = false } = {}) => barra
   ? `<a id="asb-${k}" href="#asig/${esc(id)}/${k}" class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''}><span aria-hidden="true">${icono}</span> <span class="as-tt">${esc(t)}</span><span class="as-tc">${esc(tabCorto(t))}</span>${n != null ? badge(n) : ''}</a>`

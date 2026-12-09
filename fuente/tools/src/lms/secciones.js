@@ -107,7 +107,7 @@ export function fusionarSecciones(previas, nuevas) {
 }
 
 // Pestañas antiguas de la asignatura → sección nueva (los enlaces de antes siguen funcionando).
-export const VISTA_ANTIGUA = { tablon: 'avisos', trabajo: 'teoria', organizacion: 'gestion', actividades: 'laboratorio', laboratorio: 'laboratorio' };
+export const VISTA_ANTIGUA = { tablon: 'avisos', trabajo: 'teoria', organizacion: 'gestion', actividades: 'laboratorio', laboratorio: 'laboratorio', tareas: 'clase' };
 export function vistaNueva(vista, { prof = false, visibles = SECCIONES } = {}) {
   if (vista === 'gestion') return prof ? 'gestion' : (visibles[0]?.id || 'avisos');
   if (IDS_SECCION.includes(vista) && visibles.some((s) => s.id === vista)) return vista;
@@ -135,3 +135,25 @@ export function agruparPorTema(items, temas) {
   const sin = items.filter((it) => !it.tema || !ids.has(it.tema));
   return sin.length ? [{ tema: null, items: sin }, ...grupos] : grupos;
 }
+
+// ---- Pestaña única «Ejercicios y tareas» (09/12/2026) ----------------------------------------------------------
+// Solo presentación: los datos no se tocan. Cada elemento conserva su sección de siempre (seccionDe: «clase» o «tareas»,
+// con el campo «seccion» si lo tiene) y el cuaderno, el exportador y el evaluable siguen usándola. La asignatura muestra
+// ambas en una sola pestaña; «En clase» / «Para casa» es una etiqueta derivada y un filtro opcional.
+export const NOMBRE_EJERCICIOS_Y_TAREAS = 'Ejercicios y tareas';
+export const PESTANA_UNICA = { clase: ['clase', 'tareas'] };
+// ¿El elemento se ve en esa pestaña? («clase» incluye también «tareas»)
+export const enPestana = (it, pestana) => { const s = seccionDe(it); return (PESTANA_UNICA[pestana] || [pestana]).includes(s); };
+export const pestanaDe = (it) => { const s = seccionDe(it); return s === 'tareas' ? 'clase' : s; };
+// Dónde se hace: «clase» o «casa» (práctica en casa). Derivado de la sección de siempre, sin campos nuevos.
+export const lugarDe = (it) => (seccionDe(it) === 'tareas' ? 'casa' : 'clase');
+export const LUGARES = [['clase', 'En clase'], ['casa', 'Para casa']];
+// Lista de pestañas a partir de las secciones: «tareas» se funde con «clase». La pestaña se ve si alguna de las dos se ve;
+// conserva el nombre que le puso el profesor y, si es el de fábrica, pasa a «Ejercicios y tareas».
+export function pestanasDe(L) {
+  const t = (L || []).find((s) => s.id === 'tareas');
+  return (L || []).filter((s) => s.id !== 'tareas').map((s) => (s.id === 'clase'
+    ? { ...s, nombre: s.nombre === 'Ejercicios en clase' ? NOMBRE_EJERCICIOS_Y_TAREAS : s.nombre, visible: s.visible || !!(t && t.visible), icono: 'clipboard-list' } : s));
+}
+// Contadores por sección → por pestaña (suma «tareas» en «clase»).
+export function contadoresPestana(n) { const o = { ...(n || {}) }; if (o.tareas) { o.clase = (o.clase || 0) + o.tareas; } delete o.tareas; return o; }
