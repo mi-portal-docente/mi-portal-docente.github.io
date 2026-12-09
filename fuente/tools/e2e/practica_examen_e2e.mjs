@@ -152,6 +152,9 @@ try {
   await pg.click('[data-pr="peayuda"]'); await pg.waitForTimeout(800);
   ok('Avería con ayuda: hay pasos y se puede comprobar', await pg.locator('.vv-pasos > li').count() > 0);
   await foto(pg, 'alumno_practica_averia_d');
+  for (let i = 0; i < 14; i++) { const bt = pg.locator('.vv-pasos > li.cur [data-pr="hazlo"]'); if (!await bt.isVisible().catch(() => false)) break; await bt.click(); await pg.waitForTimeout(800); }
+  await pg.click('[data-pr="comprobar"]'); await pg.waitForTimeout(1500);
+  ok('Avería con ayuda: siguiendo la guía y «Hazlo por mí» queda reparada y «Comprobar» sale bien', await pg.locator('.vv-check.ok').count() === 1, (await pg.textContent('.vv-check').catch(() => '')).slice(0, 300));
 
   // 6 · la práctica no ha tocado NADA del examen
   await ir('#eee/vivienda/practica-examen', 1500);
