@@ -63,7 +63,7 @@ export function crearClase({ db, aula, rol, ses, estado }) {
   const curso = () => st.cursos.get(st.cursoSel) || null;
   const exportar = prof ? crearExportar({ db, aula, modal: (h, f) => modal(h, f), cerrarModal: () => cerrarModal() }) : null;
   const gestionSec = prof ? crearGestionSecciones({ db, aula, pintar: () => pintar(), asig: () => C.asig, items: () => itemsAsig(C.asig), temas: () => temasAsig(C.asig, []),
-    extra: () => { const its = itemsAsig(C.asig); return { grupos: gruposDe(st.cursoSel, C.asig).map((g) => ({ nombre: g.nombre, codigo: g.codigo, alumnos: g.alumnos })), asig: asignatura(C.asig)?.corto || '', curso: curso()?.nombre || '',
+    extra: () => { const its = itemsAsig(C.asig); const gsA = gruposDe(st.cursoSel, C.asig); return { grupos: gsA.map((g) => ({ id: g.id, nombre: g.nombre, codigo: g.codigo, alumnos: g.alumnos })), matricula: Object.fromEntries(gsA.map((g) => [g.id, matriculaDetHTML(g)])), asig: asignatura(C.asig)?.corto || '', curso: curso()?.nombre || '',
       calificables: its.filter((it) => !['material', 'info', 'explicacion'].includes(it.tipo)).length, elementos: its.length }; } }) : null;
   const ahora = () => Date.now();
   // Plegado de temas: se recuerda en este navegador por usuario y asignatura. No se escribe en Firestore.
@@ -185,11 +185,7 @@ export function crearClase({ db, aula, rol, ses, estado }) {
     return `<div class="org-chips" role="group" aria-label="Filtrar por estado">${[['todo', 'Todo'], ['pub', 'Publicados'], ['borr', 'Borradores'], ['prog', 'Programados'], ['pend', 'Pendientes de completar']].map(([f, tx]) => `<button class="bib-chip ${C.orgF === f ? 'on' : ''}" data-cl="orgF" data-f="${f}" aria-pressed="${C.orgF === f}">${tx} <span>${n[f]}</span></button>`).join('')}</div>`;
   }
   // Matrícula por asignatura (PIP-11 C): «Alumnos de esta asignatura» de un grupo; se mantiene abierto al repintar.
-  const matriculaDetHTML = (g) => `<details class="mt-det" data-cl-set="mtAb:${esc(g.id)}" ${(C.mtAb || new Set()).has(g.id) ? 'open' : ''}><summary class="btn tiny">${ic('user-check')} Alumnos de esta asignatura</summary>${matriculaAsigHTML(g, C.asig)}</details>`;
-  function matriculaGestionHTML() {
-    const gs = gruposDe(st.cursoSel, C.asig); if (!gs.length) return '';
-    return `<h2 class="gs-h">${ic('users')} Alumnos de esta asignatura</h2><p class="pn-small">Por defecto todos los nº de lista de la clase están de alta. Aquí puedes dar de baja a un nº solo en ${esc(asignatura(C.asig)?.corto || 'esta asignatura')} (sigue entrando en las demás con su código y PIN).</p><ul class="org-grupos mt-grupos">${gs.map((g) => `<li><b>${esc(g.nombre)}</b> <span class="pn-small">${Number(g.alumnos || 0)} alumnos</span>${matriculaDetHTML(g)}</li>`).join('')}</ul>`;
-  }
+  const matriculaDetHTML = (g) => `<details class="mt-det" data-cl-set="mtAb:${esc(g.id)}" ${(C.mtAb || new Set()).has(g.id) ? 'open' : ''}><summary class="btn tiny">${ic('user-check')} Altas y bajas en la asignatura</summary><p class="pn-small mt-ayuda">Por defecto todos los números de lista del grupo están de alta. Aquí puedes dar de baja un número solo en esta asignatura (${esc(asignatura(C.asig)?.corto || '')}); en las demás asignaturas del grupo sigue entrando con su código y PIN.</p>${matriculaAsigHTML(g, C.asig)}</details>`;
   function gruposSeguimientoHTML() {
     const gs = gruposDe(st.cursoSel, C.asig);
     return `<details class="cl-org-extra" data-cl-set="orgAb" ${C.orgAb ? 'open' : ''}><summary>${ic('users')} Grupos y seguimiento <span class="pn-small">${gs.length} ${gs.length === 1 ? 'grupo' : 'grupos'}</span></summary><div class="org-cols2">
@@ -202,7 +198,9 @@ export function crearClase({ db, aula, rol, ses, estado }) {
   // grupos y seguimiento, papelera), más la configuración de las secciones y la exportación.
   function gestionHTML() {
     const w = cargando(); if (w) return w;
-    return gestionSec.html(C.asig) + matriculaGestionHTML() + `<h2 class="gs-h">${ic('folder-open')} Contenido de la asignatura</h2>` + trabajoHTML(null, true);
+    // Jerarquía: 1) configuración (Grupo y alumnos, Calificaciones, Exportar…, en el panel de arriba) y 2) el contenido, en su propia sección
+    const its = itemsAsig(C.asig); const nT = new Set(its.map((it) => it.tema).filter(Boolean)).size;
+    return gestionSec.html(C.asig) + `<section class="as-sec gs-contenido" aria-labelledby="gsContTit"><header class="gs-cont-h"><h2 class="gs-h" id="gsContTit">${ic('folder-open')} Contenido de la asignatura</h2><span class="pn-small">${its.length} ${its.length === 1 ? 'elemento' : 'elementos'} · ${nT} ${nT === 1 ? 'tema' : 'temas'}</span></header>` + trabajoHTML(null, true) + `</section>`;
   }
   // Pestaña única «Ejercicios y tareas»: filtro opcional «En clase» / «Para casa» (derivado, sin campos nuevos)
   const okLugar = (it, sec) => sec !== 'clase' || !C.lugar || lugarDe(it) === C.lugar;

@@ -45,7 +45,7 @@ export function crearGestionSecciones({ db, aula, pintar, asig, items, extra }) 
 
     const pGrupo = resumen(alumnos, alumnos === 1 ? 'alumno' : 'alumnos', `${pl(gs.length, 'grupo', 'grupos')} de ${X.asig || ''} · ${X.curso || ''}`,
         `<a class="btn primary" href="#panel/grupos">${ic('users')} Grupos y códigos</a>`)
-      + (gs.length ? lista(gs.map((g) => fila({ icono: 'users', t: g.nombre, d: `Código ${g.codigo || '—'} · ${pl(Number(g.alumnos || 0), 'alumno', 'alumnos')}`, tag: 'a', attrs: 'href="#panel/grupos"', chev: true })).join(''))
+      + (gs.length ? lista(gs.map((g) => fila({ icono: 'users', t: g.nombre, d: `Código ${g.codigo || '—'} · ${pl(Number(g.alumnos || 0), 'alumno', 'alumnos')}`, tag: 'a', attrs: 'href="#panel/grupos"', chev: true }) + ((X.matricula && X.matricula[g.id]) || '')).join(''))
         : lista(fila({ icono: 'users', t: 'Todavía no hay grupos', d: 'Crea uno en «Grupos y códigos» y añade esta asignatura.' })));
 
     const pCalif = resumen(X.calificables ?? 0, (X.calificables ?? 0) === 1 ? 'elemento calificable' : 'elementos calificables', 'Tareas, tests, actividades y prácticas de esta asignatura',
