@@ -2049,3 +2049,19 @@ html:not([data-theme="dark"]) .pn-hor.off .pn-dia input:checked + span { backgro
 /* Etiquetas (3D · 20 preguntas · SA1…) en modo claro: píldora gris azulada visible, como en oscuro
    (el relleno blanco al 28 % desaparecía sobre el cristal) */
 html:not([data-theme="dark"]) .ap-tags span { background: rgba(80, 108, 136, .11); color: #3d556c; }
+
+/* =====================================================================================
+   Maquetación de la asignatura (diciembre 2026) · solo presentación
+   - Laboratorio: los laboratorios y actividades 3D ocupan la columna derecha, junto a la etiqueta de los temas
+     (izquierda) y encima de los temas.
+   - La barra «Candados para el grupo» (.cx-gbar/.lc-bar) tenía las esquinas casi rectas: usa el mismo radio que las tarjetas del kit.
+   ===================================================================================== */
+.cl-grid:has(> .cl-lab3d) > .cl-lado { grid-column: 1; grid-row: 1 / span 2; }
+.cl-grid:has(> .cl-lab3d) > .cl-lab3d { grid-column: 2; grid-row: 1; min-width: 0; }
+.cl-grid:has(> .cl-lab3d) > .cl-temas { grid-column: 2; grid-row: 2; }
+.cl-lab3d > .as-sec:first-child { margin-top: 0 !important; }
+.cl-lab3d-solo { margin-top: 14px; }
+@media (max-width: 860px) {
+  .cl-grid:has(> .cl-lab3d) > .cl-lado, .cl-grid:has(> .cl-lab3d) > .cl-lab3d, .cl-grid:has(> .cl-lab3d) > .cl-temas { grid-column: 1; grid-row: auto; }
+}
+html body .cx-gbar, html body #asig .cx-gbar.lc-bar { border-radius: var(--r-lg, 28px); }

@@ -106,7 +106,7 @@ function panelEstatico(id, tab) {
     // (desde el 30/11/2026; antes iban en Ejercicios en clase) y el repaso del libro; Gestión, la programación.
     const rep = repasoLibroHTML(id);
     const extra = tab === 'clase' && actividadesDe(id).length ? `<p class="as-mov muted small">${ic('flask-conical')} Las actividades 3D (maletín, cables…) están ahora en <a href="#asig/${esc(id)}/laboratorio">Laboratorio</a>.</p>`
-      : tab === 'laboratorio' ? `<section class="as-sec"><h2 class="as-h2">${ic('flask-conical')} Laboratorios 3D</h2>${laboratorioHTML(id)}</section>${actividadesDe(id).length ? `<section class="as-sec" id="asAct3d"><h2 class="as-h2">${ic('puzzle')} Actividades 3D</h2>${actividadesHTML(id)}</section>` : ''}${rep ? `<section class="as-sec" id="asRepaso"><h2 class="as-h2">${ic('book-open-check')} Repaso del libro · Temas 1 y 2</h2>${rep}</section>` : ''}`
+      : tab === 'laboratorio' ? `${rep ? `<section class="as-sec" id="asRepaso"><h2 class="as-h2">${ic('book-open-check')} Repaso del libro · Temas 1 y 2</h2>${rep}</section>` : ''}`
       : tab === 'gestion' && portal()?.esProfesor ? `<section class="as-sec"><h2 class="as-h2">${ic('folder-open')} Programación de la asignatura</h2><p class="muted small">${esc(a.desc)} Estructura de la biblioteca${a.semilla?.cursoEscolar ? ' (' + esc(a.semilla.cursoEscolar) + ')' : ''}: sirve de plan del curso y se importa al aula.</p>${programaHTML(a, { completo: true, abierto: false })}</section>` : '';
     return `<div class="as-wrap"><div id="asTrabajo" class="cl"></div>${extra}</div>`;
   }
@@ -117,6 +117,12 @@ function panelEstatico(id, tab) {
   if (tab === 'actividades') return `<div class="as-wrap">${actividadesHTML(id)}</div>`;
   return '';
 }
+// Laboratorios 3D y Actividades 3D (con secciones): los pinta el aula en la columna derecha de «Laboratorio», junto a la etiqueta
+// de los temas y encima de ellos (aula-clase.js, window.PORTAL_LAB3D)
+export function lab3dHTML(id) {
+  return `<section class="as-sec" id="asLab3d"><h2 class="as-h2">${ic('flask-conical')} Laboratorios 3D</h2>${laboratorioHTML(id)}</section>${actividadesDe(id).length ? `<section class="as-sec" id="asAct3d"><h2 class="as-h2">${ic('puzzle')} Actividades 3D</h2>${actividadesHTML(id)}</section>` : ''}`;
+}
+if (typeof window !== 'undefined') window.PORTAL_LAB3D = lab3dHTML;
 function laboratorioHTML(id) {
   const apartadoOk = (k) => { if (id !== 'eee') return true; /* la lista de apartados del grupo solo elige laboratorios de EEE */ const s = window.PORTAL_SESION; const L = sinTokens(s?.apartados); return !s || !Array.isArray(s.apartados) || !L.length || L.includes(k); };
   const L = laboratoriosDe(id).filter((x) => apartadoOk(x.parte || x.id));

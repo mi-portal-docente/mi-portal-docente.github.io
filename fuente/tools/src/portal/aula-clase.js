@@ -119,7 +119,13 @@ export function crearClase({ db, aula, rol, ses, estado }) {
     const v = C.vista;
     // v5: 'tablon' (Avisos) · una sección (teoria, clase, tareas…) · 'gestion' (profesor) · 'trabajo' (sin secciones)
     const sec = IDS_ELEMENTO.includes(v) ? v : null; const gest = v === 'gestion' && prof;
-    el.innerHTML = (prof ? barraCursoHTML() : '') + `<div class="cl-cuerpo">${v === 'tablon' ? (prof ? tablonProfHTML() : tablonAlumnoHTML()) : gest ? gestionHTML() : trabajoHTML(sec)}</div>` + (prof && (v === 'trabajo' || gest) ? papeleraHTML() : '');
+    let cuerpo = v === 'tablon' ? (prof ? tablonProfHTML() : tablonAlumnoHTML()) : gest ? gestionHTML() : trabajoHTML(sec);
+    // Laboratorio: los laboratorios y actividades 3D van en la columna derecha, junto a la etiqueta de los temas y encima de ellos
+    if (v === 'laboratorio' && typeof window !== 'undefined' && window.PORTAL_LAB3D) {
+      const lab = window.PORTAL_LAB3D(C.asig) || '';
+      if (lab) cuerpo = cuerpo.includes('<div class="cl-temas"') ? cuerpo.replace('<div class="cl-temas"', `<div class="cl-lab3d">${lab}</div><div class="cl-temas"`) : cuerpo + `<div class="cl-lab3d cl-lab3d-solo">${lab}</div>`;
+    }
+    el.innerHTML = (prof ? barraCursoHTML() : '') + `<div class="cl-cuerpo">${cuerpo}</div>` + (prof && (v === 'trabajo' || gest) ? papeleraHTML() : '');
     abiertos.forEach((id) => el.querySelector(`[data-item="${CSS.escape(id || '')}"] details.cl-mas`)?.setAttribute('open', ''));
   }
   // P1 · Papelera: lo «borrado» del curso abierto se guarda aquí (sin publicar) y se puede restaurar.
