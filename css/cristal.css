@@ -2065,3 +2065,14 @@ html:not([data-theme="dark"]) .ap-tags span { background: rgba(80, 108, 136, .11
   .cl-grid:has(> .cl-lab3d) > .cl-lado, .cl-grid:has(> .cl-lab3d) > .cl-lab3d, .cl-grid:has(> .cl-lab3d) > .cl-temas { grid-column: 1; grid-row: auto; }
 }
 html body .cx-gbar, html body #asig .cx-gbar.lc-bar { border-radius: var(--r-lg, 28px); }
+
+/* Gestión: el contenido de la asignatura es una sección propia (tarjeta de cristal) con su cabecera y su resumen;
+   las altas y bajas de alumnos viven dentro de «Grupo y alumnos» (desplegable bajo cada grupo). */
+html body #asig .gs-contenido { margin-top: 18px; padding: 14px 16px 16px; }
+html body #asig .gs-cont-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 10px; }
+html body #asig .gs-cont-h .gs-h { margin: 0; padding: 0; border: 0; text-transform: none; letter-spacing: 0; font-size: 18px; color: var(--tinta, inherit); display: flex; align-items: center; gap: 10px; }
+html body #asig .gs-cont-h .gs-h > svg, html body #asig .gs-cont-h .gs-h > .ic { width: 20px; height: 20px; color: #DE0714; }
+html body #asig .gs-contenido .cl-bar { margin-top: 4px; }
+html body #asig .mt-ayuda { margin: 8px 0 6px; max-width: 70ch; }
+.gs-list > .mt-det { margin: 2px 0 10px 54px; }
+@media (max-width: 520px) { .gs-list > .mt-det { margin-left: 8px; } }
