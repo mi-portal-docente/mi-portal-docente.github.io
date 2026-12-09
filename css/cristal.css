@@ -1900,3 +1900,135 @@ html[data-theme="dark"] #asig .cx-gbar.lc-bar select {
   color: #F2F2F4 !important;
 }
 html[data-theme="dark"] #asig .cx-gbar.lc-bar select option { background: #1c1c1e; color: #F2F2F4; }
+
+/* =====================================================================================
+   Pase «móvil profesional» (rama movil-profesional). Solo presentación.
+   Principios: escala tipográfica fluida con clamp() en rem (Utopia / web.dev), interlineado
+   según tamaño (títulos 1.1–1.25, texto 1.45–1.5), etiquetas en una línea con altura fija
+   (Geist: 20–24 px, 11–12 px, peso 500), espaciado en pasos 4/8 (Refactoring UI, Geist),
+   márgenes de 16 px en móvil y objetivos táctiles de 44 px (Apple HIG), y apilar en vez de
+   estrujar cuando falta ancho (Apple HIG «Layout»).
+   ===================================================================================== */
+
+/* 1 · Fondo: el rojo pasa a ser un tinte muy suave; manda el gris azulado */
+:root {
+  --fondo-malla:
+    radial-gradient(ellipse 120% 85% at 0% 0%, rgba(222, 7, 20, .085), transparent 62%),
+    radial-gradient(ellipse 90% 70% at 100% 0%, rgba(80, 108, 136, .26), transparent 64%),
+    radial-gradient(ellipse 85% 65% at 85% 100%, rgba(80, 108, 136, .20), transparent 66%),
+    radial-gradient(ellipse 70% 55% at 8% 100%, rgba(80, 108, 136, .10), transparent 62%),
+    radial-gradient(ellipse 60% 45% at 50% 40%, rgba(255, 255, 255, .30), transparent 72%);
+  --fondo-velo: var(--fondo-malla);
+}
+html[data-theme="dark"] {
+  --fondo-malla:
+    radial-gradient(ellipse 120% 85% at 0% 0%, rgba(222, 7, 20, .10), transparent 62%),
+    radial-gradient(ellipse 90% 70% at 100% 0%, rgba(80, 108, 136, .26), transparent 64%),
+    radial-gradient(ellipse 85% 65% at 85% 100%, rgba(80, 108, 136, .18), transparent 66%),
+    radial-gradient(ellipse 70% 55% at 8% 100%, rgba(80, 108, 136, .08), transparent 62%);
+  --fondo-velo: var(--fondo-malla);
+}
+
+/* 2 · Escala tipográfica fluida (rem + vw dentro de clamp, máx. ≤ 2,5 × mín.) */
+:root {
+  --fs-h1: clamp(1.625rem, 1.25rem + 1.6vw, 2.375rem);   /* 26 → 38 px */
+  --lh-h1: 1.12;
+  --fs-h2: clamp(1.125rem, 1.02rem + .45vw, 1.375rem);   /* 18 → 22 px */
+  --fs-hero: clamp(1.5rem, 1.2rem + 1.3vw, 2rem);         /* 24 → 32 px */
+}
+
+/* Título de página: texto e iconos en línea (antes el icono se quedaba solo en la 1.ª línea) */
+.pn-h1, h1.pn-h1 { display: block !important; text-wrap: balance; }
+.pn-h1 > svg, .pn-h1 > .ic { display: inline-block; vertical-align: -.14em; width: .9em; height: .9em; margin-right: .3em; }
+.pn-h1::after { display: inline-flex !important; vertical-align: .32em; margin-left: .35em; }
+.subj-h1 { font-size: var(--fs-h1) !important; line-height: var(--lh-h1) !important; letter-spacing: -.03em; text-wrap: balance; }
+.subj-h1 > svg, .subj-h1 > .ic, .subj-h1 > .ic-e { vertical-align: -.12em; }
+html body #asig .as-hero-in h1 { font-size: var(--fs-hero) !important; line-height: 1.12 !important; text-wrap: balance; }
+
+/* Biblioteca: el grupo («Bachillerato · 1º Bachillerato») es una etiqueta, no un titular */
+.subj-wrap h2.bib-gt, h2.bib-gt {
+  font-size: .8125rem !important; line-height: 1.3 !important; font-weight: 650 !important;
+  letter-spacing: .06em !important; text-transform: uppercase; color: var(--gris) !important;
+  margin: 0 0 10px !important; padding: 0 2px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px;
+}
+h2.bib-gt .muted, h2.bib-gt .small { font-size: .75rem !important; line-height: 1.3 !important; letter-spacing: .02em; text-transform: none; font-weight: 500; }
+
+/* 3 · Etiquetas, chips y píldoras: una línea, altura fija, texto centrado de verdad */
+.ap-tags span, .pn-n, .as-n, .cl-est, .pn-est, .bib-chip, .pi-chip, .en-chip {
+  line-height: 1.25;
+}
+.cl-est {
+  display: inline-flex; align-items: center; justify-content: center; height: 22px; padding: 0 10px !important;
+  font-size: .75rem !important; font-weight: 600; border-radius: 999px; white-space: nowrap; box-sizing: border-box;
+}
+.pn-n {
+  display: inline-flex !important; align-items: center; justify-content: center; min-width: 20px; height: 20px;
+  padding: 0 6px !important; font-size: .6875rem !important; line-height: 1 !important; box-sizing: border-box; font-variant-numeric: tabular-nums;
+}
+.btn, button.btn { white-space: nowrap; line-height: 1.2; }
+
+/* 4 · Calendario: «hoy» con el rojo del portal (antes azul iOS) */
+.ca-dia.hoy .ca-n { background: var(--acc, #DE0714) !important; color: #fff !important; }
+
+/* 5 · Encabezado: en Calendario no se repite «Profesor · Salir» dentro de la barra (ya está en
+   el chip de sesión). Así las pestañas no se desplazan al cambiar de sección. */
+html.con-sesion .scr-top:not(.asb-top) > .au-chip { display: none !important; }
+
+/* 6 · Días L–D del horario (modo claro): legibles aunque el horario esté desactivado */
+.pn-hor.off { opacity: .8; }
+html:not([data-theme="dark"]) .pn-dia span { background: rgba(255, 255, 255, .72); color: #3d556c; border-color: rgba(80, 108, 136, .22); }
+html:not([data-theme="dark"]) .pn-hor.off .pn-dia input:checked + span { background: #B8060F !important; }
+
+/* 7 · Cuaderno: títulos de columna en 3 líneas como mucho (el título completo sale al pasar el ratón) */
+.ap-tabla-calif thead tr.ap-cols th.ap-col { min-width: 148px; }
+.ap-tabla-calif thead tr.ap-cols th .ap-cth {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
+  font-size: .78125rem; line-height: 1.3; font-weight: 600; text-wrap: pretty;
+}
+
+/* 8 · Móvil: apilar en vez de estrujar */
+@media (max-width: 720px) {
+  /* Elementos de clase / gestión: título a todo el ancho, acciones debajo a la derecha */
+  .cl-it { flex-wrap: wrap; row-gap: 6px; align-items: flex-start; }
+  .cl-it > .cl-tx { flex: 1 1 calc(100% - 96px); min-width: 0; }
+  .cl-it > .cl-tx > a, .cl-it > .cl-tx b { overflow-wrap: anywhere; hyphens: auto; line-height: 1.3; }
+  .cl-it > .cl-tx .cl-meta { display: block; line-height: 1.35; margin-top: 2px; }
+  .cl-it > .cl-acts { flex: 1 1 100%; justify-content: flex-end; flex-wrap: wrap; gap: 6px; padding-left: 52px; }
+  .cl-it > .cl-est, .cl-it > .cl-pend { order: 4; margin-left: 52px; }
+  .cl-it > .cl-ic, .cl-it > .cl-grip { margin-top: 2px; }
+
+  /* Cabecera de tema: el título ocupa la fila; los botones van debajo */
+  .cl-th { flex-wrap: wrap; row-gap: 6px; }
+  .cl-th h3 { flex: 1 1 calc(100% - 64px) !important; min-width: 0; font-size: 1.0625rem !important; line-height: 1.3 !important; text-wrap: pretty; }
+  .cl-th-acts { flex: 1 1 100%; justify-content: flex-end; flex-wrap: wrap; opacity: 1; }
+
+  /* Asignaturas en «Nuevo curso escolar» / grupos: nombre arriba, descripción debajo */
+  label.pn-chk { display: grid !important; grid-template-columns: auto auto minmax(0, 1fr); column-gap: 10px; row-gap: 0; align-items: center; }
+  label.pn-chk > input { grid-row: span 2; }
+  label.pn-chk > .ic-e, label.pn-chk > svg { grid-row: span 2; }
+  label.pn-chk > .pn-small { grid-column: 3; line-height: 1.35; margin: 0; }
+
+  /* Laboratorios en filas: etiquetas completas, en varias líneas si hace falta */
+  html body #asig .ap-card, html body #asig .ap-card.con-foto { grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; row-gap: 4px; }
+  html body #asig .ap-card > h3 { white-space: normal !important; text-overflow: clip; overflow: visible; line-height: 1.25; }
+  html body #asig .ap-card > .ap-tags { flex-wrap: wrap !important; overflow: visible !important; row-gap: 4px; }
+  html body #asig .ap-card > .ap-tags span { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; max-width: 100%; line-height: 1.25; padding: 2px 8px !important; border-radius: 8px; }
+
+  /* Menú del panel en móvil: una cinta limpia, sin halo ni píldoras dentro de píldoras */
+  .pn-nav { padding: 4px !important; gap: 2px !important; border-radius: 16px !important; box-shadow: 0 1px 2px rgba(31, 41, 55, .06) !important; margin-left: 0; margin-right: 0; }
+  .pn-nav .pn-g { background: transparent !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; gap: 2px !important; }
+  .pn-nav a { min-height: 40px !important; padding: 0 12px !important; border-radius: 12px !important; font-size: .875rem !important; gap: 6px !important; box-shadow: none !important; }
+  .pn-nav a .pn-ico { width: 18px !important; height: 18px !important; padding: 0 !important; margin: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
+  .pn-nav a .pn-ico svg { width: 18px !important; height: 18px !important; }
+  .pn-nav a.on { background: var(--acc, #DE0714) !important; color: #fff !important; }
+  .pn-nav a.on .pn-ico, .pn-nav a.on .pn-ico svg { color: #fff !important; stroke: currentColor; }
+  .pn-nav a .pn-n { background: rgba(80, 108, 136, .14) !important; color: inherit !important; border: 0 !important; box-shadow: none !important; }
+  .pn-nav a.on .pn-n { background: rgba(255, 255, 255, .24) !important; color: #fff !important; }
+
+  /* Ritmo vertical: márgenes laterales de 16 px y aire coherente bajo los títulos */
+  .pn-h1, h1.pn-h1 { margin: 4px 0 12px !important; }
+}
+@media (max-width: 380px) {
+  :root { --fs-h1: 1.5rem; --fs-hero: 1.375rem; }
+  .cl-it > .cl-acts { padding-left: 0; }
+}
