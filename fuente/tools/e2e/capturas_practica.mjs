@@ -91,15 +91,15 @@ try {
   const A = await contexto('alumno', { width: 1440, height: 900 }); const pg = A.pg;
   await pg.goto(BASE); await loginAlumno(pg, G.codigo, 3, '4321'); await pg.waitForSelector('.pchip-who', { timeout: 30000 });
   const ir = async (h, ms = 3500) => { await pg.evaluate((h) => { location.hash = h; }, h); await pg.waitForTimeout(ms); };
-  const toma = async (nombre, completa) => { await pg.waitForTimeout(500); await tachar(pg); const vp = pg.viewportSize(); if (completa) { await pg.setViewportSize({ width: vp.width, height: vp.width < 500 ? 2600 : 1500 }); await pg.waitForTimeout(500); } await pg.screenshot({ path: OUT + MODO + '_' + nombre + '.png' }); if (completa) await pg.setViewportSize(vp); console.log('cap', nombre); };
+  const toma = async (nombre, completa) => { await pg.waitForTimeout(500); await tachar(pg); const vp = pg.viewportSize(); if (completa) { await pg.setViewportSize({ width: vp.width, height: typeof completa === 'number' ? completa : vp.width < 500 ? 2600 : 1500 }); await pg.waitForTimeout(500); } await pg.screenshot({ path: OUT + MODO + '_' + nombre + '.png' }); if (completa) await pg.setViewportSize(vp); console.log('cap', nombre); };
   for (const [w, h, suf] of [[1440, 900, 'd'], [390, 844, 'm']]) {
     await pg.setViewportSize({ width: w, height: h });
     await ir('#eee/vivienda'); await toma('portada_' + suf, true);
     if (MODO === 'antes') continue;
     await ir('#eee/vivienda/practica-examen', 2500); await toma('practica_portada_' + suf, true);
     await ir('#eee/vivienda/pe-ve1-0'); if (await pg.getAttribute('[data-pr=pesin]', 'aria-pressed') === 'true') await pg.click('[data-pr=peayuda]');
-    await pg.waitForTimeout(800); await toma('practica_conayuda_' + suf, w < 500);
-    await pg.click('[data-pr=pesin]'); await pg.waitForTimeout(800); await toma('practica_sinayuda_' + suf, w < 500);
+    await pg.waitForTimeout(800); await toma('practica_conayuda_' + suf, w < 500 ? 1500 : false);
+    await pg.click('[data-pr=pesin]'); await pg.waitForTimeout(800); await toma('practica_sinayuda_' + suf, w < 500 ? 1500 : false);
     await pg.click('[data-pr=peayuda]');
   }
   await P.ctx.close(); await A.ctx.close();

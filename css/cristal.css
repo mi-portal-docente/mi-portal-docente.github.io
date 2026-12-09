@@ -2095,3 +2095,4 @@ html body #asig .mt-ayuda { margin: 8px 0 6px; max-width: 70ch; }
 .vv-pe-ver { margin-top: 6px; font-size: 13.5px; }
 .vv-pe-ver summary { cursor: pointer; font-weight: 600; }
 .vv-pe-enun { margin-bottom: 10px; }
+@media (max-width: 600px) { .vv-hw .cx-htabs a { padding: 8px 6px; font-size: 13px; gap: 4px; } .vv-hw .cx-htabs a svg { display: none; } .vv-hw .cx-htabs .vv-t-x { display: none; } .vv-pesw button { padding: 7px 10px; } }
