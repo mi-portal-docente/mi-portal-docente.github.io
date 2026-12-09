@@ -69,8 +69,8 @@ const M = {
       <span class="cx-small">Pulsa el candado de cada tarjeta para abrirla o cerrarla a <b>${esc(C.g.nombre)}</b>. Es lo mismo que Panel → Grupos → «Prácticas guiadas».</span></div>`;
   },
   tabsPrHTML() {
-    const ev = this.homeTab === 'eval';
-    return `<nav class="cx-htabs" role="tablist" aria-label="Secciones del laboratorio"><a role="tab" href="#eee/vivienda" aria-selected="${!ev}" class="${!ev ? 'on' : ''}">${ic('book-open')} Prácticas guiadas</a><a role="tab" href="#eee/vivienda/evaluacion" aria-selected="${ev}" class="${ev ? 'on' : ''}">${ic('clipboard-check')} Evaluación de vivienda</a></nav>`;
+    const ev = this.homeTab === 'eval', pe = this.homeTab === 'pe', gu = !ev && !pe;
+    return `<nav class="cx-htabs" role="tablist" aria-label="Secciones del laboratorio"><a role="tab" href="#eee/vivienda" aria-selected="${gu}" class="${gu ? 'on' : ''}">${ic('book-open')} Prácticas guiadas</a><a role="tab" href="#eee/vivienda/practica-examen" aria-selected="${pe}" class="${pe ? 'on' : ''}">${ic('flask-conical')} Práctica de examen</a><a role="tab" href="#eee/vivienda/evaluacion" aria-selected="${ev}" class="${ev ? 'on' : ''}">${ic('clipboard-check')} Evaluación<span class="vv-t-x"> de vivienda</span></a></nav>`;
   },
   primeraPr() { return PRACTICAS.find((p) => abiertaPr(p.id) && !guiadaHechaPr(p.id)) || PRACTICAS.find((p) => abiertaPr(p.id)) || null; },
   homePracticasHTML() {
@@ -155,6 +155,7 @@ const M = {
   },
   // ------------------------------------------------------------ panel lateral
   practicaLado() {
+    if (this.pe) { this.peLado(); return; }
     const S = this.$('#vvSide'); const Pr = this.pr; const auto = this.prAuto;
     const T = this.prEval ? [['examen', 'Prueba'], ['norma', 'REBT']] : [[auto ? 'enunciado' : 'guia', auto ? 'Enunciado' : 'Guía'], ['esquema', 'Esquema'], ['norma', 'REBT']];
     if (!T.some(([k]) => k === this.tab)) this.tab = T[0][0];
@@ -164,7 +165,7 @@ const M = {
   // Guía con la misma estructura que la de Circuitos 3D (guideHTML): cabecera, progreso, desplegables de objetivo y
   // teoría, esquema, material y normativa; pasos en orden con su «por qué»; comprobar; autónoma; preguntas; reto.
   cabeceraPrHTML(Pr, extra = '') {
-    return `<div class="cx-gh"><span class="cx-num">${Pr.n}</span><div><h3>${esc(Pr.title)}${extra}</h3><div class="cx-small">${esc(Pr.sub)} · ${esc(Pr.level)} · ${esc(Pr.duration)}</div></div></div>`;
+    return `<div class="cx-gh"><span class="cx-num">${this.pe ? 'M' + (this.pe.k + 1) : Pr.n}</span><div><h3>${esc(Pr.title)}${extra}</h3><div class="cx-small">${esc(Pr.sub)} · ${esc(Pr.level)} · ${esc(Pr.duration)}</div></div></div>`;
   },
   materialPrHTML(G) { return `<table class="cx-tbl">${(G?.material || []).map(([m, n]) => `<tr><td>${esc(m)}</td><td class="c">${esc(String(n))}</td></tr>`).join('')}</table>`; },
   guiaPrHTML(Pr) {
@@ -193,6 +194,7 @@ const M = {
     h += '</ol>';
     if (todos) h += `<div class="cx-ok">${ic('party-popper')} ¡Has completado todos los pasos! Ahora pulsa <b>Comprobar la práctica</b>.</div>`;
     h += this.resultadoPrHTML(Pr, todos);
+    if (this.pe) return h + '</div>';
     const gh = guiadaHechaPr(Pr.id), ah = autoHechaPr(Pr.id);
     h += `<div class="cx-auto ${gh ? '' : 'off'}"><h4>${ic('target')} Práctica autónoma</h4>
       <div class="cx-lvl">${gh ? `<span class="cx-badge ok">${ic('check')} Guiada completada</span>` : '<span class="cx-badge">Guiada sin completar</span>'}${ah ? `<span class="cx-badge ok">${ic('check')} Autónoma completada</span>` : '<span class="cx-badge">Autónoma pendiente</span>'}</div>
@@ -220,6 +222,7 @@ const M = {
       ${this.resultadoPrHTML(Pr, true)}${alumno() ? `<h4>Registro</h4>${this.registroPrHTML()}` : ''}</div>`;
   },
   resultadoPrHTML(Pr, listo) {
+    if (this.pe) return this.peResultadoHTML(Pr, listo);
     const R = this.prchk; const auto = this.prAuto; const hecha = auto ? autoHechaPr(Pr.id) : guiadaHechaPr(Pr.id);
     let h = `<div class="vv-fila"><button class="vv-btn primary" data-pr="comprobar" ${listo ? '' : 'disabled'}>${ic('clipboard-check')} Comprobar ${auto ? 'mi montaje' : 'la práctica'}</button><button class="vv-btn small" data-pr="reiniciar">${ic('rotate-ccw')} Empezar de nuevo</button></div>`;
     if (!listo) h += '<p class="vv-small">Completa los pasos en orden: cada uno se pone en verde solo cuando el montaje lo cumple.</p>';
@@ -247,7 +250,8 @@ const M = {
       <p class="vv-small">Los cables van siempre dentro del tubo y los empalmes, dentro de las cajas de registro (ITC-BT-21).</p>`;
   },
   comprobarPr() {
-    if (this.prEval) return null; const Pr = this.pr; const R = comprobarPractica(Pr, this.m, { realista: this.realista }); this.prchk = R;
+    if (this.prEval) return null;
+    if (this.pe) return this.comprobarPE(); const Pr = this.pr; const R = comprobarPractica(Pr, this.m, { realista: this.realista }); this.prchk = R;
     const malos = new Set(), tubos = new Set(); for (const i of R.items) if (!i.ok) { (i.cables || []).forEach((c) => malos.add(c)); (i.tubos || []).forEach((t) => tubos.add(t)); }
     this.chk = { ok: R.ok, items: R.items, cables: malos, tubos };
     if (R.ok) { guarda((this.prAuto ? 'pr:auto:' : 'pr:done:') + Pr.id, true); guarda('pr:ok:' + this.modo, this.m); if (alumno()) setTimeout(() => this.entregarPr(true), 50); this.toast(this.prAuto ? 'Autónoma completada.' : 'Guiada completada. Ahora puedes hacerla tú solo.', 3500); }
@@ -288,7 +292,7 @@ const M = {
     if (s.accion && !s.cables && !s.fichas) return this.hazloAccionPr(s.accion);
     const sol = modeloSolucion(Pr); this.guardarUndo();
     if (s.fichas) { const a = this.m.parts.find((p) => p.id === s.fichas), b = sol.parts.find((p) => p.id === s.fichas); if (a && b) a.fichas = JSON.parse(JSON.stringify(b.fichas || {})); }
-    for (const id of s.cables || []) { const c = sol.cables.find((x) => x.id === id); const w = c && cableDe(this.m, c); if (w) prepararExtremos(this.m, w); if (!c || cableHecho(this.m, c)) continue; const n = JSON.parse(JSON.stringify(c)); if (this.m.cables.some((x) => x.id === n.id)) n.id = n.id + '_' + Date.now().toString(36); this.m.cables.push(n); }
+    for (const id of s.cables || []) { const c = sol.cables.find((x) => x.id === id); const w = c && cableDe(this.m, c); if (w) prepararExtremos(this.m, w); if (!c || cableHecho(this.m, c)) continue; if (this.pe) this.m.cables = this.m.cables.filter((x) => x.id !== c.id); /* avería: el cable mal puesto se sustituye */ const n = JSON.parse(JSON.stringify(c)); if (this.m.cables.some((x) => x.id === n.id)) n.id = n.id + '_' + Date.now().toString(36); this.m.cables.push(n); }
     this.m = sanear(this.m); this._dimKey = null; this.cambio();
   },
   // «Hazlo por mí» en los pasos de acción: da tensión o pulsa T de verdad; el resto (desmontar en el visor, sobrecarga,
@@ -312,9 +316,11 @@ const M = {
   solucionPr() { if (this.kind !== 'practica') return false; this.guardarUndo(); this._prOrden = null; this.prAviso = null; this.m = modeloSolucion(this.pr); this.red = false; this.prchk = null; this._dimKey = null; this.cambio(); return true; },
   onClickPractica(t) {
     const b = t.closest('[data-pr]'); if (!b) return false; const v = b.dataset.pr;
+    if (this.pe && this.onClickPE(v)) return true;
+    if (this.pe && (v === 'entregar' || v === 'respuestas' || v === 'versol')) return true; // la práctica de examen nunca envía nada
     if (this.prEval) { if (this.onClickEval(v)) return true; if (v === 'hazlo' || v === 'comprobar' || v === 'entregar' || this.ro) return true; }
     if (v === 'comprobar') this.comprobarPr();
-    else if (v === 'reiniciar') { if ((this.opts.confirm || confirm)('¿Empezar esta práctica desde el principio?')) { this.guardarUndo(); this.m = this.prEval ? modeloExamen(this.prEval.ev.montajes[this.prEval.k]) : modeloInicial(this.pr); this.prAcc = {}; guarda('pr:acc:' + this.modo, {}); this.prchk = null; this.red = false; this.cambio(); } }
+    else if (v === 'reiniciar') { if ((this.opts.confirm || confirm)('¿Empezar esta práctica desde el principio?')) { this.guardarUndo(); this.m = this.mtActual() ? modeloExamen(this.mtActual()) : modeloInicial(this.pr); this.prAcc = {}; guarda('pr:acc:' + this.modo, {}); this.prchk = null; this.red = false; this.cambio(); } }
     else if (v === 'entregar') this.entregarPr();
     else if (v === 'hazlo') this.hazloPr();
     else if (v === 'respuestas' || v === 'versol') { const G = guiaDe(this.pr.id) || {}; const st = this.prQ; if (!st) return true;
