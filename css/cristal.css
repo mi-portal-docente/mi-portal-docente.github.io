@@ -566,7 +566,7 @@ body:not(:has(.cx, .vv, .labg)) :is(
   .org-stat, .au-facts div, .cl-h, .au-mia, .ac-lado,
   .esp-entrega, .pl-prog, .xp, .lg-card, .p5-izq, .p5-der,
   .lb-ent, .ifl section, .cb-panel, .pi-tarea, .pi-entrada,
-  .en-coms-w, .gs-hero, .gs, [class*="card"]:not(.cx *):not(.vv *):not(.labg *):not(#escModal *):not(.esc-pcard)
+  .en-coms-w, .gs-hero, .gs, [class*="card"]:not(.cx *):not(.vv *):not(.labg *):not(#escModal *):not(.esc-pcard):not(.ac-card-b):not(.ac-card-acts)
 ) {
   background: var(--glass) !important;
   background-color: var(--glass) !important;
@@ -2043,3 +2043,6 @@ html:not([data-theme="dark"]) .pn-hor.off .pn-dia input:checked + span { backgro
 }
 /* Acceso: el título se reparte en líneas equilibradas (sin una palabra sola en la segunda línea) */
 #gate-title { text-wrap: balance; }
+/* Tarjetas de actividad 3D: el cuerpo y la fila de botones dejan de ser «tarjetas dentro de la tarjeta»
+   (se excluyen .ac-card-b y .ac-card-acts del selector general [class*="card"] de arriba: les ponía cristal
+   sin relleno y los botones asomaban por el borde) */
