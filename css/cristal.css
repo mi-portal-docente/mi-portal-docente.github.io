@@ -2028,6 +2028,9 @@ html:not([data-theme="dark"]) .pn-hor.off .pn-dia input:checked + span { backgro
   /* Ritmo vertical: márgenes laterales de 16 px y aire coherente bajo los títulos */
   .pn-h1, h1.pn-h1 { margin: 4px 0 12px !important; }
 }
+/* Menú del panel en móvil: se queda pegado DEBAJO del encabezado (antes se metía por detrás) */
+@media (max-width: 860px) { body.scr-panelprof .pn-nav { top: 114px !important; } }
+@media (min-width: 861px) and (max-width: 900px) { body.scr-panelprof .pn-nav { top: 82px !important; } }
 @media (max-width: 380px) {
   :root { --fs-h1: 1.5rem; --fs-hero: 1.375rem; }
   .cl-it > .cl-acts { padding-left: 0; }
