@@ -2046,3 +2046,6 @@ html:not([data-theme="dark"]) .pn-hor.off .pn-dia input:checked + span { backgro
 /* Tarjetas de actividad 3D: el cuerpo y la fila de botones dejan de ser «tarjetas dentro de la tarjeta»
    (se excluyen .ac-card-b y .ac-card-acts del selector general [class*="card"] de arriba: les ponía cristal
    sin relleno y los botones asomaban por el borde) */
+/* Etiquetas (3D · 20 preguntas · SA1…) en modo claro: píldora gris azulada visible, como en oscuro
+   (el relleno blanco al 28 % desaparecía sobre el cristal) */
+html:not([data-theme="dark"]) .ap-tags span { background: rgba(80, 108, 136, .11); color: #3d556c; }
