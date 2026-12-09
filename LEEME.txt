@@ -241,3 +241,26 @@ MODO DE PRUEBA DEL PROFESOR EN «PROBAR EL JUEGO» (rama grok-escape-profe, 04/1
   (clave escape:profe-prueba). El escaparate de prueba es una vista previa local, sin votación real.
 - Sin cambios en firebase-config.js ni en las reglas. Pruebas: escape_profe_test.mjs y e2e/run_escape_profe.sh.
   Sin librerías nuevas (iconos Lucide ya incluidos: flask-conical, step-forward, rotate-ccw, map, store).
+
+ESCAPE ROOM «RUMBO AL EMPLEO» · SOLO SE ABRE CON LA TAREA ASIGNADA Y RESULTADOS COMO UN EXAMEN (rama escape-room-tarea, 09/12/2026)
+- El fallo: el escape room era una «actividad de clase» sin tarea (candado abierto por defecto, sin comprobar la asignación) y los
+  alumnos podían empezar sin que el profesor pulsara «Asignar como tarea». Ahora el alumno solo juega si hay una tarea de tipo
+  «actividad» PUBLICADA para su grupo con el enlace #asig/proy2/actividades/escape (src/escape/acceso.js, decidirAcceso):
+    · con tarea publicada: juega (retoma su avance si ya tenía);
+    · sin tarea y sin avance: ve «Todavía no está asignada» y no se crea ningún dato suyo;
+    · sin tarea y CON avance guardado: ve su avance en solo lectura («Tu avance está guardado · n/5 escenas · No se ha borrado nada»).
+  El profesor decide si esos alumnos pueden seguir sin la tarea con el interruptor «Los que ya empezaron pueden continuar sin la tarea»
+  (panel del guardián › Tarea). Por defecto, congelados. El interruptor es la clave proy2.escsintarea dentro del token «cerradas:» de
+  «apartados» del grupo (como las sesiones; sin reglas nuevas). Quien ya está jugando no se congela a mitad de partida.
+- Nada se borra ni se reescribe: la puerta solo decide qué se ve y no escribe en escape/, escapeAbre/, trabajos/ ni notas/.
+  El avance (escape/{grupo_nº}, copia local) queda tal cual y el profesor lo ve siempre. Prueba: e2e/run_escape_acceso.sh con
+  instantánea de updateTime antes/después de todos los documentos de alumnos (escape, escapeAbre, escapeProf, escapeRubrica,
+  escapeVoto, escapeVivo, escapeConf, trabajos, notas, entregas, examenes, claves).
+- Resultados «como un examen» (panel del guardián › Resultados, src/escape/resultados.js y panel-resultados.js): por alumno, escenas
+  superadas, fallos de los mini-juegos y del inversor del E5, llamadas y repeticiones, minutos totales y escribiendo, avisos de texto
+  no escrito aquí y nota de la rúbrica; hoja del grupo en PDF (imprimir › Guardar como PDF), ficha PDF por alumno con todo lo que
+  escribió, y CSV. La corrección sigue siendo la rúbrica (escapeRubrica, con historial) y «Pasar al cuaderno» (nunca sobrescribe).
+- Datos: solo se LEEN los ya guardados; lo único nuevo es la clave del interruptor en «apartados». Sin cambios en
+  firebase-config.js ni en firestore.rules (nada que desplegar). Sin librerías nuevas (PDF con la impresión del navegador).
+- Pruebas: escape_acceso_test.mjs (unitarias) y e2e/run_escape_acceso.sh (emuladores propios: firebase.acceso.json, 8421/9421).
+  Los e2e antiguos del escape (qa, e5, final, final_sinreglas, profe) ahora asignan antes la tarea con e2e/escape_tarea_semilla.mjs.

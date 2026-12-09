@@ -4,6 +4,7 @@
 //  · el alumno no ve el control, inyectarlo o llamarlo no sirve, y las validaciones siguen bloqueando.
 // Datos de prueba solamente. Capturas en OUT.
 import { chromium } from 'playwright-core';
+import { asignarEscape } from './escape_tarea_semilla.mjs';
 import { mkdirSync, writeFileSync } from 'fs';
 const FSP = process.env.E2E_FS_PORT || '8190', AUP = process.env.E2E_AUTH_PORT || '9290';
 const BASE = `http://127.0.0.1:${process.env.E2E_HTTP_PORT || '8930'}/index.html`;
@@ -51,6 +52,7 @@ for (const cb of await P.pg.$$('#pnGrupoForm [name=asig]')) { const v = await cb
 await P.pg.click('#pnGrupoForm button[type=submit]');
 await P.pg.waitForFunction(() => /creado/.test(document.querySelector('#pnFormMsg')?.textContent || ''), null, { timeout: 15000 });
 const G = await P.pg.evaluate(() => { const g = [...document.querySelectorAll('.pn-grupo')].find((x) => x.querySelector('h3').textContent === '2º CFGB prueba'); return { codigo: g.querySelector('.pn-code').textContent, id: g.dataset.grupo }; });
+await asignarEscape({ REST, owner }); // el escape room solo se abre si el profesor lo ha asignado como tarea
 ok('Profesor: grupo de prueba creado', !!G.codigo);
 
 // «Probar el juego»

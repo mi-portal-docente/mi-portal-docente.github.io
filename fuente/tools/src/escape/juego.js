@@ -12,6 +12,8 @@ import { ARTE } from './arte.js';
 import { abrirHistoria, anotarPuerta, anotarLlamada, anotarRepetir } from './final/historia.js';
 import * as Prueba from './profe-prueba.js';
 import { iniciarVoto } from './final/voto.js';
+import { URL_ESCAPE, decidirAcceso, tieneAvance, continuarSinTarea, resumenAvance } from './acceso.js'; // el escape solo se abre si el profesor lo ha asignado como tarea
+import { pintarBloqueo, CSS_ACCESO } from './acceso-ui.js';
 import * as E5 from './e5/ui.js'; // E5 «Mi propia empresa» (spin-off, bloque F) y sus muebles
 // Objetos que son personas dibujadas en la escena: su diana es un aro transparente para que se vea la persona.
 const PERSONAS = new Set(['jefe', 'jefe_turno', 'socio', 'inversor']);
@@ -21,7 +23,7 @@ const AVATAR = `<svg viewBox="0 0 40 48" aria-hidden="true"><ellipse cx="20" cy=
 const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fmt = (n) => Number(n).toFixed(2).replace('.', ',');
 const ICO_ESC = { E1: 'bed-double', E2: 'map', E3: 'hard-hat', E4: 'calendar', E5: 'rocket' };
-function ponerCSS() { if (document.getElementById('escCSS')) return; const s = document.createElement('style'); s.id = 'escCSS'; s.textContent = CSS + CSS2; document.head.appendChild(s); }
+function ponerCSS() { if (document.getElementById('escCSS')) return; const s = document.createElement('style'); s.id = 'escCSS'; s.textContent = CSS + CSS2 + CSS_ACCESO; document.head.appendChild(s); }
 
 // --------------------------------------------------------------------------- sonidos suaves (sin música)
 let actx = null;
@@ -55,13 +57,13 @@ export class EscapeRoom {
     window.addEventListener('keydown', this._kd); window.addEventListener('keyup', this._ku);
     this._vis = () => { if (document.hidden && this.campoActivo) { const r = this.registro(this.campoActivo, this.campoEsc); r.pestanas++; } };
     document.addEventListener('visibilitychange', this._vis);
-    this._ap = () => { if (this.s && this.vista === 'juego' && this.$('#escSala')) { const ok = M.escenaJugable(this.s.escena, this.abiertas, this.sesiones(), this.saltos()); if (ok !== this.s.escena) { this.s.escena = ok; this.marcarURL(); } this.pintarTodo(); } };
+    this._ap = () => { if (!this.arrancado) { this.acceso(); return; } if (this.s && this.vista === 'juego' && this.$('#escSala')) { const ok = M.escenaJugable(this.s.escena, this.abiertas, this.sesiones(), this.saltos()); if (ok !== this.s.escena) { this.s.escena = ok; this.marcarURL(); } this.pintarTodo(); } };
     window.addEventListener('portal-apartados', this._ap);
     this.keys = new Set(); this.raf = 0;
     this.iniciar();
   }
   destruir() {
-    this.muerto = true; cancelAnimationFrame(this.raf); clearTimeout(this.tGuardar); clearInterval(this.tPuertas);
+    this.muerto = true; cancelAnimationFrame(this.raf); clearTimeout(this.tGuardar); clearInterval(this.tPuertas); clearInterval(this.tAcceso);
     this.U.forEach((u) => { try { u(); } catch (e) { /* nada */ } }); this.panel?.destruir();
     this.host.removeEventListener('click', this._click); window.removeEventListener('keydown', this._kd); window.removeEventListener('keyup', this._ku);
     document.removeEventListener('visibilitychange', this._vis); window.removeEventListener('portal-apartados', this._ap); this.host.classList.remove('esc-host');
@@ -77,6 +79,21 @@ export class EscapeRoom {
       this.U.push(this.fb.escucharProf((d) => this.alProf(d)));
     } else if (this.prof) { try { this.abiertas = new Set(JSON.parse(localStorage.getItem(this.clave + ':puertas') || '[]')); } catch (e) { /* nada */ } }
     if (this.muerto) return;
+    // Puerta de la tarea: sin tarea asignada el alumno no empieza; si ya tenía avance se conserva tal cual (solo lectura).
+    this.cargado = { serv, local }; this.acceso();
+  }
+  // Decide si se puede jugar (ver acceso.js). No escribe nada: ni en Firestore ni en el navegador.
+  acceso() {
+    if (this.muerto || this.arrancado || !this.cargado) return;
+    const A = this.P?.aula; const { serv, local } = this.cargado;
+    const d = decidirAcceso({ rol: this.P?.rol, itemsListos: !!A?.itemsListos?.(), asignada: !!A?.asignacionActividad?.(URL_ESCAPE), avance: tieneAvance(serv, local), continuar: continuarSinTarea(window.PORTAL_SESION?.apartados) });
+    if (d === 'jugar') { this.arrancado = true; clearInterval(this.tAcceso); return this.arrancar(serv, local); }
+    this.vista = 'bloqueo';
+    const base = M.restaurar(serv, local); const R = this.$('#escRoot'); if (R) pintarBloqueo(R, { tipo: d, resumen: resumenAvance(base, this.abiertas), volver: this.opts.volver, cab: ic });
+    if (!this.tAcceso) this.tAcceso = setInterval(() => this.acceso(), 1500); // por si la tarea llega sin avisar
+  }
+  arrancar(serv, local) {
+    this.vista = this.prof ? 'panel' : 'juego';
     this.s = M.restaurar(serv, local);
     const pedida = (/\/escape\/(E[1-5])\b/.exec(location.hash) || [])[1];
     const quiere = pedida || this.s.escena; const ok = M.escenaJugable(quiere, this.abiertas, this.sesiones(), this.saltos());
@@ -108,6 +125,7 @@ export class EscapeRoom {
   // El portal llama a pintar() cada vez que cambian sus datos (tareas, avisos…): antes de cargar no hace nada y,
   // con la sala ya pintada, solo refresca el lateral (no rehace la sala, el panel del guardián ni abre el tutorial otra vez).
   pintar() {
+    if (!this.arrancado) return this.acceso();
     const R = this.$('#escRoot'); if (!R) return;
     if (this.vista === 'juego' && !this.s) return;
     if (this.vista === 'juego' && R.querySelector('#escSala')) return this.pintarLado();

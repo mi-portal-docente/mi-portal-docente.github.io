@@ -134,6 +134,7 @@ const PORTAL = window.PORTAL = {
       clase.editor.abrir(null, { tipo: 'actividad', asig, curso: aula.st.cursoSel, titulo, texto, enlaces: [{ t: tituloEnlace || titulo, u: enlace }], puntos: 10, ...(estado ? { estado } : {}), ...(categoria ? { categoria } : {}) });
     },
     asignacionActividad(url) { return vistas?.asignacionActividad?.(url) || null; },
+    itemsListos() { return !!aula?.st?.listo?.items; },
     // Examen de una actividad (profesor): la tarea «actividad» más reciente con el enlace del examen en el curso activo
     examenActividad(url) {
       if (!aula || rol !== 'profesor') return null;
