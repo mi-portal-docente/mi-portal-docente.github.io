@@ -108,7 +108,7 @@ if (ANTES) {
   await tachar(A9.pg); await tachar(A3.pg);
   await A9.pg.screenshot({ path: OUT + 'antes_alumno_sin_avance.png' }); await A3.pg.screenshot({ path: OUT + 'antes_alumno_con_avance.png' });
   await P.pg.goto(BASE + '#asig/proy2/actividades/escape'); await P.pg.waitForSelector('#escpTabla table', { timeout: 20000 }); await tachar(P.pg); await P.pg.waitForTimeout(800);
-  await P.pg.screenshot({ path: OUT + 'antes_profe.png', fullPage: true });
+  await P.pg.locator('#escpTabla').locator('xpath=..').screenshot({ path: OUT + 'antes_profe.png' });
   ok('ANTES (main): el alumno sin tarea ni avance puede empezar el escape room', (await hayJuego(A9.pg)) || (await A9.pg.locator('#escModal:not([hidden])').count()) > 0);
   console.log(`\n${n - fallos}/${n} ok · errores de consola: ${errores.length}`); await b.close(); process.exit(fallos ? 1 : 0);
 }
@@ -147,7 +147,7 @@ ok('Ficha PDF del alumno: resultados por escena y todo lo que escribió', /Lo qu
 const [dl] = await Promise.all([P.pg.waitForEvent('download'), P.pg.locator('#escpRes [data-r="csv"]').click()]);
 const csv = readFileSync(await dl.path(), 'utf8');
 ok('CSV del grupo: cabecera y una fila por alumno', csv.startsWith('\ufeffNº;') && csv.trim().split(/\r?\n/).length === 3 && /^5;3;/m.test(csv) && /^3;1;/m.test(csv));
-await tachar(P.pg); await P.pg.locator('#escpAsig').scrollIntoViewIfNeeded(); await P.pg.screenshot({ path: OUT + 'despues_profe.png', fullPage: true });
+await tachar(P.pg); await P.pg.locator('#escpAsig').scrollIntoViewIfNeeded(); await P.pg.locator('#escpAsig').screenshot({ path: OUT + 'despues_profe_tarea.png' }); await P.pg.locator('#escpRes').screenshot({ path: OUT + 'despues_profe_resultados.png' });
 const S2 = await foto(); ok('Instantánea: el panel del profesor tampoco cambia ningún dato de alumno', JSON.stringify(S2) === JSON.stringify(S0));
 
 // ============================================================ Decisión abierta: ¿pueden continuar sin la tarea? (interruptor del profesor)
