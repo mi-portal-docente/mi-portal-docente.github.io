@@ -70,7 +70,7 @@ const M = {
   },
   tabsPrHTML() {
     const ev = this.homeTab === 'eval', pe = this.homeTab === 'pe', gu = !ev && !pe;
-    return `<nav class="cx-htabs" role="tablist" aria-label="Secciones del laboratorio"><a role="tab" href="#eee/vivienda" aria-selected="${gu}" class="${gu ? 'on' : ''}">${ic('book-open')} Prácticas guiadas</a><a role="tab" href="#eee/vivienda/practica-examen" aria-selected="${pe}" class="${pe ? 'on' : ''}">${ic('flask-conical')} Práctica de examen</a><a role="tab" href="#eee/vivienda/evaluacion" aria-selected="${ev}" class="${ev ? 'on' : ''}">${ic('clipboard-check')} Evaluación de vivienda</a></nav>`;
+    return `<nav class="cx-htabs" role="tablist" aria-label="Secciones del laboratorio"><a role="tab" href="#eee/vivienda" aria-selected="${gu}" class="${gu ? 'on' : ''}">${ic('book-open')} Prácticas guiadas</a><a role="tab" href="#eee/vivienda/practica-examen" aria-selected="${pe}" class="${pe ? 'on' : ''}">${ic('flask-conical')} Práctica de examen</a><a role="tab" href="#eee/vivienda/evaluacion" aria-selected="${ev}" class="${ev ? 'on' : ''}">${ic('clipboard-check')} Evaluación<span class="vv-t-x"> de vivienda</span></a></nav>`;
   },
   primeraPr() { return PRACTICAS.find((p) => abiertaPr(p.id) && !guiadaHechaPr(p.id)) || PRACTICAS.find((p) => abiertaPr(p.id)) || null; },
   homePracticasHTML() {
