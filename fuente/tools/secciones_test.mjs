@@ -70,3 +70,19 @@ test('agrupar por tema en el orden del profesor (sin tema primero)', () => {
   const G = agruparPorTema([{ id: 'a', tema: 't2' }, { id: 'b', tema: 't1' }, { id: 'c' }], [{ id: 't2', orden: 2 }, { id: 't1', orden: 1 }, { id: 't3', orden: 3 }]);
   assert.deepEqual(G.map((g) => g.tema?.id ?? null), [null, 't1', 't2']);
 });
+
+// ---- Pestaña única «Ejercicios y tareas» (solo vista; los datos no cambian)
+import { enPestana, lugarDe, pestanasDe, contadoresPestana, PESTANA_UNICA, LUGARES } from './src/lms/secciones.js';
+test('Ejercicios y tareas: la pestaña única reúne clase y tareas, y el lugar se deduce de la sección', () => {
+  assert.ok(enPestana({ tipo: 'actividad' }, 'clase') && enPestana({ tipo: 'tarea' }, 'clase'));
+  assert.ok(!enPestana({ tipo: 'material' }, 'clase'));
+  assert.equal(lugarDe({ tipo: 'tarea' }), 'casa'); assert.equal(lugarDe({ tipo: 'actividad' }), 'clase');
+  assert.deepEqual(LUGARES.map((l) => l[0]), ['clase', 'casa']); assert.deepEqual(PESTANA_UNICA.clase, ['clase', 'tareas']);
+});
+test('Ejercicios y tareas: una sola pestaña, enlaces antiguos y contador sumado; el elemento no cambia', () => {
+  const ids = pestanasDe(seccionesDe({}, 'eee')).map((s) => s.id);
+  assert.ok(ids.includes('clase') && !ids.includes('tareas'));
+  const it = Object.freeze({ tipo: 'tarea', titulo: 't' }); enPestana(it, 'clase'); lugarDe(it);
+  assert.deepEqual(it, { tipo: 'tarea', titulo: 't' });
+  assert.equal(contadoresPestana({ clase: 2, tareas: 3 }).clase, 5);
+});

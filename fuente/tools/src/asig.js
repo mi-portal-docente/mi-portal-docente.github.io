@@ -18,7 +18,7 @@ export const PROFESOR = 'Pablo Mateos Lema';
 // Laboratorios 3D de cada asignatura (registro: APARTADOS en subjects.js). Para añadir uno, se añade allí.
 export const laboratoriosDe = (asig) => (APARTADOS[asig] || []).map((a) => ({ ...a, href: a.enlace || `#${asig}/${a.id}` }));
 
-// v5 · Con las secciones activadas (EEE y Proyecto por defecto): Avisos · Teoría · Ejercicios en clase · Tareas ·
+// v5 · Con las secciones activadas (EEE y Proyecto por defecto): Avisos · Teoría · Ejercicios y tareas ·
 // Test · Exámenes · Laboratorio (+ Gestión del profesor). Cada pestaña: [id, icono, nombre, contador].
 export const conSecciones = (id) => !!(id && portal()?.aula?.activa?.() && portal()?.aula?.secciones?.(id));
 export function pestañas(id) {
@@ -46,7 +46,7 @@ export function pestañaValida(id, t) {
   return null;
 }
 const badge = (n) => `<span class="as-n" ${n ? '' : 'hidden'} aria-label="${n} pendiente${n === 1 ? '' : 's'}">${n || ''}</span>`;
-const TAB_CORTO = { 'Ejercicios en clase': 'Ejercicios', 'Trabajo de clase': 'Trabajo', 'Actividades de clase': 'Actividades', 'Tablón del alumno': 'Tablón', 'Laboratorio': 'Labs', 'Programa': 'Programa', 'Gestión': 'Gestión', 'Avisos': 'Avisos', 'Teoría': 'Teoría', 'Tareas': 'Tareas', 'Test': 'Test', 'Exámenes': 'Exámenes', 'Tablón': 'Tablón' };
+const TAB_CORTO = { 'Ejercicios en clase': 'Ejercicios', 'Ejercicios y tareas': 'Ejercicios', 'Trabajo de clase': 'Trabajo', 'Actividades de clase': 'Actividades', 'Tablón del alumno': 'Tablón', 'Laboratorio': 'Labs', 'Programa': 'Programa', 'Gestión': 'Gestión', 'Avisos': 'Avisos', 'Teoría': 'Teoría', 'Tareas': 'Tareas', 'Test': 'Test', 'Exámenes': 'Exámenes', 'Tablón': 'Tablón' };
 const tabCorto = (t) => TAB_CORTO[t] || t;
 export const tabHTML = (id, [k, icono, t, n], on, { barra = false } = {}) => barra
   ? `<a id="asb-${k}" href="#asig/${esc(id)}/${k}" class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''}><span aria-hidden="true">${icono}</span> <span class="as-tt">${esc(t)}</span><span class="as-tc">${esc(tabCorto(t))}</span>${n != null ? badge(n) : ''}</a>`
@@ -93,9 +93,11 @@ export function asigHTML(id, tab, { cabecera, chip, enCurso = true }) {
   const T = pestañas(id); const nombreTab = T.find((t) => t[0] === tab)?.[2] || '';
   const origen = prof && !enCurso ? '<a href="#biblioteca">Biblioteca</a>' : '<a href="#asignaturas">Curso</a>';
   const crumbs = `<nav class="crumbs static" aria-label="Estás en"><div><a href="#inicio">Inicio</a> › ${origen} › <a href="#asig/${esc(id)}">${esc(a.corto)}</a> › <span aria-current="page">${esc(nombreTab)}</span></div><div class="prof">${chip}</div></nav>`;
-  const quien = prof ? `Profesor: <b>${PROFESOR}</b>${enCurso ? '' : ` · <span class="as-fuera">No está en el Curso de este año (vista de la Biblioteca)</span> <button type="button" class="btn small" data-cur="añadir" data-asig="${esc(id)}">➕ Añadir al curso</button><span class="cur-msg muted small" aria-live="polite"></span>`}` : ses?.grupo ? `${esc(ses.grupo)} · nº ${String(ses.numero).padStart(2, '0')} · Profesor: <b>${PROFESOR}</b>` : `Profesor: <b>${PROFESOR}</b>`;
+  // Grupo (la clase, p. ej. 2º CFGB) ≠ Asignatura (EEE): la línea de abajo siempre dice «Grupo» y la de arriba «Asignatura»
+  const gruposAs = prof && enCurso ? (P?.aula?.gruposConAsignatura?.(id) || []).map((g) => g.nombre).filter(Boolean) : [];
+  const quien = prof ? `Profesor: <b>${PROFESOR}</b>${gruposAs.length ? ` · ${gruposAs.length === 1 ? 'Grupo' : 'Grupos'}: <b>${gruposAs.map(esc).join(', ')}</b>` : ''}${enCurso ? '' : ` · <span class="as-fuera">No está en el Curso de este año (vista de la Biblioteca)</span> <button type="button" class="btn small" data-cur="añadir" data-asig="${esc(id)}">➕ Añadir al curso</button><span class="cur-msg muted small" aria-live="polite"></span>`}` : ses?.grupo ? `Grupo: <b>${esc(ses.grupoNombre || ses.grupo)}</b> · nº ${String(ses.numero).padStart(2, '0')} · Profesor: <b>${PROFESOR}</b>` : `Profesor: <b>${PROFESOR}</b>`;
   return `${cabecera}${crumbs}
-  <div class="as-hero" style="--c:${a.color}"><div class="as-hero-in">${a.foto ? `<img class="as-foto" src="${a.foto}" alt="" decoding="async">` : `<span class="as-ic" aria-hidden="true">${a.icon}</span>`}<div><div class="as-cod">${esc(a.etapa)} · ${esc(a.curso)}${a.codigo ? ' · Módulo ' + esc(a.codigo) : ''}</div><h1>${esc(a.nombre)}</h1><div class="as-quien">${quien}</div></div></div>
+  <div class="as-hero" style="--c:${a.color}"><div class="as-hero-in">${a.foto ? `<img class="as-foto" src="${a.foto}" alt="" decoding="async">` : `<span class="as-ic" aria-hidden="true">${a.icon}</span>`}<div><div class="as-cod">Asignatura · ${esc(a.curso)}${a.codigo ? ' · Módulo ' + esc(a.codigo) : ''}</div><h1>${esc(a.nombre)}</h1><div class="as-quien">${quien}</div></div></div>
     <nav class="as-tabs${conSecciones(id) ? ' as-secs' : ''}" role="tablist" aria-label="Secciones de la asignatura">${T.map((x) => tabHTML(id, x, x[0] === tab)).join('')}</nav></div>
   <section id="asPanel" class="as-panel" role="tabpanel" aria-labelledby="tab-${esc(tab)}" tabindex="-1">${panelEstatico(id, tab)}</section>`;
 }
@@ -106,7 +108,7 @@ function panelEstatico(id, tab) {
     // (desde el 30/11/2026; antes iban en Ejercicios en clase) y el repaso del libro; Gestión, la programación.
     const rep = repasoLibroHTML(id);
     const extra = tab === 'clase' && actividadesDe(id).length ? `<p class="as-mov muted small">${ic('flask-conical')} Las actividades 3D (maletín, cables…) están ahora en <a href="#asig/${esc(id)}/laboratorio">Laboratorio</a>.</p>`
-      : tab === 'laboratorio' ? `<section class="as-sec"><h2 class="as-h2">${ic('flask-conical')} Laboratorios 3D</h2>${laboratorioHTML(id)}</section>${actividadesDe(id).length ? `<section class="as-sec" id="asAct3d"><h2 class="as-h2">${ic('puzzle')} Actividades 3D</h2>${actividadesHTML(id)}</section>` : ''}${rep ? `<section class="as-sec" id="asRepaso"><h2 class="as-h2">${ic('book-open-check')} Repaso del libro · Temas 1 y 2</h2>${rep}</section>` : ''}`
+      : tab === 'laboratorio' ? `${rep ? `<section class="as-sec" id="asRepaso"><h2 class="as-h2">${ic('book-open-check')} Repaso del libro · Temas 1 y 2</h2>${rep}</section>` : ''}`
       : tab === 'gestion' && portal()?.esProfesor ? `<section class="as-sec"><h2 class="as-h2">${ic('folder-open')} Programación de la asignatura</h2><p class="muted small">${esc(a.desc)} Estructura de la biblioteca${a.semilla?.cursoEscolar ? ' (' + esc(a.semilla.cursoEscolar) + ')' : ''}: sirve de plan del curso y se importa al aula.</p>${programaHTML(a, { completo: true, abierto: false })}</section>` : '';
     return `<div class="as-wrap"><div id="asTrabajo" class="cl"></div>${extra}</div>`;
   }
@@ -117,6 +119,12 @@ function panelEstatico(id, tab) {
   if (tab === 'actividades') return `<div class="as-wrap">${actividadesHTML(id)}</div>`;
   return '';
 }
+// Laboratorios 3D y Actividades 3D (con secciones): los pinta el aula en la columna derecha de «Laboratorio», junto a la etiqueta
+// de los temas y encima de ellos (aula-clase.js, window.PORTAL_LAB3D)
+export function lab3dHTML(id) {
+  return `<section class="as-sec" id="asLab3d"><h2 class="as-h2">${ic('flask-conical')} Laboratorios 3D</h2>${laboratorioHTML(id)}</section>${actividadesDe(id).length ? `<section class="as-sec" id="asAct3d"><h2 class="as-h2">${ic('puzzle')} Actividades 3D</h2>${actividadesHTML(id)}</section>` : ''}`;
+}
+if (typeof window !== 'undefined') window.PORTAL_LAB3D = lab3dHTML;
 function laboratorioHTML(id) {
   const apartadoOk = (k) => { if (id !== 'eee') return true; /* la lista de apartados del grupo solo elige laboratorios de EEE */ const s = window.PORTAL_SESION; const L = sinTokens(s?.apartados); return !s || !Array.isArray(s.apartados) || !L.length || L.includes(k); };
   const L = laboratoriosDe(id).filter((x) => apartadoOk(x.parte || x.id));
