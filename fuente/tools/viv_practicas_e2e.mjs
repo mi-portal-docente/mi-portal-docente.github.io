@@ -17,7 +17,7 @@ ok(await pg.locator('#vvPracticas .vv-prc').count() === 11, 'la portada lista la
 ok(await pg.locator('.vv-pcards .card').count() >= 1, 'los proyectos guiados siguen en la portada');
 ok(await pg.locator('text=Ejercicio guiado').count() >= 1, 'el ejercicio guiado del tablero de la SA1 sigue');
 ok(await pg.locator('#vvPracticas .vv-prc.done').count() === 0, 'progreso: ninguna guiada hecha al empezar');
-ok(await pg.locator('.cx-htabs a').count() === 2 && await pg.locator('.cx-htabs a[href="#eee/vivienda/evaluacion"]').count() === 1, 'portada con las pestañas de Circuitos: Prácticas guiadas | Evaluación de vivienda');
+ok(await pg.locator('.cx-htabs a').count() === 3 && await pg.locator('.cx-htabs a[href="#eee/vivienda/evaluacion"]').count() === 1 && await pg.locator('.cx-htabs a[href="#eee/vivienda/practica-examen"]').count() === 1, 'portada con las pestañas de Circuitos: Prácticas guiadas | Práctica de examen | Evaluación de vivienda');
 ok(await pg.locator('#vvPracticas .cx-tema').count() >= 3 && await pg.locator('#vvPracticas a.cx-card').count() === 11, 'tarjetas cx-card por temas, como en Circuitos');
 await go('#eee/vivienda/vp2', 3500);
 const n0 = await pg.locator('.vv-pasos > li').count(); ok(n0 >= 3, `vp2 tiene ${n0} pasos`);
