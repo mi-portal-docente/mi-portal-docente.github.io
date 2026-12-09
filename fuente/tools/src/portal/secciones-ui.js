@@ -13,9 +13,9 @@ import { seccionesDe, seccionesActivas, seccionDe, limpiarSecciones, ACTIVAS_DEF
 const APARTADOS = [
   ['grupo', 'users', 'Grupo y alumnos'],
   ['calificaciones', 'clipboard-list', 'Calificaciones'],
-  ['asignaturas', 'layers', 'Asignaturas visibles'],
+  ['asignaturas', 'layers', 'Asignaturas con secciones'],
   ['exportar', 'file-down', 'Exportar e importar'],
-  ['ajustes', 'sliders-horizontal', 'Ajustes'],
+  ['ajustes', 'sliders-horizontal', 'Pestañas de la asignatura'],
 ];
 const pl = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
@@ -43,9 +43,9 @@ export function crearGestionSecciones({ db, aula, pintar, asig, items, extra }) 
     const gs = X.grupos || [];
     const alumnos = gs.reduce((a, g) => a + Number(g.alumnos || 0), 0);
 
-    const pGrupo = resumen(alumnos, alumnos === 1 ? 'alumno' : 'alumnos', `${pl(gs.length, 'grupo', 'grupos')} de ${X.asig || ''} · ${X.curso || ''}`,
+    const pGrupo = resumen(alumnos, alumnos === 1 ? 'alumno' : 'alumnos', `${pl(gs.length, 'grupo', 'grupos')} con la asignatura ${X.asig || ''} · curso escolar ${X.curso || ''}`,
         `<a class="btn primary" href="#panel/grupos">${ic('users')} Grupos y códigos</a>`)
-      + (gs.length ? lista(gs.map((g) => fila({ icono: 'users', t: g.nombre, d: `Código ${g.codigo || '—'} · ${pl(Number(g.alumnos || 0), 'alumno', 'alumnos')}`, tag: 'a', attrs: 'href="#panel/grupos"', chev: true }) + ((X.matricula && X.matricula[g.id]) || '')).join(''))
+      + (gs.length ? lista(gs.map((g) => fila({ icono: 'users', t: `Grupo ${g.nombre}`, d: `Código ${g.codigo || '—'} · ${pl(Number(g.alumnos || 0), 'alumno', 'alumnos')}`, tag: 'a', attrs: 'href="#panel/grupos"', chev: true }) + ((X.matricula && X.matricula[g.id]) || '')).join(''))
         : lista(fila({ icono: 'users', t: 'Todavía no hay grupos', d: 'Crea uno en «Grupos y códigos» y añade esta asignatura.' })));
 
     const pCalif = resumen(X.calificables ?? 0, (X.calificables ?? 0) === 1 ? 'elemento calificable' : 'elementos calificables', 'Tareas, tests, actividades y prácticas de esta asignatura',
