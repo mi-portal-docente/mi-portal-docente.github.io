@@ -185,6 +185,43 @@ const S3 = await foto();
 const cambiados = []; for (const c of COLS) for (const id of new Set([...Object.keys(S0[c]), ...Object.keys(S3[c])])) if (JSON.stringify(S0[c][id]) !== JSON.stringify(S3[c][id])) cambiados.push(`${c}/${id.replace(g, 'G')}`);
 ok('Instantánea final: todo lo demás de los alumnos sigue idéntico (solo el nº 3 y el nuevo nº 9 tienen escritura)', cambiados.every((x) => x === 'escape/G_3' || x === 'escape/G_9' || x === 'escape/G_5' || x === 'escapeAbre/G_9_E1'), cambiados.join(', '));
 ok('El documento del nº 5 mantiene sus evidencias y su rúbrica', JSON.stringify((await doc(`escape/${al(5)}`)).fields.evid) === JSON.stringify(S0.escape[al(5)].fields.evid) && JSON.stringify(S3.escapeRubrica[al(5)]) === JSON.stringify(S0.escapeRubrica[al(5)]));
+
+// ============================================================ Pablo (t305u): la evidencia se ve en el cuaderno y la nota llega al cuaderno
+const irCuaderno = async () => { await P.pg.evaluate(() => { location.hash = '#panel/notas'; }); await P.pg.waitForTimeout(2500); };
+await irCuaderno();
+const selG = P.pg.locator('[data-ap-f=gGrupo]'); if (await selG.count()) { const opts = await selG.locator('option').evaluateAll((o) => o.map((x) => x.value)); if (opts.includes(g) && (await selG.inputValue()) !== g) { await selG.selectOption(g); await P.pg.waitForTimeout(1500); } }
+const celdaDe = (n) => P.pg.locator(`td.ap-c[data-celda="escapeTarea"][data-n="${n}"]`);
+await esperar(P.pg, () => !!document.querySelector('td.ap-c[data-celda="escapeTarea"]'), 20000);
+ok('Cuaderno: hay una columna para la tarea del escape room', (await celdaDe(3).count()) === 1);
+const c3 = await celdaDe(3).first().getAttribute('class').catch(() => ''); const c9 = await celdaDe(9).first().getAttribute('class').catch(() => '');
+ok('Cuaderno: el nº 3 (con avance guardado) sale como entrega en esa columna', /e-entregado|e-nota/.test(c3 || ''), c3);
+await celdaDe(3).first().click(); await P.pg.waitForTimeout(1200);
+const det = await P.pg.locator('#apDetalle').innerText().catch(() => '');
+ok('Cuaderno: el detalle del nº 3 muestra lo que escribió en el escape room', /busco trabajo de ayudante de redes/.test(det) && /Escape room/.test(det), det.replace(/\s+/g, ' ').slice(0, 160));
+const S4 = await foto();
+ok('Cuaderno: mirar no cambia ningún dato', JSON.stringify(S4) === JSON.stringify(S3));
+// ---- calificar con la rúbrica y pasar al cuaderno
+await P.pg.goto(BASE + '#asig/proy2/actividades/escape'); await P.pg.waitForSelector('#escpFinal', { timeout: 30000 }); await P.pg.waitForTimeout(1500);
+await P.pg.locator(`#escpFinal [data-f="rub:${al(3)}"]`).click(); await P.pg.waitForSelector('#finDet [data-f="guardarR"]', { timeout: 15000 });
+for (const [i, c] of ['1.d', '1.g', '3.a', '3.b', '3.c', '3.d', '3.e', '4.a', '4.b', '4.c', '4.d', '5.c'].entries()) await P.pg.locator(`#finDet [data-f="niv:${c}:7.5"]`).click();
+await P.pg.locator('#finDet [data-f="guardarR"]').click(); await P.pg.waitForTimeout(1500);
+const rb3 = await doc(`escapeRubrica/${al(3)}`);
+ok('Rúbrica: se guarda la nota del nº 3 (media 7,5)', rb3?.fields?.nota && (rb3.fields.nota.doubleValue === 7.5 || rb3.fields.nota.integerValue === '7'), JSON.stringify(rb3?.fields?.nota));
+await P.pg.locator('#finDet [data-f="cuaderno"]').click(); await P.pg.waitForTimeout(2000);
+const nt3 = await doc(`notas/escapeTarea_${al(3)}`);
+ok('Nota al cuaderno: se crea notas/{tarea}_{alumno} con la nota 7,5, sin publicar', nt3?.fields?.nota && Number(nt3.fields.nota.doubleValue ?? nt3.fields.nota.integerValue) === 7.5 && nt3.fields.publicada.booleanValue === false, JSON.stringify(nt3?.fields?.nota));
+// una nota que ya existe no se toca
+await poner(`notas/escapeTarea_${al(5)}`, { item: 'escapeTarea', al: al(5), grupo: g, numero: 5, nota: 4, publicada: true, fecha: Date.now(), comentario: 'nota previa', detalle: {} });
+const antes5 = await doc(`notas/escapeTarea_${al(5)}`);
+await P.pg.locator('#finDet [data-f="cerrarDet"]').first().click().catch(() => {});
+await P.pg.locator(`#escpFinal [data-f="rub:${al(5)}"]`).click(); await P.pg.waitForSelector('#finDet [data-f="cuaderno"]', { timeout: 15000 });
+await P.pg.locator('#finDet [data-f="cuaderno"]').click(); await P.pg.waitForTimeout(2000);
+const desp5 = await doc(`notas/escapeTarea_${al(5)}`);
+ok('Nota al cuaderno: si ya hay nota (4) NO se sobrescribe', JSON.stringify(desp5.fields) === JSON.stringify(antes5.fields) && /ya hay una nota/.test(await P.pg.locator('#finRMsg').innerText()));
+await irCuaderno();
+const c3b = await celdaDe(3).first().innerText().catch(() => '');
+ok('Cuaderno: la nota 7,5 del nº 3 aparece en la columna de la tarea', /7[,.]5/.test(c3b), c3b);
+
 ok('Sin errores de consola ni de página', errores.length === 0, errores.slice(0, 3).join(' | '));
 } catch (e) { fallos++; console.log('FALLO INESPERADO', e.stack || e); }
 console.log(`\n${n - fallos}/${n} ok`); await b.close(); process.exit(fallos ? 1 : 0);
