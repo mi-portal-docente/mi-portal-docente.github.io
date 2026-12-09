@@ -4,6 +4,7 @@
 // el profesor ve el progreso y los avisos y abre puertas. Móvil 390×844 táctil: dianas ≥44 px, sin solapes ni desbordes.
 // Datos de prueba solamente (PIN 4821 de prueba). Lanzar con e2e/run_escape_qa.sh. Capturas en OUT (qa/).
 import { chromium } from 'playwright-core';
+import { asignarEscape } from './escape_tarea_semilla.mjs';
 import { mkdirSync } from 'fs';
 import * as TP from '../escape_textos_prueba.mjs';
 import * as T5 from '../escape_e5_textos.mjs';
@@ -84,6 +85,7 @@ for (const cb of await P.pg.$$('#pnGrupoForm [name=asig]')) { const v = await cb
 await P.pg.click('#pnGrupoForm button[type=submit]');
 await P.pg.waitForFunction(() => /creado/.test(document.querySelector('#pnFormMsg')?.textContent || ''), null, { timeout: 15000 });
 const G = await P.pg.evaluate(() => { const g = [...document.querySelectorAll('.pn-grupo')].find((x) => x.querySelector('h3').textContent === '2º CFGB prueba'); return { codigo: g.querySelector('.pn-code').textContent, id: g.dataset.grupo }; });
+await asignarEscape({ REST, owner }); // el escape room solo se abre si el profesor lo ha asignado como tarea
 ok('Profesor: grupo de prueba con Proyecto 2º CFGB', !!G.codigo);
 await P.pg.goto(BASE + '#asig/proy2/actividades/escape'); await P.pg.waitForSelector('#escpPin input, #escpPin .esc-est', { timeout: 20000 });
 await P.pg.fill('#escpP1', '4821'); await P.pg.fill('#escpP2', '4821'); await P.pg.locator('[data-p="fijarPin"]').click();

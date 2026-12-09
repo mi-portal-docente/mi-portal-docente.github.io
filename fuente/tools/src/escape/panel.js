@@ -6,6 +6,7 @@ import { ic } from '../ui/iconos.js';
 import { imprimirTexto } from './imprimir.js';
 import { montarFinalPanel } from './final/panel-final.js';
 import { htmlSaltosGrupo, htmlSaltosAlumno, clasePuerta, clicSaltos, CSS_SALTOS } from './e5/panel-saltos.js'; // I2 «Abrir escenario»
+import { montarResultados } from './panel-resultados.js'; // «Tarea» (puerta de los alumnos) y «Resultados» como un examen
 import { fichaHTML } from './e5/ui.js'; // ficha del E5 nuevo (spin-off)
 
 const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -29,7 +30,7 @@ export class PanelEscape {
     el.querySelector('.escp').insertAdjacentHTML('afterbegin', '<section class="esc-caja" id="escpSes"></section><section class="esc-caja" id="escpSaltos"></section>'); this.pintarSesiones();
     if (!document.getElementById('escCSSSaltos')) { const st = document.createElement('style'); st.id = 'escCSSSaltos'; st.textContent = CSS_SALTOS; document.head.appendChild(st); }
     el.querySelector('#escpGrupo').addEventListener('change', (e) => { this.grupo = e.target.value; localStorage.setItem('escape:grupoProf', this.grupo); this.sel = null; this.escuchar(); this.pintarSesiones(); });
-    this.pinCaja(); this.escuchar(); montarFinalPanel(this); this.tReloj = setInterval(() => this.tabla(), 30000);
+    this.pinCaja(); this.escuchar(); montarFinalPanel(this); montarResultados(this); this.tReloj = setInterval(() => this.tabla(), 30000);
   }
   // Sesiones: el profesor abre cada escena para la clase (E1 siempre abierta). Se guarda en «apartados» del grupo.
   // I2 · «Abrir escenario» por alumno o para todo el grupo
