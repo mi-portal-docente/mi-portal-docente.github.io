@@ -2035,3 +2035,11 @@ html:not([data-theme="dark"]) .pn-hor.off .pn-dia input:checked + span { backgro
   :root { --fs-h1: 1.5rem; --fs-hero: 1.375rem; }
   .cl-it > .cl-acts { padding-left: 0; }
 }
+/* Grupos (móvil): el selector «Añadir asignatura…» y su botón no se salen de la tarjeta */
+@media (max-width: 520px) {
+  .cl-asig-add { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+  .cl-asig-add select { flex: 1 1 auto; min-width: 0; max-width: none; }
+  .cl-asig-add .btn, .cl-asig-add button { flex: 0 0 auto; }
+}
+/* Acceso: el título se reparte en líneas equilibradas (sin una palabra sola en la segunda línea) */
+#gate-title { text-wrap: balance; }
