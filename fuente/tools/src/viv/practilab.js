@@ -292,7 +292,7 @@ const M = {
     if (s.accion && !s.cables && !s.fichas) return this.hazloAccionPr(s.accion);
     const sol = modeloSolucion(Pr); this.guardarUndo();
     if (s.fichas) { const a = this.m.parts.find((p) => p.id === s.fichas), b = sol.parts.find((p) => p.id === s.fichas); if (a && b) a.fichas = JSON.parse(JSON.stringify(b.fichas || {})); }
-    for (const id of s.cables || []) { const c = sol.cables.find((x) => x.id === id); const w = c && cableDe(this.m, c); if (w) prepararExtremos(this.m, w); if (!c || cableHecho(this.m, c)) continue; const n = JSON.parse(JSON.stringify(c)); if (this.m.cables.some((x) => x.id === n.id)) n.id = n.id + '_' + Date.now().toString(36); this.m.cables.push(n); }
+    for (const id of s.cables || []) { const c = sol.cables.find((x) => x.id === id); const w = c && cableDe(this.m, c); if (w) prepararExtremos(this.m, w); if (!c || cableHecho(this.m, c)) continue; if (this.pe) this.m.cables = this.m.cables.filter((x) => x.id !== c.id); /* avería: el cable mal puesto se sustituye */ const n = JSON.parse(JSON.stringify(c)); if (this.m.cables.some((x) => x.id === n.id)) n.id = n.id + '_' + Date.now().toString(36); this.m.cables.push(n); }
     this.m = sanear(this.m); this._dimKey = null; this.cambio();
   },
   // «Hazlo por mí» en los pasos de acción: da tensión o pulsa T de verdad; el resto (desmontar en el visor, sobrecarga,
