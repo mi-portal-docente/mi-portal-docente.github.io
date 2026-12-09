@@ -215,6 +215,8 @@ await poner(`notas/escapeTarea_${al(5)}`, { item: 'escapeTarea', al: al(5), grup
 const antes5 = await doc(`notas/escapeTarea_${al(5)}`);
 await P.pg.locator('#finDet [data-f="cerrarDet"]').first().click().catch(() => {});
 await P.pg.locator(`#escpFinal [data-f="rub:${al(5)}"]`).click(); await P.pg.waitForSelector('#finDet [data-f="cuaderno"]', { timeout: 15000 });
+for (const c of ['1.d', '1.g', '3.a', '3.b', '3.c', '3.d', '3.e', '4.a', '4.b', '4.c', '4.d', '5.c']) await P.pg.locator(`#finDet [data-f="niv:${c}:10"]`).click();
+await P.pg.waitForTimeout(500);
 await P.pg.locator('#finDet [data-f="cuaderno"]').click(); await P.pg.waitForTimeout(2000);
 const desp5 = await doc(`notas/escapeTarea_${al(5)}`);
 ok('Nota al cuaderno: si ya hay nota (4) NO se sobrescribe', JSON.stringify(desp5.fields) === JSON.stringify(antes5.fields) && /ya hay una nota/.test(await P.pg.locator('#finRMsg').innerText()));
