@@ -67,3 +67,20 @@ test('hojas y CSV: contienen los datos y escapan HTML y comas', () => {
   assert.ok(a.includes('&lt;script&gt;') && a.includes('9')); 
   const csv = csvGrupo([r]); assert.ok(csv.startsWith('\ufeffNº;')); assert.equal(csv.split('\r\n').length, 2); assert.ok(csv.split('\r\n')[1].startsWith('7;1;'));
 });
+
+import { esItemEscape, celdaEscape, textosEscritos, detalleEscapeHTML } from './src/escape/cuaderno-escape.js';
+test('cuaderno: reconoce la tarea del escape room por su enlace', () => {
+  assert.equal(esItemEscape({ tipo: 'actividad', enlaces: [{ u: '#asig/proy2/actividades/escape' }] }), true);
+  assert.equal(esItemEscape({ tipo: 'actividad', enlaces: [{ u: '#asig/proy2/actividades/otra' }] }), false);
+  assert.equal(esItemEscape({ tipo: 'tarea', enlaces: [{ u: '#asig/proy2/actividades/escape' }] }), false);
+  assert.equal(esItemEscape(null), false);
+});
+test('cuaderno: celda de escape solo si hay avance; textos escritos y detalle', () => {
+  assert.equal(celdaEscape(null), null);
+  assert.equal(celdaEscape(M.estadoInicial()), null);
+  const s = { ...M.estadoInicial(), evid: { E1: { correo: { t: 'Hola <b>x</b>' } } } };
+  const c = celdaEscape(s, new Set(['E1'])); assert.equal(c.estado, 'entregado'); assert.equal(c.escape, true);
+  const T = textosEscritos(s); assert.equal(T.length, 1); assert.equal(T[0].escena, 'E1');
+  const h = detalleEscapeHTML(s, new Set(['E1', 'E2']));
+  assert.ok(h.includes('2/5') && h.includes('Hola &lt;b&gt;x&lt;/b&gt;') && !h.includes('<b>x</b>'));
+});
