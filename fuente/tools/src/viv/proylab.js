@@ -45,7 +45,7 @@ const M = {
       <div class="vv-norma"><span><b>Fase</b> marrón · negro · gris</span><span><b>Neutro</b> azul</span><span><b>Tierra</b> amarillo-verde</span><span><b>Alumbrado</b> 1,5 mm² · PIA 10 A</span><span><b>Enchufes</b> 2,5 mm² · PIA 16 A</span></div>
       <div class="cx-hbtns">${primera ? `<a class="vv-btn primary big vv-prs-go" href="#eee/vivienda/${primera.id}">${ic('play')} Empezar por la práctica ${primera.n}</a>` : ''}<a class="vv-btn big" href="#eee/vivienda/libre">Modo libre</a></div></div></section>
       ${this.tabsPrHTML ? this.tabsPrHTML() : ''}${this.grupoBarPrHTML ? this.grupoBarPrHTML() : ''}
-      ${this.homeTab === 'eval' && this.evalPrHTML ? this.evalPrHTML() + '</div>' : `${this.homePracticasHTML ? this.homePracticasHTML() : ''}
+      ${this.homeTab === 'pe' && this.peHomeHTML ? this.peHomeHTML() + '</div>' : this.homeTab === 'eval' && this.evalPrHTML ? this.evalPrHTML() + '</div>' : `${this.homePracticasHTML ? this.homePracticasHTML() : ''}
       <h2 class="vv-sec2">Por tu cuenta <small>proyectos paso a paso, la SA1, modo libre y averías</small></h2>
       <h3 class="vv-sec">Proyectos guiados <small>lecciones paso a paso con herramientas</small> ${est(PRACTICA_PROY)}</h3><div class="cards vv-pcards">${PROYECTOS.map(card).join('')}</div>
       <h3 class="vv-sec">Otras prácticas</h3><p class="muted small">Modos abiertos y prácticas anteriores (se conservan tus montajes y entregas).</p>

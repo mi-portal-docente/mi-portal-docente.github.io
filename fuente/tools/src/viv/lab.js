@@ -28,6 +28,7 @@ import { casaVacia, materialesCasa, sanearCasa, solucionCasa } from './casa.js';
 import { instalarProyectos, parseProy, PRACTICA_PROY } from './proylab.js';
 import { instalarPracticas } from './practilab.js';
 import { instalarEvalViv } from './evallab.js';
+import { instalarPExamen } from './pexamen.js';
 import { leeViv, guardaViv } from './almacen.js';
 import { cuadro3D as cuadroDet } from './modelos3d.js';
 
@@ -124,10 +125,10 @@ export class ViviendaLab {
   // ------------------------------------------------------------------ pantallas
   show(v = 'home') {
     const root = this.$('.vv'); this.visor?.cerrar(); this._pick = null; this._medidas = null;
-    const rp = this.rutaPractica(v) || this.rutaEval(v); if (!rp) { this.pr = null; this.prAuto = false; } if (!rp?.ev) this.prEval = null;
+    const rp = this.rutaPractica(v) || this.rutaEval(v) || this.rutaPE(v); if (!rp) { this.pr = null; this.prAuto = false; } if (!rp?.ev) this.prEval = null; if (!rp?.pe) this.pe = null;
     varianteMarcas(!!rp); // marcado real solo en las prácticas nuevas; la SA1 y los proyectos, con el suyo
-    if (rp) { root.classList.remove('is-home'); root.classList.add('is-ed'); if (rp.ev) this.abrirEval(rp.ev, rp.k); else this.abrirPractica(rp.Pr, rp.auto); return; }
-    if (v === 'evaluacion') { this.homeTab = 'eval'; v = 'home'; } else if (v === 'home') this.homeTab = 'guiadas'; // pestañas de la portada, como en Circuitos
+    if (rp) { root.classList.remove('is-home'); root.classList.add('is-ed'); if (rp.pe) this.abrirPE(rp.pe); else if (rp.ev) this.abrirEval(rp.ev, rp.k); else this.abrirPractica(rp.Pr, rp.auto); return; }
+    if (v === 'evaluacion') { this.homeTab = 'eval'; v = 'home'; } else if (v === 'practica-examen') { this.homeTab = 'pe'; v = 'home'; } else if (v === 'home') this.homeTab = 'guiadas'; // pestañas de la portada, como en Circuitos
     const pp = parseProy(v); if (!pp) { this.proy = null; root.classList.remove('es-proy'); }
     if (v === 'home' || v === 'creditos') { this.modo = null; this.kind = v; root.classList.add('is-home'); root.classList.remove('is-ed'); this.pause(); this.$('#vvHome').innerHTML = v === 'creditos' ? this.creditosHTML() : this.homeHTML(); this.$('#vvTitulo').textContent = ''; this.crumbs(); this.stepbar(); this.strip(); this.$('#vvHome').scrollTop = 0; return; }
     root.classList.remove('is-home'); root.classList.add('is-ed');
@@ -151,7 +152,7 @@ export class ViviendaLab {
     this.cambio(false); this.vista(); this.resume();
   }
   crumbs() {
-    const t = this.kind === 'practica' && this.prEval ? `Evaluación · Nivel ${this.prEval.ev.nivel} · ${this.prEval.ev.title}` : this.kind === 'practica' && this.pr ? `Práctica ${this.pr.n} · ${this.pr.title}${this.prAuto ? ' · autónoma' : ''}` : this.proy && (this.kind === 'proyecto' || this.kind === 'proymontar') ? `Proyecto ${this.proy.n} · ${this.proy.title}${this.kind === 'proymontar' ? ' · móntalo tú' : ''}` : this.kind === 'creditos' ? TITULO.creditos : this.modo ? (this.kind === 'averia' ? 'Avería: ' + this.averia.n : TITULO[this.kind] || '') : '';
+    const t = this.kind === 'practica' && this.pe ? `Práctica de examen · Nivel ${this.pe.ev.nivel} · ${this.pe.ev.title}` : this.kind === 'practica' && this.prEval ? `Evaluación · Nivel ${this.prEval.ev.nivel} · ${this.prEval.ev.title}` : this.kind === 'practica' && this.pr ? `Práctica ${this.pr.n} · ${this.pr.title}${this.prAuto ? ' · autónoma' : ''}` : this.proy && (this.kind === 'proyecto' || this.kind === 'proymontar') ? `Proyecto ${this.proy.n} · ${this.proy.title}${this.kind === 'proymontar' ? ' · móntalo tú' : ''}` : this.kind === 'creditos' ? TITULO.creditos : this.modo ? (this.kind === 'averia' ? 'Avería: ' + this.averia.n : TITULO[this.kind] || '') : '';
     this.$('#vvCrumbs').innerHTML = `<a href="#inicio">Inicio</a> › <a href="#asig/eee/laboratorio">Equipos eléctricos y electrónicos</a> › ${t ? `<a href="#eee/vivienda">Instalación de vivienda</a> › <span>${esc(t)}</span>` : '<span>Instalación de vivienda</span>'}`;
     this.host.querySelectorAll('[data-solo-prof]').forEach((b) => { b.hidden = !portal()?.esProfesor; });
   }
@@ -1179,3 +1180,4 @@ export class ViviendaLab {
 instalarProyectos(ViviendaLab);
 instalarPracticas(ViviendaLab);
 instalarEvalViv(ViviendaLab);
+instalarPExamen(ViviendaLab);

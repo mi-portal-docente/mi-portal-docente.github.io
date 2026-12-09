@@ -3,7 +3,7 @@
 // modo libre, preferencias) sigue como estaba. Migración: los datos «pr:» y «evres:» sin ámbito se los queda, una sola
 // vez, la primera identidad que abre el laboratorio en este navegador (así nadie pierde su avance). Probado en viv_eval_test.
 export const LS_VIV = 'viv:v1:';
-const conAmbito = (k) => /^(pr|evres):/.test(k);
+const conAmbito = (k) => /^(pr|evres|pe):/.test(k);
 export function lsKeyViv(k, amb) { return LS_VIV + (amb && conAmbito(k) ? 'u:' + amb + ':' : '') + k; }
 export function migrarViv(amb, ls) {
   if (!amb || !ls) return 0; const viejas = [];
