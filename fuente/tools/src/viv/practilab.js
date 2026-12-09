@@ -165,7 +165,7 @@ const M = {
   // Guía con la misma estructura que la de Circuitos 3D (guideHTML): cabecera, progreso, desplegables de objetivo y
   // teoría, esquema, material y normativa; pasos en orden con su «por qué»; comprobar; autónoma; preguntas; reto.
   cabeceraPrHTML(Pr, extra = '') {
-    return `<div class="cx-gh"><span class="cx-num">${Pr.n}</span><div><h3>${esc(Pr.title)}${extra}</h3><div class="cx-small">${esc(Pr.sub)} · ${esc(Pr.level)} · ${esc(Pr.duration)}</div></div></div>`;
+    return `<div class="cx-gh"><span class="cx-num">${this.pe ? 'M' + (this.pe.k + 1) : Pr.n}</span><div><h3>${esc(Pr.title)}${extra}</h3><div class="cx-small">${esc(Pr.sub)} · ${esc(Pr.level)} · ${esc(Pr.duration)}</div></div></div>`;
   },
   materialPrHTML(G) { return `<table class="cx-tbl">${(G?.material || []).map(([m, n]) => `<tr><td>${esc(m)}</td><td class="c">${esc(String(n))}</td></tr>`).join('')}</table>`; },
   guiaPrHTML(Pr) {
