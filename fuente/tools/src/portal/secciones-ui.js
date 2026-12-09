@@ -8,14 +8,14 @@ import { doc, setDoc } from 'firebase/firestore';
 import { esc } from './util.js';
 import { ic } from './ico.js';
 import { BIBLIOTECA } from '../lms/biblioteca.js';
-import { seccionesDe, seccionesActivas, seccionDe, limpiarSecciones, ACTIVAS_DEFECTO, SECCIONES } from '../lms/secciones.js';
+import { seccionesDe, seccionesActivas, seccionDe, limpiarSecciones, ACTIVAS_DEFECTO, SECCIONES, pestanasDe } from '../lms/secciones.js';
 
 const APARTADOS = [
   ['grupo', 'users', 'Grupo y alumnos'],
   ['calificaciones', 'clipboard-list', 'Calificaciones'],
-  ['asignaturas', 'layers', 'Asignaturas visibles'],
+  ['asignaturas', 'layers', 'Asignaturas con secciones'],
   ['exportar', 'file-down', 'Exportar e importar'],
-  ['ajustes', 'sliders-horizontal', 'Ajustes'],
+  ['ajustes', 'sliders-horizontal', 'Pestañas de la asignatura'],
 ];
 const pl = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
@@ -43,9 +43,9 @@ export function crearGestionSecciones({ db, aula, pintar, asig, items, extra }) 
     const gs = X.grupos || [];
     const alumnos = gs.reduce((a, g) => a + Number(g.alumnos || 0), 0);
 
-    const pGrupo = resumen(alumnos, alumnos === 1 ? 'alumno' : 'alumnos', `${pl(gs.length, 'grupo', 'grupos')} de ${X.asig || ''} · ${X.curso || ''}`,
+    const pGrupo = resumen(alumnos, alumnos === 1 ? 'alumno' : 'alumnos', `${pl(gs.length, 'grupo', 'grupos')} con la asignatura ${X.asig || ''} · curso escolar ${X.curso || ''}`,
         `<a class="btn primary" href="#panel/grupos">${ic('users')} Grupos y códigos</a>`)
-      + (gs.length ? lista(gs.map((g) => fila({ icono: 'users', t: g.nombre, d: `Código ${g.codigo || '—'} · ${pl(Number(g.alumnos || 0), 'alumno', 'alumnos')}`, tag: 'a', attrs: 'href="#panel/grupos"', chev: true })).join(''))
+      + (gs.length ? lista(gs.map((g) => fila({ icono: 'users', t: `Grupo ${g.nombre}`, d: `Código ${g.codigo || '—'} · ${pl(Number(g.alumnos || 0), 'alumno', 'alumnos')}`, tag: 'a', attrs: 'href="#panel/grupos"', chev: true }) + ((X.matricula && X.matricula[g.id]) || '')).join(''))
         : lista(fila({ icono: 'users', t: 'Todavía no hay grupos', d: 'Crea uno en «Grupos y códigos» y añade esta asignatura.' })));
 
     const pCalif = resumen(X.calificables ?? 0, (X.calificables ?? 0) === 1 ? 'elemento calificable' : 'elementos calificables', 'Tareas, tests, actividades y prácticas de esta asignatura',
@@ -61,13 +61,14 @@ export function crearGestionSecciones({ db, aula, pintar, asig, items, extra }) 
       + lista(fila({ icono: 'download', t: 'Importar de Classroom', d: 'Carga los temas y elementos que tenías en Classroom', tag: 'button', attrs: 'data-cl="importar"', chev: true })
         + fila({ icono: 'upload', t: 'Importar JSON', d: 'Elementos o secciones desde un archivo del portal', tag: 'button', attrs: 'data-cl="importarJSON"', chev: true }));
 
-    const vis = L.filter((s) => s.visible).length;
-    const filasSec = L.map((s, i) => `<li class="sg-fila gs-row${s.visible ? '' : ' off'}" data-sec="${esc(s.id)}">
+    const vis = pestanasDe(L).filter((s) => s.visible).length;
+    const LP = pestanasDe(L); // «Ejercicios y tareas» es una sola fila (la sección «tareas» se guarda tal cual)
+    const filasSec = LP.map((s, i) => `<li class="sg-fila gs-row${s.visible ? '' : ' off'}" data-sec="${esc(s.id)}">
       <span class="gs-ri sg-ic" aria-hidden="true">${ic(s.icono)}</span>
-      <span class="gs-rt"><input class="sg-nom" data-sg-nom value="${esc(s.nombre)}" maxlength="40" aria-label="Nombre de la sección ${esc(SECCIONES.find((b) => b.id === s.id).nombre)}"><span class="gs-desc sg-n">${s.id === 'avisos' ? 'Tablón de avisos' : pl(n[s.id] || 0, 'elemento', 'elementos')}</span></span>
+      <span class="gs-rt"><input class="sg-nom" data-sg-nom value="${esc(s.nombre)}" maxlength="40" aria-label="Nombre de la sección ${esc(SECCIONES.find((b) => b.id === s.id).nombre)}"><span class="gs-desc sg-n">${s.id === 'avisos' ? 'Tablón de avisos' : pl((n[s.id] || 0) + (s.id === 'clase' ? (n.tareas || 0) : 0), 'elemento', 'elementos')}</span></span>
       <span class="gs-re"><label class="pn-chk sg-vis"><input type="checkbox" data-sg-vis ${s.visible ? 'checked' : ''}> Visible</label>
-      <button type="button" class="btn tiny" data-cl="secUp" ${i ? '' : 'disabled'} aria-label="Subir ${esc(s.nombre)}">${ic('arrow-up')}</button><button type="button" class="btn tiny" data-cl="secDown" ${i < L.length - 1 ? '' : 'disabled'} aria-label="Bajar ${esc(s.nombre)}">${ic('arrow-down')}</button></span></li>`).join('');
-    const pAj = resumen(vis, vis === 1 ? 'sección visible' : 'secciones visibles', `de ${L.length} · orden, nombre y qué ven los alumnos`)
+      <button type="button" class="btn tiny" data-cl="secUp" ${i ? '' : 'disabled'} aria-label="Subir ${esc(s.nombre)}">${ic('arrow-up')}</button><button type="button" class="btn tiny" data-cl="secDown" ${i < LP.length - 1 ? '' : 'disabled'} aria-label="Bajar ${esc(s.nombre)}">${ic('arrow-down')}</button></span></li>`).join('');
+    const pAj = resumen(vis, vis === 1 ? 'sección visible' : 'secciones visibles', `de ${pestanasDe(L).length} · orden, nombre y qué ven los alumnos`)
       + (v5 === false ? `<p class="sg-aviso">${ic('triangle-exclamation-point')} Para guardar esta configuración hay que pegar las <b>reglas nuevas (v5)</b> en Firebase. Mientras, se usan las secciones por defecto y todo funciona igual.</p>` : '')
       + `<ol class="gs-list sg-lista">${filasSec}</ol>`
       + lista(fila({ icono: 'rotate-ccw', t: 'Restaurar orden y nombres', d: 'Vuelve a las secciones por defecto (no se guarda hasta pulsar «Guardar»)', tag: 'button', attrs: 'data-cl="secReset"', chev: true }));
@@ -85,7 +86,7 @@ export function crearGestionSecciones({ db, aula, pintar, asig, items, extra }) 
   // lee lo escrito en pantalla (nombres, visibilidad, asignaturas) para no perderlo al repintar
   function leer(el) {
     const L = borrador();
-    for (const li of el.querySelectorAll('.sg-fila')) { const s = L.find((x) => x.id === li.dataset.sec); if (!s) continue; s.nombre = li.querySelector('[data-sg-nom]').value.trim() || SECCIONES.find((b) => b.id === s.id).nombre; s.visible = li.querySelector('[data-sg-vis]').checked; }
+    for (const li of el.querySelectorAll('.sg-fila')) { const s = L.find((x) => x.id === li.dataset.sec); if (!s) continue; s.nombre = li.querySelector('[data-sg-nom]').value.trim() || SECCIONES.find((b) => b.id === s.id).nombre; s.visible = li.querySelector('[data-sg-vis]').checked; if (s.id === 'clase') { const t = L.find((x) => x.id === 'tareas'); if (t) t.visible = s.visible; } }
     const A = el.querySelectorAll('[data-sg-act]'); if (A.length) D.activas = [...A].filter((x) => x.checked).map((x) => x.value);
   }
   function nav(b) {
@@ -95,8 +96,10 @@ export function crearGestionSecciones({ db, aula, pintar, asig, items, extra }) 
   async function click(b, acc) {
     const caja = b.closest('.sg-caja'); if (!caja) return; leer(caja); D.msg = '';
     const L = borrador(); const i = L.findIndex((s) => s.id === b.closest('[data-sec]')?.dataset.sec);
-    if (acc === 'secUp' && i > 0) [L[i - 1], L[i]] = [L[i], L[i - 1]];
-    if (acc === 'secDown' && i >= 0 && i < L.length - 1) [L[i + 1], L[i]] = [L[i], L[i + 1]];
+    // la sección «tareas» va fundida con «clase» en una sola fila: se salta al mover
+    const vecino = (d) => { for (let j = i + d; j >= 0 && j < L.length; j += d) if (L[j].id !== 'tareas') return j; return -1; };
+    if (acc === 'secUp' && i > 0) { const j = vecino(-1); if (j >= 0) [L[j], L[i]] = [L[i], L[j]]; }
+    if (acc === 'secDown' && i >= 0 && i < L.length - 1) { const j = vecino(1); if (j >= 0) [L[j], L[i]] = [L[i], L[j]]; }
     if (acc === 'secReset') D.lista = SECCIONES.map((s) => ({ ...s, visible: true }));
     if (acc === 'secGuardar') {
       const activas = D.activas || activasGuardadas();
