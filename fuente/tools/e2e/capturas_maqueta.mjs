@@ -60,7 +60,7 @@ const tachar = async (pg) => {
   await pg.evaluate(() => {
     const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let x;
     while ((x = w.nextNode())) { x.nodeValue = x.nodeValue.replace(/[A-ZÁÉÍÓÚÑ]{3,12}-\d{2,4}/g, '····-···').replace(/profe@test\.es/g, 'cuenta@ejemplo.es'); }
-    document.querySelectorAll('.pn-code, .as-cod, .gs-cod').forEach((e) => { e.textContent = '····-···'; });
+    document.querySelectorAll('.pn-code, .gs-cod').forEach((e) => { e.textContent = '····-···'; });
     document.querySelectorAll('input').forEach((i) => { if (/[A-Z]{3,12}-\d{2,4}/.test(i.value)) i.value = '····-···'; });
   });
 };
