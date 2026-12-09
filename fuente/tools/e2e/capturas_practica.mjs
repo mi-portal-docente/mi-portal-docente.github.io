@@ -82,11 +82,11 @@ try {
   await P.pg.waitForSelector('.pn-grupo[data-curso]', { timeout: 15000 });
   await P.pg.goto(BASE + '#panel/grupos');
   await P.pg.waitForFunction(() => document.querySelector('#pnGrupoForm [name=curso]')?.selectedOptions[0]?.textContent.includes('2026/27'), null, { timeout: 15000 });
-  await P.pg.fill('#pnGrupoForm [name=nombre]', '2º CFGB'); await P.pg.fill('#pnGrupoForm [name=alumnos]', '12');
+  await P.pg.fill('#pnGrupoForm [name=nombre]', 'Grupo de prueba'); await P.pg.fill('#pnGrupoForm [name=alumnos]', '12');
   for (const cb of await P.pg.$$('#pnGrupoForm [name=asig]')) { const v = await cb.getAttribute('value'); if ((v === 'eee') !== await cb.isChecked()) await cb.click(); }
   await P.pg.click('#pnGrupoForm button[type=submit]');
   await P.pg.waitForFunction(() => /creado/.test(document.querySelector('#pnFormMsg')?.textContent || ''), null, { timeout: 15000 });
-  const G = await P.pg.evaluate(() => { const g = [...document.querySelectorAll('.pn-grupo')].find(x => x.querySelector('h3').textContent === '2º CFGB'); return { codigo: g.querySelector('.pn-code').textContent, id: g.dataset.grupo }; });
+  const G = await P.pg.evaluate(() => { const g = [...document.querySelectorAll('.pn-grupo')].find(x => x.querySelector('h3').textContent === 'Grupo de prueba'); return { codigo: g.querySelector('.pn-code').textContent, id: g.dataset.grupo }; });
 
   const A = await contexto('alumno', { width: 1440, height: 900 }); const pg = A.pg;
   await pg.goto(BASE); await loginAlumno(pg, G.codigo, 3, '4321'); await pg.waitForSelector('.pchip-who', { timeout: 30000 });
