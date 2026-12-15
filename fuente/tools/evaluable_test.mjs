@@ -1,7 +1,7 @@
 // Pruebas de «Cuenta para la evaluación» (solo configuración y presentación). node --test evaluable_test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { claveEval, noCuentan, cuenta, listaConMarca, parcheEval, filtrarVista, gruposDe, categoriaColumna, apilarPorCategoria, MAX_NO_CUENTAN } from './src/lms/evaluable.js';
+import { claveEval, noCuentan, siCuentan, noCuentanEfectivo, cuentaPorDefecto, esLabEvaluable, cuenta, listaConMarca, parcheEval, filtrarVista, gruposDe, categoriaColumna, apilarPorCategoria, MAX_NO_CUENTAN } from './src/lms/evaluable.js';
 import { htmlTablaCalif, ordenarColumnasCalif } from './src/portal/cuaderno-tabla.js';
 import { seccionesDe } from './src/lms/secciones.js';
 
@@ -13,11 +13,29 @@ const COLS = [
   { k: 'lab:n1', lab: 'n1', titulo: 'Evaluación circuitos 3D · nivel 1' },
 ];
 
-test('por defecto todo cuenta (sin configuración o con la de siempre)', () => {
+test('por defecto el aula cuenta y, en el laboratorio, solo la práctica evaluable (nN y v7–v9)', () => {
   assert.equal(noCuentan(null, 'eee').size, 0);
   assert.equal(noCuentan({ activas: ['eee'], asig: { eee: [{ id: 'test' }] } }, 'eee').size, 0);
-  for (const c of COLS) assert.equal(cuenta(undefined, 'eee', c.k), true);
-  assert.deepEqual(filtrarVista(COLS, noCuentan(null, 'eee'), 'evaluable').map((c) => c.k), COLS.map((c) => c.k));
+  assert.equal(cuenta(undefined, 'eee', 'itT1'), true);
+  assert.equal(cuenta(undefined, 'eee', 'itEx'), true);
+  for (const k of ['lab:n1', 'lab:n3', 'lab:v7', 'lab:v8', 'lab:v9']) assert.equal(cuenta(undefined, 'eee', k), true, k);
+  for (const k of ['lab:c13', 'lab:a2', 'lab:v6', 'lab:v1', 'lab:p3']) assert.equal(cuenta(undefined, 'eee', k), false, k);
+  assert.equal(esLabEvaluable('n2'), true); assert.equal(esLabEvaluable('c1'), false);
+  assert.deepEqual([...noCuentanEfectivo(null, 'eee', COLS)].sort(), ['lab:a2', 'lab:c13']);
+  assert.deepEqual(filtrarVista(COLS, noCuentanEfectivo(null, 'eee', COLS), 'evaluable').map((c) => c.k), ['itT1', 'itEx', 'lab:n1']);
+});
+
+test('«Se evalúa» (+lab:x) hace que cuente una práctica; las marcas «No cuenta» de antes se respetan', () => {
+  const conf = { asig: { 'noeval:eee': ['+lab:c13', 'lab:n1', 'itEx', 'itT1x'] } };
+  assert.equal(cuenta(conf, 'eee', 'lab:c13'), true);
+  assert.equal(cuenta(conf, 'eee', 'lab:a2'), false);
+  assert.equal(cuenta(conf, 'eee', 'lab:n1'), false, 'marca explícita «No cuenta» sobre la evaluación');
+  assert.equal(cuenta(conf, 'eee', 'itEx'), false);
+  assert.deepEqual([...siCuentan(conf, 'eee')], ['lab:c13']);
+  assert.ok(!noCuentan(conf, 'eee').has('+lab:c13') && noCuentan(conf, 'eee').has('lab:n1'));
+  assert.deepEqual([...noCuentanEfectivo(conf, 'eee', COLS)].sort(), ['itEx', 'lab:a2', 'lab:n1']);
+  // un «No cuenta» antiguo sobre una guiada sigue contando como «No cuenta» (nunca pasa a contar solo)
+  assert.equal(cuenta({ asig: { 'noeval:eee': ['lab:c13'] } }, 'eee', 'lab:c13'), false);
 });
 
 test('la clave no choca con las secciones de la asignatura y no las cambia', () => {
@@ -29,13 +47,17 @@ test('la clave no choca con las secciones de la asignatura y no las cambia', () 
 test('marcar y desmarcar solo cambia la lista de la asignatura (sin duplicados, ordenada, sin mutar)', () => {
   const conf = { asig: { 'noeval:eee': ['lab:c13'], 'noeval:proy2': ['x'] } };
   const copia = JSON.stringify(conf);
-  const L1 = listaConMarca(conf, 'eee', 'lab:a2', false);
-  assert.deepEqual(L1, ['lab:a2', 'lab:c13']);
+  const L1 = listaConMarca(conf, 'eee', 'itT1', false);
+  assert.deepEqual(L1, ['itT1', 'lab:c13']);
   assert.deepEqual(listaConMarca(conf, 'eee', 'lab:c13', false), ['lab:c13']);
-  assert.deepEqual(listaConMarca(conf, 'eee', 'lab:c13', true), []);
+  assert.deepEqual(listaConMarca(conf, 'eee', 'lab:c13', true), ['+lab:c13']);
+  assert.deepEqual(listaConMarca({ asig: { 'noeval:eee': ['+lab:c13'] } }, 'eee', 'lab:c13', false), ['lab:c13']);
+  assert.deepEqual(listaConMarca({ asig: { 'noeval:eee': ['lab:n1'] } }, 'eee', 'lab:n1', true), []);
+  assert.deepEqual(listaConMarca({ asig: { 'noeval:eee': ['+lab:c13'] } }, 'eee', 'lab:c13', true), ['+lab:c13']);
+  assert.deepEqual(listaConMarca({ asig: { 'noeval:eee': ['+lab:a2'] } }, 'eee', 'lab:a2', false), ['lab:a2']);
   assert.deepEqual(listaConMarca(conf, 'eee', '', false), ['lab:c13']);
   assert.equal(JSON.stringify(conf), copia);
-  assert.deepEqual(parcheEval('eee', L1), { asig: { 'noeval:eee': ['lab:a2', 'lab:c13'] } });
+  assert.deepEqual(parcheEval('eee', L1), { asig: { 'noeval:eee': ['itT1', 'lab:c13'] } });
   assert.equal(parcheEval('eee', Array.from({ length: 999 }, (_, i) => 'k' + i)).asig['noeval:eee'].length, MAX_NO_CUENTAN);
 });
 
@@ -73,4 +95,27 @@ test('la tabla de siempre no cambia si no se pide «ver todo»; con él, el nº 
   const con = htmlTablaCalif({ ...base, verAlumno: true });
   assert.ok(con.includes('data-ap="verAlumno" data-n="2"'));
   assert.ok(htmlTablaCalif({ ...base, cols: [{ k: 'a', titulo: 'A', _noeval: true }] }).includes('ap-noeval'));
+});
+
+test('«% de prácticas realizadas»: guiadas + autónomas por laboratorio, sin escribir nada', async () => {
+  const { pctLabs } = await import('./src/lms/pct-labs.js');
+  const { PRACTICES } = await import('./src/circ/practices.js');
+  const { VIV_TODAS } = await import('./src/viv/indice.js');
+  const E = [
+    { practica: 'c13', datos: { comprobacion: { ok: true } } },
+    { practica: 'a2', datos: { comprobacion: { ok: true } } },
+    { practica: 'n1', datos: { comprobacion: { ok: true } } },
+    { practica: 'v6', datos: { montaje: JSON.stringify({ practicas: { vp1: { guiada: true, autonoma: true }, vp2: { guiada: true } } }) } },
+    { practica: 'p1', datos: {} }, { practica: 'p3', datos: {} },
+  ];
+  const copia = JSON.stringify(E);
+  const R = pctLabs(E, 8);
+  assert.equal(JSON.stringify(E), copia);
+  assert.deepEqual(R.circ, { hechas: 3, total: PRACTICES.length * 2, pct: Math.round(300 / (PRACTICES.length * 2)) });
+  assert.deepEqual(R.viv, { hechas: 3, total: VIV_TODAS.length * 2, pct: Math.round(300 / (VIV_TODAS.length * 2)) });
+  assert.deepEqual(R.esp, { hechas: 2, total: 8, pct: 25 });
+  const V = pctLabs([], 0);
+  assert.equal(V.circ.pct, 0); assert.equal(V.viv.pct, 0); assert.equal(V.esp.pct, 0); assert.equal(V.esp.total, 0);
+  // la evaluación (nN, v7–v9) no cuenta en el %
+  assert.equal(pctLabs([{ practica: 'n1', datos: { comprobacion: { ok: true } } }, { practica: 'v7', datos: {} }], 0).circ.hechas, 0);
 });
