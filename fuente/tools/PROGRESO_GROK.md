@@ -1,3 +1,42 @@
+# Progreso · rama `grok-mejoras-dic` (encargo t309u, 15-dic-2026)
+
+Sale de `main` 6d115a0 (v5-20261215a). **No se fusiona con `main` ni se publica.** No se despliegan reglas ni se toca
+`firebase-config.js`. Ninguna entrega, nota o evidencia guardada se borra ni se recalcula. Un commit por fase.
+(Lo de las calificaciones de laboratorios y el cuaderno lo lleva otra rama, `calificacion-laboratorios`: aquí no se toca.)
+
+## Fase 1 · Nota del examen del tablero (`src/viv/evaluacion.js`) — HECHA
+
+**Antes:** si el montaje no funcionaba, 0; con un cable de menos (20/21 requisitos), 0. La lista de requisitos cambiaba según
+las piezas colocadas (un tablero vacío ya «cumplía» 12 de 14 o 19 de 21).
+
+**Ahora** (`notaMontaje`, `requisitosMontaje`):
+* Lista **fija** de requisitos por montaje, sacada de la solución y igual para todos, en tres partes:
+  * **conexiones**: cada unión de bornes de la solución (por redes, así que da igual el conector de la caja que use y si cruza
+    los viajeros); cada unión de más (juntar dos redes que no van juntas) resta como una que falta;
+  * **posiciones de los mandos**: en cada combinación, cada lámpara, enchufe u orden del minutero como en la solución, y que no
+    salte nada;
+  * **REBT**: las normas de siempre (colores, secciones, calibres, interruptor en la fase, tierra, tubos, pelado, apriete…).
+* **Lo que ya cumple el montaje de partida no da puntos**; si el alumno lo estropea, resta. Cada parte vale
+  (ganados − perdidos) / (lo que había por hacer).
+* Pesos en una sola constante, `PESOS_EXAMEN_TABLERO = { conexiones: 0.6, posiciones: 0.1, rebt: 0.3 }` (**propuesta; los decide
+  el profesor**): las conexiones son el trabajo que se cuenta unión a unión; las posiciones pesan poco porque son casi todo o
+  nada (sin el cable de la fase no se enciende nada) y ya las recogen en parte las conexiones; el REBT, 0,3.
+* `TOPE_SI_FALTA_UNION = 0.9`: si falta una unión, no pasa de 9 (el simulador no nota, por ejemplo, la falta del puente de
+  neutro al C2 o de la tierra del bornero a la barra en el cuadro).
+* **Avería (vp6)**: el trabajo son los dos fallos del REBT; cada uno vale la mitad. Lo que ya estaba bien solo resta si se estropea.
+* Las notas guardadas **no cambian** (solo se calcula al entregar). Circuitos 3D no se toca.
+
+Resultados con un cable de menos (sobre la solución): vp2 6,3 · vp3 6,3–8,3 · vp4 6,4–7,4 · vp5 7,8–8,5 · vp1 7,8–9,0.
+Avería: un fallo reparado de dos = 5.
+
+**Pruebas:** `node --test viv_eval_test.mjs` (13): sin tocar = 0 y solución = 10 en los 6 montajes; lista fija; la partida no da
+puntos; falta 1 cable = 6–9 en los 5 montajes de montar (todos los cables); avería; más fallos nunca dan más nota (quitando
+cables y cambiando colores al azar).
+
+**Probar a mano:** «Práctica de examen» del tablero: montar a medias y ver la «nota orientativa».
+
+---
+
 # Progreso · rama `grok-plataforma`
 
 Registro del trabajo autónomo sobre la plataforma (fases 1–8 del encargo). La rama sale de `main`

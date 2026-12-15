@@ -43,3 +43,54 @@ test('avance por usuario en el mismo navegador y migración sin perder nada', ()
   assert.equal(ls.getItem('viv:v1:pr:done:vp2'), null); assert.equal(ls.getItem('viv:v1:sa1'), '{}');
   assert.equal(migrarViv('g1_08', ls), 0, 'el segundo usuario del navegador empieza de cero');
 });
+
+// ---- Nota del examen del tablero por partes (conexiones, posiciones, REBT) con lista fija de requisitos
+import { notaMontaje, requisitosMontaje, PESOS_EXAMEN_TABLERO } from './src/viv/evaluacion.js';
+const TODOS = EVALS_VIV.flatMap((ev) => ev.montajes);
+const sinCable = (m, id) => { const x = structuredClone(m); x.cables = x.cables.filter((c) => c.id !== id); return x; };
+const aCuerdas = (mt) => { const s = modeloSolucion(practica(mt.de)), i = modeloExamen(mt); return s.cables.filter((c) => !i.cables.some((w) => w.id === c.id)).map((c) => c.id); };
+test('pesos en una constante que suma 1', () => { const t = Object.values(PESOS_EXAMEN_TABLERO).reduce((a, b) => a + b, 0); assert.ok(Math.abs(t - 1) < 1e-9); });
+test('los 6 montajes: sin tocar = 0 y solución = 10', () => {
+  assert.equal(TODOS.length, 6);
+  for (const mt of TODOS) {
+    assert.equal(corregirMontaje(mt, modeloExamen(mt)).score, 0, `${mt.de} sin tocar`);
+    assert.equal(corregirMontaje(mt, modeloSolucion(practica(mt.de))).score, 1, `${mt.de} solución`);
+  }
+});
+test('la lista de requisitos es fija (sale de la solución) y no depende de lo que monte el alumno', () => {
+  for (const mt of TODOS) {
+    const a = requisitosMontaje(mt); const b = requisitosMontaje(mt);
+    assert.equal(a, b); assert.ok(a.conexiones.length > 0 && a.rebt.length > 0, mt.de);
+    const n1 = notaMontaje(mt, modeloExamen(mt)).partes, n2 = notaMontaje(mt, modeloSolucion(practica(mt.de))).partes;
+    for (const k of ['conexiones', 'posiciones', 'rebt']) assert.equal(n1[k].total, n2[k].total, `${mt.de} ${k}`);
+  }
+});
+test('el montaje de partida no da puntos aunque ya cumpla muchas normas', () => {
+  for (const mt of TODOS) { const p = notaMontaje(mt, modeloExamen(mt)).partes; assert.equal(p.rebt.gan, 0); assert.equal(p.conexiones.gan, 0); assert.ok(p.rebt.total > p.rebt.porHacer, mt.de); }
+});
+test('falta 1 cable: entre 6 y 9 en los 5 montajes de montar (cualquier cable)', () => {
+  for (const mt of TODOS.filter((x) => !x.averia)) for (const id of aCuerdas(mt)) {
+    const n = corregirMontaje(mt, sinCable(modeloSolucion(practica(mt.de)), id)).score * 10;
+    assert.ok(n >= 6 && n <= 9, `${mt.de} sin ${id}: ${n.toFixed(2)}`);
+  }
+});
+test('avería: reparar uno de los dos fallos da la mitad; un cable de menos en lo que ya estaba resta', () => {
+  const mt = TODOS.find((x) => x.averia); const s = modeloSolucion(practica(mt.de));
+  const soloTierra = structuredClone(s); soloTierra.cables.find((c) => c.id === 'r2').color = 'azul';
+  assert.equal(corregirMontaje(mt, soloTierra).score, 0.5);
+  assert.equal(corregirMontaje(mt, sinCable(s, 'epe')).score, 0.5);
+  const n = corregirMontaje(mt, sinCable(s, 'mPE')).score; assert.ok(n >= 0.6 && n <= 0.9, String(n));
+});
+test('más fallos, nunca más nota (quitando cables uno a uno y cambiando colores)', () => {
+  let semilla = 7; const azar = () => (semilla = (semilla * 1103515245 + 12345) % 2147483648) / 2147483648;
+  for (const mt of TODOS) for (let vuelta = 0; vuelta < 6; vuelta++) {
+    let m = modeloSolucion(practica(mt.de)); let antes = corregirMontaje(mt, m).score;
+    const ids = m.cables.map((c) => c.id).sort(() => azar() - 0.5);
+    const corte = Math.floor(azar() * ids.length); // unos cables se quitan y otros (que se quedan) cambian de color: cada paso añade un fallo
+    for (const [j, id] of ids.entries()) {
+      if (j >= corte) { m = structuredClone(m); const c = m.cables.find((x) => x.id === id); c.color = c.color === 'azul' ? 'marron' : 'azul'; }
+      else m = sinCable(m, id);
+      const ahora = corregirMontaje(mt, m).score; assert.ok(ahora <= antes + 1e-9, `${mt.de}: ${antes} → ${ahora} al tocar ${id}`); antes = ahora;
+    }
+  }
+});

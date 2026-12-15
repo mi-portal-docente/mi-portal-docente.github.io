@@ -430,6 +430,43 @@ export function pistas(P, m) {
   const nb = (key) => { const [p, t] = key.split(':'); return nombreBorne(sol, { p, t }); };
   return best.slice(0, 6).map((d) => (d.falta ? `Falta unir ${nb(d.falta[0])} con ${nb(d.falta[1])}` : `${nb(d.sobra[0])} está unido con ${nb(d.sobra[1])} y no debería`));
 }
+// Conexiones del montaje frente a la solución (para la nota del examen del tablero, evaluacion.js). Lista FIJA de uniones
+// de la solución (pares de bornes de una misma red, sin los conectores de las cajas): cuáles están hechas y cuántas uniones
+// sobran (redes del alumno que juntan bornes de redes distintas de la solución). Los viajeros cruzados no cuentan como fallo.
+export function conexionesMontaje(P, m) {
+  const sol = solucion(P); if (!sol || !m) return { req: [], hechas: [], sobran: 0 };
+  const esCaja = (key) => /^CE\d+:/.test(key);
+  const S = redesCables(sol).grupos.map((g) => [...g].filter((x) => !esCaja(x))).filter((g) => g.length > 1);
+  const req = S.flatMap((ks) => ks.slice(1).map((x) => [ks[0], x]));
+  const grupoSol = new Map(); S.forEach((ks, i) => ks.forEach((x) => grupoSol.set(x, i)));
+  const evalua = (swap) => {
+    const A = redesCables(m, swap); const hechas = req.map(([a, b]) => A.uf.p.has(a) && A.uf.p.has(b) && A.uf.f(a) === A.uf.f(b));
+    let sobran = 0; for (const g of A.grupos) { const r = new Set([...g].filter((x) => !esCaja(x)).map((x) => (grupoSol.has(x) ? grupoSol.get(x) : 'x' + x))); sobran += Math.max(0, r.size - 1); }
+    return { hechas, sobran, v: hechas.filter(Boolean).length - sobran };
+  };
+  let swap = {}; let best = evalua(swap);
+  for (const p of m.parts.filter((x) => SWAPS[x.type])) for (const s of SWAPS[p.type]) { const t = { ...swap, [p.id]: s }; const d = evalua(t); if (d.v > best.v) { best = d; swap = t; } }
+  return { req: req.map(([a, b]) => `${a}=${b}`), hechas: best.hechas, sobran: best.sobran };
+}
+// Posiciones de los mandos (para la nota del examen): en cada combinación, cada lámpara, enchufe y orden de minutero
+// tiene que estar igual que en la solución, y no puede saltar nada que en la solución no salte. Devuelve la lista
+// FIJA de comprobaciones (igual para todos) y cuáles cumple el montaje, con la inversión de viajeros que más acierta.
+export function posicionesMontaje(P, m) {
+  const sol = solucion(P); if (!sol || !m) return { req: [], ok: [] };
+  const combos = combinaciones(P); const ref = combos.map((e) => funcionamiento(sol, e));
+  const req = []; combos.forEach((e, i) => { const a = ref[i]; const t = JSON.stringify(e);
+    for (const id of Object.keys(a.luces)) req.push(`${t}:luz:${id}`); for (const id of Object.keys(a.enchufes)) req.push(`${t}:enchufe:${id}`);
+    for (const id of Object.keys(a.ordenes)) req.push(`${t}:orden:${id}`); req.push(`${t}:sin-disparo`); });
+  const inv = (P.mandos || []).filter((id) => ES_POS.has(partePorId(m, id)?.type)); let mejor = null;
+  for (let b = 0; b < 1 << inv.length; b++) {
+    const invs = new Set(inv.filter((_, i) => (b >> i) & 1)); const ok = [];
+    combos.forEach((e, i) => { const a = ref[i]; const e2 = Object.fromEntries(Object.entries(e).map(([id, v]) => [id, invs.has(id) ? 1 - v : v])); const r = funcionamiento(m, e2);
+      for (const [id, on] of Object.entries(a.luces)) ok.push(!!r.luces[id] === on); for (const [id, on] of Object.entries(a.enchufes)) ok.push(!!r.enchufes[id] === on);
+      for (const [id, on] of Object.entries(a.ordenes)) ok.push(!!r.ordenes[id] === on); ok.push(!(r.disparos.length && !a.disparos.length)); });
+    if (!mejor || ok.filter(Boolean).length > mejor.filter(Boolean).length) mejor = ok; if (mejor.every(Boolean)) break;
+  }
+  return { req, ok: mejor || [] };
+}
 export function comprobarProyecto(P, m, opts = {}) {
   const fallos = comprobarFuncion(P, m); const gen = comprobar(m, { iga: P.id === 'cuadro', ...opts });
   const items = [{ ok: !fallos.length, t: fallos.length ? `No funciona como debe: ${fallos[0]}${fallos.length > 1 ? ` (y ${fallos.length - 1} fallo${fallos.length > 2 ? 's' : ''} más)` : ''}` : 'Funciona como el montaje real en todas las posiciones de los mandos', k: 'funciona', fallos }, ...gen.items];
