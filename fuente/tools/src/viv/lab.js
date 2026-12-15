@@ -28,6 +28,8 @@ import { casaVacia, materialesCasa, sanearCasa, solucionCasa } from './casa.js';
 import { instalarProyectos, parseProy, PRACTICA_PROY } from './proylab.js';
 import { instalarPracticas } from './practilab.js';
 import { instalarEvalViv } from './evallab.js';
+import { evalVivDe, evalVivPorEntrega, corregirNivelViv } from './evaluacion.js';
+import { compararNotas, textoComparacion, notaManual, fmtNota2 } from '../lms/revision-lab.js';
 import { instalarPExamen } from './pexamen.js';
 import { leeViv, guardaViv } from './almacen.js';
 import { cuadro3D as cuadroDet } from './modelos3d.js';
@@ -1039,16 +1041,39 @@ export class ViviendaLab {
   review(rev) {
     const root = this.$('.vv'); root.classList.remove('is-home'); root.classList.add('is-ed'); this.visor?.cerrar();
     let m = {}; try { m = JSON.parse(rev.montaje || '{}'); } catch (e) { m = {}; } varianteMarcas(rev.practica === 'v6');
-    this.modo = 'revision'; this.ro = true; this.rev = rev; this.red = false; this.res = null; this.chk = null; this.undoS = []; this.sel = null;
+    this.modo = 'revision'; this.ro = true; this.rev = rev; this.revEv = null; this.red = false; this.res = null; this.chk = null; this.undoS = []; this.sel = null;
     this.initScene();
     if (rev.practica === PRACTICA_PROY) { this._revN = null; this.reviewProy(rev, m); this.crumbs(); return; }
     this.proy = null; this.stepbar(); this.strip();
     if (rev.practica === 'v4') { this.kind = 'montaje'; this.vistaActiva = 'montaje'; if (this.renderer) { this.montaje.init(this.renderer); this.montaje.cargarEstado(m.juego || {}); this.montaje.luz = this.montaje.acabado; this.montaje.construir(); this.montaje.vista(); } }
     else if (rev.practica === 'v3') { this.kind = 'casa'; this.vistaActiva = 'casa'; if (this.renderer) this.casa.init(this.renderer); this.casa.cargar(m.model || m, true); this.casa.tab = 'rev'; }
-    else { this.kind = rev.practica === 'v1' ? 'tablero' : 'libre'; this.vistaActiva = 'tablero'; this.m = sanear(m.model || m); this.tab = 'rev'; this._dimKey = null; }
+    else {
+      // Evaluación de vivienda (v7–v9): la entrega trae los montajes de cada nivel; se ven uno a uno y se pueden recalcular
+      this.revEv = null; const ev = evalVivDe(m.evaluacion) || evalVivPorEntrega(rev.practica);
+      if (ev && 'modelos' in m) { const L = Array.isArray(m.modelos) ? m.modelos.map((x) => sanear(x || {})) : null; this.revEv = { ev, modelos: L, k: 0, recalc: null }; m = { model: L?.[0] || {} }; if (rev.recalcular) this.recalcularRev(); }
+      this.kind = rev.practica === 'v1' ? 'tablero' : 'libre'; this.vistaActiva = 'tablero'; this.m = sanear(m.model || m); this.tab = 'rev'; this._dimKey = null;
+    }
     root.dataset.modo = this.kind; root.classList.toggle('es-casa', this.kind === 'casa'); root.classList.remove('es-taller'); root.classList.toggle('es-montaje', this.kind === 'montaje');
     this.$('#vvTitulo').innerHTML = `<span class="vv-pn">Revisión</span><span>${esc(rev.quien || '')} · ${esc(TITULO[this.kind])}</span>`;
     this.crumbs(); this.activarControles(); this.cambio(false); this.vista(); this.resume();
+  }
+  // Evaluación de vivienda en revisión: pestañas de montajes, nota recibida y «Recalcular desde el montaje» (no guarda nada)
+  recalcularRev() {
+    const E = this.revEv; if (!E) return; const r = this.rev;
+    const res = E.modelos ? corregirNivelViv(E.ev, E.modelos, { realista: true }) : null; E.res = res;
+    E.recalc = compararNotas(r?.comprobacion?.nota, res ? res.nota : null);
+  }
+  revEvHTML() {
+    const E = this.revEv; if (!E) return ''; const r = this.rev;
+    let h = `<h4>Evaluación · Nivel ${E.ev.nivel}: ${esc(E.ev.title)}</h4><p class="vv-small">Nota recibida (la calculó el navegador del alumno al enviar): <b>${r.comprobacion?.nota != null ? fmtNota2(r.comprobacion.nota) : '—'}</b></p>`;
+    if (E.modelos) h += `<div class="vv-fila" role="tablist" aria-label="Montajes de la prueba">${E.ev.montajes.map((mt, i) => `<button type="button" role="tab" aria-selected="${i === E.k}" class="vv-btn small ${i === E.k ? 'on' : ''}" data-v="revK" data-k="${i}">Montaje ${i + 1}</button>`).join('')}</div>`;
+    h += `<div class="vv-fila"><button type="button" class="vv-btn small" data-v="revRecalc">${ic('refresh-cw')} Recalcular desde el montaje</button></div>`;
+    if (E.recalc) {
+      h += `<div class="vv-check vv-recalc ${E.recalc.coinciden ? 'ok' : 'ko'}" role="status"><div class="vv-ch">Recibida ${E.recalc.recibida != null ? fmtNota2(E.recalc.recibida) : '—'} · Recalculada ${E.recalc.recalculada != null ? fmtNota2(E.recalc.recalculada) : '—'}</div><div class="vv-small">${esc(textoComparacion(E.recalc))} La corrección del examen del tablero cambió en diciembre de 2026 (se puntúa por partes), así que en entregas anteriores es normal que no coincidan. No se guarda nada hasta que pulses «Guardar nota».</div>`;
+      if (E.res) h += `<ul>${E.res.montajes.map((c, i) => `<li class="${c.ok ? 'ok' : 'ko'}">Montaje ${i + 1} · ${esc(c.titulo)}: ${fmtNota2(c.score * 10)}${c.partes ? ` (conexiones ${c.partes.conexiones.valor == null ? '—' : Math.round(c.partes.conexiones.valor * 100) + ' %'}, posiciones ${c.partes.posiciones.valor == null ? '—' : Math.round(c.partes.posiciones.valor * 100) + ' %'}, REBT ${c.partes.rebt.valor == null ? '—' : Math.round(c.partes.rebt.valor * 100) + ' %'})` : ''}</li>`).join('')}</ul>`;
+      h += '</div>';
+    }
+    return h;
   }
   revisionHTML() {
     const r = this.rev; if (!r) return ''; const c = r.comprobacion; let mat = null; try { mat = JSON.parse(r.materiales || 'null'); } catch (e) { mat = null; }
@@ -1056,7 +1081,9 @@ export class ViviendaLab {
     return `<p class="vv-small">${esc(r.quien || '')} · entregada ${esc(f(r.fecha))}</p><div class="vv-fila"><button class="vv-btn small" data-v="revVolver">← Volver a las entregas</button></div>
       ${c ? `<div class="vv-check ${c.ok ? 'ok' : 'ko'}"><div class="vv-ch">${c.ok ? '✅ La comprobación salió bien al entregar' : '❌ La comprobación tenía fallos al entregar'}</div><ul>${(c.items || []).map((i) => `<li class="${i.ok ? 'ok' : 'ko'}">${i.ok ? '✔' : '✖'} ${esc(i.t)}</li>`).join('')}</ul></div>` : ''}
       ${mat ? `<h4>Materiales · ${eur(mat.total || 0)}</h4><ul class="vv-small">${(mat.filas || []).map((x) => `<li>${esc(x.c)}: ${num(x.n)} ${esc(x.u)} × ${eur(x.p)}</li>`).join('')}</ul>` : ''}
-      <h4>Calificación</h4><label class="vv-f">Nota (0–10)<input type="number" id="vvNota" min="0" max="10" step="0.25" value="${r.nota != null ? esc(r.nota) : ''}"></label>
+      ${this.revEvHTML()}
+      <h4>Calificación</h4><label class="vv-f">Nota (0–10, dos decimales)<input type="number" id="vvNota" min="0" max="10" step="0.01" inputmode="decimal" value="${r.nota != null ? esc(r.nota) : ''}"></label>
+      <p class="vv-small">${r.nota != null ? '' : 'Sin nota del profesor todavía. '}Vacío = sin nota; 0 = un cero.</p>
       <label class="vv-f">Comentario para el alumno<textarea id="vvCom" rows="3" maxlength="1000">${esc(r.comentario || '')}</textarea></label>
       <div class="vv-fila"><button class="vv-red" data-v="revGuardar">💾 Guardar nota</button><span class="vv-small" id="vvGradeMsg"></span></div>`;
   }
@@ -1123,9 +1150,11 @@ export class ViviendaLab {
     if (v === 'exportar') { const model = this.vistaActiva === 'casa' ? this.casa.m : this.m; const url = URL.createObjectURL(new Blob([JSON.stringify({ app: 'laboratorio-vivienda', version: 2, model }, null, 1)], { type: 'application/json' })); const a = document.createElement('a'); a.href = url; a.download = this.vistaActiva === 'casa' ? 'vivienda-real.json' : 'instalacion-vivienda.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); return; }
     if (v === 'importar') { const f = this.$('#vvFile'); f.value = ''; f.onchange = async () => { try { const x = JSON.parse(await f.files[0].text()); const model = x.model || x; if (this.vistaActiva === 'casa') { this.casa.guardarUndo(); this.casa.m = sanearCasa(model); this.casa.cambio(); } else { this.guardarUndo(); this.m = sanear(model); this._dimKey = null; this.cambio(); } this.toast('Archivo importado.'); } catch (er) { this.toast('❌ Archivo no válido.'); } }; f.click(); return; }
     if (v === 'revVolver') { location.hash = '#panel/entregas'; return; }
+    if (v === 'revRecalc' && this.revEv) { this.recalcularRev(); this.lado(); return; }
+    if (v === 'revK' && this.revEv?.modelos) { const k = +t.closest('[data-k]').dataset.k; this.revEv.k = k; this.m = sanear(this.revEv.modelos[k] || {}); this._dimKey = null; this.res = null; this.chk = null; this.sel = null; this.cambio(false); this.vista(); this.lado(); return; }
     if (v === 'revGuardar') {
-      const raw = String(this.$('#vvNota').value || '').trim().replace(',', '.'); const nota = raw === '' ? null : Math.round(+raw * 100) / 100; const msg = this.$('#vvGradeMsg');
-      if (nota != null && !(nota >= 0 && nota <= 10)) { msg.textContent = 'La nota va de 0 a 10.'; return; }
+      const nota = notaManual(this.$('#vvNota').value); const msg = this.$('#vvGradeMsg');
+      if (Number.isNaN(nota)) { msg.textContent = 'La nota va de 0 a 10.'; return; }
       const com = this.$('#vvCom').value.slice(0, 1000); msg.textContent = 'Guardando…';
       Promise.resolve(portal()?.calificar(this.rev.id, nota, com)).then(() => { this.rev.nota = nota; this.rev.comentario = com; msg.textContent = '✔ Guardado'; }, () => { msg.textContent = '❌ No se ha podido guardar.'; });
     }

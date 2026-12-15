@@ -37,6 +37,33 @@ cables y cambiando colores al azar).
 
 ---
 
+
+## Fase 2 · Revisión del profesor en laboratorios — HECHA
+
+* **«Recalcular desde el montaje»** (Panel › Laboratorio › entrega de una evaluación, y dentro de la revisión en Circuitos y
+  en Vivienda): vuelve a corregir el montaje guardado y muestra **nota recibida** (la que calculó el navegador del alumno),
+  **recalculada** y si **coinciden** (y la diferencia). **No guarda nada**: la nota solo cambia si el profesor pulsa «Guardar nota».
+  * Circuitos: la propuesta del campo de nota pasa a ser la **recibida** (antes ponía la recalculada y, con un montaje que no
+    abría bien, proponía un 0).
+  * Vivienda (v7–v9): antes la revisión de una evaluación salía con el tablero **vacío** (no leía `modelos`); ahora se ve
+    cada montaje con pestañas «Montaje 1/2» y el recálculo da la nota por partes (conexiones, posiciones, REBT). En entregas
+    anteriores a la fase 1 es normal que no coincidan (lo dice en pantalla).
+* **Nota manual con dos decimales** en todos los campos del profesor de laboratorios (panel, revisión de Circuitos y de Vivienda)
+  y en los puntos de la rúbrica del escape (`step 0.01`, se redondea a 2 decimales). Vacío = **sin nota** (null), nunca 0.
+* **«sin nota» frente a «NP»** en Progreso de laboratorios › Vivienda (N1–N3): `NP` = no presentado (sin entrega, cuenta como
+  0), `sin nota` = entregado y sin calificar, número = nota del profesor o la automática.
+* **Varios intentos** (Evaluación de circuitos): en el detalle de la entrega y en la revisión se listan los intentos y se marca
+  el que cuenta (el de mejor nota; si empatan, el primero, como ya hacía `datosAlReentregar`).
+* Código: `src/lms/revision-lab.js` (puro), `portal/panel.js`, `circ/lab.js`, `viv/lab.js`, `escape/final/panel-final.js`, `css/ios.css`.
+
+**Pruebas:** `node --test revision_lab_test.mjs` (5) · `bash e2e/run_revision_lab.sh` (15 OK; siembra entregas por REST y comprueba
+que revisar y recalcular no cambian ni la `updateTime`; guardar 7,35 y guardar vacío = null).
+**Capturas:** `/workspace/capturas-diseno/comparar_grok_f2_*.png`.
+**Probar a mano:** abrir una evaluación de vivienda ya entregada y pulsar «Recalcular desde el montaje»; cambiar de montaje;
+escribir 7,35 y guardar.
+
+---
+
 # Progreso · rama `grok-plataforma`
 
 Registro del trabajo autónomo sobre la plataforma (fases 1–8 del encargo). La rama sale de `main`

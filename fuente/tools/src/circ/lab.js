@@ -21,6 +21,7 @@ const LS = 'circ:v1:';
 import { guiadaAbierta, evaluacionAbierta, alternarBloqueo } from './guiadas.js';
 import { escribirOportunidades, escribirGuiado, guiadoActivo, entregaGuiada, oportunidadesMax, resumenEval, puedeReentregar, datosAlReentregar, esEvalCircuitos, notaAutoLab } from './oportunidades.js';
 import { EVALS, evalDe, practicaDe, corregirNivel, autonomaDe, idAutonoma } from './evaluaciones.js';
+import { compararNotas, textoComparacion, textoIntentos, notaManual } from '../lms/revision-lab.js';
 import { confirmar } from '../portal/dialogo.js';
 import { montarPracticaColores } from '../portal/colores-ui.js';
 import { lsKey as lsKeyBase, migrarLegado as migrarBase } from './almacen.js';
@@ -40,6 +41,7 @@ const autoHecha = (id) => !!store.get('autodone:' + id) || entOk(idAutonoma(id))
 // Candados del profesor en la lista: grupo elegido (el que se recuerda en este navegador, o el primero con EEE)
 const profGrupos = () => (portal()?.rol === 'profesor' && portal()?.circ?.grupos?.()) || [];
 const fNota = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
+const fNota2 = (n) => String(Math.round(n * 100) / 100).replace('.', ',');
 const ICON = { rotate: '⟳', del: '🗑', home: '⌂', top: '⊤', fit: '⤢', sound: '🔊', mute: '🔇', help: '?', flow: '⚡', xray: '▦', pins: '🏷', hq: '✦' };
 
 class Buzz {
@@ -1562,7 +1564,8 @@ export class CircuitLab {
     if (evalDe(rev.practica) && m && Array.isArray(m.circuitos)) {
       // evaluación por niveles: se vuelve a corregir aquí con los montajes enviados (no se fía del resultado que trae la entrega)
       const ev = evalDe(rev.practica); const modelos = ev.circuitos.map((_, k) => this.sanitize(m.circuitos[k] || {}));
-      this.revEv = { ev, modelos, k: 0, res: corregirNivel(ev, modelos) }; m = { model: modelos[0] };
+      this.revEv = { ev, modelos, k: 0, res: corregirNivel(ev, modelos), recalc: null }; m = { model: modelos[0] };
+      if (rev.recalcular) this.revEv.recalc = compararNotas(rev.comprobacion?.nota, this.revEv.res.nota); // viene del botón del panel
     }
     this.model = this.sanitize(m && m.model ? m.model : m);
     this.g = this.pr ? { idx: this.pr.steps.length, map: {}, measured: {}, answers: rev.respuestas || {}, snap: null } : null;
@@ -1587,7 +1590,7 @@ export class CircuitLab {
         return `<div class="cx-q"><div class="cx-qq">${i + 1}. ${qq.q}</div><div class="cx-fb ${q[i] ? 'ok' : q[i] === false ? 'ko' : ''}">Respuesta: <b>${esc(String(txt))}</b> ${q[i] ? '✔' : q[i] === false ? '✖' : ''}<br><span class="cx-small">Solución: ${qq.expl}</span></div></div>`;
       }).join('')}</div>`;
     }
-    h += `<h4>Calificación</h4><div class="cx-grade"><label>Nota (0–10) <input type="number" id="cxNota" min="0" max="10" step="0.25" value="${r.nota != null ? esc(r.nota) : ''}"></label>
+    h += `<h4>Calificación</h4><div class="cx-grade"><label>Nota (0–10, dos decimales) <input type="number" id="cxNota" min="0" max="10" step="0.01" inputmode="decimal" value="${r.nota != null ? esc(r.nota) : ''}"></label>
       <label>Comentario para el alumno <textarea id="cxCom" maxlength="1000" rows="3">${esc(r.comentario || '')}</textarea></label>
       <div class="cx-ibtns"><button class="cx-sim" data-act="rev-guardar">💾 Guardar nota</button><span class="cx-small" id="cxGradeMsg"></span></div></div>`;
     return h;
@@ -1597,13 +1600,15 @@ export class CircuitLab {
     const f = (t) => t ? new Date(t).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : '';
     let h = `<div class="cx-gh"><span class="cx-num">N${ev.nivel}</span><div><h3>Evaluación · Nivel ${ev.nivel}: ${esc(ev.title)}</h3><div class="cx-small">${esc(r.quien || '')} · enviada ${esc(f(r.fecha))}${entregaGuiada({ datos: { comprobacion: r.comprobacion } }) ? ` · <span class="cx-gmark">${ic('footprints')} guiado</span>` : ''}</div></div></div>
       <div class="cx-ibtns"><button class="cx-btn" data-act="rev-volver">← Volver a las entregas</button></div>
-      <div class="cx-evres ${res.ok ? 'ok' : 'ko'}"><div class="cx-evnota"><span>Automática</span><b>${fNota(res.nota)}</b></div><div><b>${res.correctos} de ${res.circuitos.length} circuitos correctos</b><div class="cx-small">Corregida otra vez ahora con los montajes enviados.${r.comprobacion?.nota != null && Math.abs(r.comprobacion.nota - res.nota) > 0.05 ? ` Al enviar salió ${fNota(r.comprobacion.nota)}.` : ''}</div></div></div>
+      <div class="cx-evres ${res.ok ? 'ok' : 'ko'}"><div class="cx-evnota"><span>Recibida</span><b>${r.comprobacion?.nota != null ? fNota2(r.comprobacion.nota) : '—'}</b></div><div><b>${res.correctos} de ${res.circuitos.length} circuitos correctos</b><div class="cx-small">La nota recibida es la que calculó el navegador del alumno al enviar. Abajo, cada circuito corregido ahora con el montaje guardado.${textoIntentos({ datos: { comprobacion: r.comprobacion } }) ? `<br>Intentos: ${esc(textoIntentos({ datos: { comprobacion: r.comprobacion } }))}. El montaje guardado es el del intento que cuenta.` : ''}</div></div></div>
+      <div class="cx-ibtns"><button class="cx-btn" data-act="rev-recalc">${ic('refresh-cw')} Recalcular desde el montaje</button></div>
+      ${R.recalc ? `<div class="cx-recalc ${R.recalc.coinciden ? 'ok' : 'ko'}" role="status"><b>Recibida ${R.recalc.recibida != null ? fNota2(R.recalc.recibida) : '—'} · Recalculada ${R.recalc.recalculada != null ? fNota2(R.recalc.recalculada) : '—'}</b><div class="cx-small">${esc(textoComparacion(R.recalc))} No se guarda nada hasta que pulses «Guardar nota».</div></div>` : ''}
       <div class="cx-evtabs" role="tablist">${ev.circuitos.map((c, i) => `<button role="tab" aria-selected="${i === R.k}" class="${i === R.k ? 'on' : ''} ${res.circuitos[i].ok ? 'ok' : 'ko'}" data-act="rev-k" data-k="${i}">Circuito ${i + 1}</button>`).join('')}</div>`;
     const c = res.circuitos[R.k];
     h += `<div class="cx-check ${c.ok ? 'ok' : 'ko'}"><div class="cx-ch">Circuito ${R.k + 1} · ${esc(c.titulo)}: ${c.ok ? 'correcto' : 'no correcto'}</div><ul>${c.items.map(it => `<li class="${it.ok ? 'ok' : 'ko'}">${it.ok ? '✔' : '✖'} ${esc(it.t)}</li>`).join('')}</ul></div>
       <details><summary>📐 Esquema de este circuito</summary><div class="cx-schem-wrap">${practicaDe(ev.circuitos[R.k]).schem()}</div></details>`;
-    const nota = r.nota != null ? r.nota : res.nota;
-    h += `<h4>Calificación</h4><div class="cx-grade"><label>Nota (0–10) <input type="number" id="cxNota" min="0" max="10" step="0.25" value="${esc(nota)}"></label>${r.nota == null ? '<div class="cx-small">Propuesta: la nota automática. Cámbiala si hace falta y guárdala para que quede puesta.</div>' : ''}
+    const nota = r.nota != null ? r.nota : r.comprobacion?.nota != null ? r.comprobacion.nota : res.nota;
+    h += `<h4>Calificación</h4><div class="cx-grade"><label>Nota (0–10, dos decimales) <input type="number" id="cxNota" min="0" max="10" step="0.01" inputmode="decimal" value="${esc(nota)}"></label>${r.nota == null ? '<div class="cx-small">Sin nota del profesor todavía. Propuesta: la nota recibida. Cámbiala si hace falta y guárdala para que quede puesta (vacío = sin nota; 0 = un cero).</div>' : ''}
       <label>Comentario para el alumno <textarea id="cxCom" maxlength="1000" rows="3">${esc(r.comentario || '')}</textarea></label>
       <div class="cx-ibtns"><button class="cx-sim" data-act="rev-guardar">💾 Guardar nota</button><span class="cx-small" id="cxGradeMsg"></span></div></div>`;
     return h;
@@ -1697,9 +1702,10 @@ export class CircuitLab {
     if (act === 'volver-practicas') { this.irALista(); return; }
     if (act === 'siguiente-practica') { this.irASiguiente(); return; }
     if (act === 'rev-volver') { location.hash = '#panel/entregas'; return; }
+    if (act === 'rev-recalc' && this.revEv) { const E = this.revEv; E.res = corregirNivel(E.ev, E.modelos); E.recalc = compararNotas(this.rev.comprobacion?.nota, E.res.nota); this.renderSide(); return; }
     if (act === 'rev-guardar') {
-      const msg = this.$('#cxGradeMsg'); const raw = this.$('#cxNota').value.trim().replace(',', '.'); const nota = raw === '' ? null : Math.round(+raw * 100) / 100;
-      if (nota != null && !(nota >= 0 && nota <= 10)) { msg.textContent = 'La nota tiene que estar entre 0 y 10.'; return; }
+      const msg = this.$('#cxGradeMsg'); const nota = notaManual(this.$('#cxNota').value);
+      if (Number.isNaN(nota)) { msg.textContent = 'La nota tiene que estar entre 0 y 10.'; return; }
       const com = this.$('#cxCom').value.slice(0, 1000); msg.textContent = 'Guardando…';
       Promise.resolve(portal()?.calificar(this.rev.id, nota, com)).then(() => { this.rev.nota = nota; this.rev.comentario = com; msg.textContent = '✔ Guardado'; }, () => { msg.textContent = '❌ No se ha podido guardar.'; });
       return;
