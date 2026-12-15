@@ -4,6 +4,7 @@ import { readFileSync } from 'fs';
 import { createHash } from 'crypto';
 import { normalizeCodigo, hashCodigo, leerConfig } from './set-codigo.mjs';
 import { SHOTS, SITE, SITE_URL, codigoClase } from './rutas.mjs';
+import { PRACTICES } from './src/circ/practices.js';
 
 const base = process.env.PORTAL_BASE || SITE_URL + 'index.html';
 const CODE = codigoClase();
@@ -204,8 +205,11 @@ async function enterCode(pg, code) {
     cards: document.querySelectorAll('.cx-card').length,
     scr: document.body.classList.contains('scr-circ'),
     sales: /salesian/i.test((document.querySelector('#circ') || {}).innerHTML || ''),
+    extra: [...document.querySelectorAll('.cx-card')].map((c) => c.textContent).filter((t) => /Modo libre|Código de colores|Encuentra la avería/.test(t)).length,
   }));
-  ok('Circuitos: portada con 29 prácticas + modo libre + «Encuentra la avería», sin pedir código otra vez', !st.gate && st.cards === 31 && st.scr, JSON.stringify(st));
+  // grok-mejoras-dic · fase 6: el nº de prácticas sale del catálogo (antes estaba fijo en 29 y se añadió «Código de colores»).
+  const N = PRACTICES.length + 3; // + modo libre, «Código de colores» y «Encuentra la avería»
+  ok(`Circuitos: portada con ${PRACTICES.length} prácticas + modo libre + «Código de colores» + «Encuentra la avería», sin pedir código otra vez`, !st.gate && st.cards === N && st.extra === 3 && st.scr, JSON.stringify(st));
   ok('Circuitos: sin marca salesiana dentro del laboratorio', !st.sales);
   await pg.evaluate(() => { location.hash = '#eee/circuitos/c2'; });
   await pg.waitForTimeout(2000);

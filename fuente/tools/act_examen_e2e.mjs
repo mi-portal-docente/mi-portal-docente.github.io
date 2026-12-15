@@ -1,9 +1,10 @@
 // e2e: actividad «Cables» como tarea (igual que antes) y como examen (cerrado → abierto → sin ayudas → nota → entregado):
-//   PORTAL_BASE=http://localhost:8777/index.html OUT=dir node act_examen_e2e.mjs
+//   OUT=dir node act_examen_e2e.mjs   (levanta su propia web; PORTAL_BASE=… para usar otra)
 import { chromium } from 'playwright-core';
 import { hashCodigo, leerConfig } from './set-codigo.mjs';
 import { codigoClase } from './rutas.mjs';
-const base = process.env.PORTAL_BASE || 'http://localhost:8777/index.html'; const OUT = process.env.OUT || '/tmp';
+import { webDePruebas } from './servidor_pruebas.mjs';
+const WEB = await webDePruebas(); const base = WEB.base; const OUT = process.env.OUT || '/tmp';
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const cfg = leerConfig(); const code = codigoClase();
 let fallos = 0; const ok = (c, t) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + t); if (!c) fallos++; };

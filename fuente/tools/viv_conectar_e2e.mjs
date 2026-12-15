@@ -1,9 +1,10 @@
 // e2e (01/12/2026) · Tablero detallado: conectar cables pinchando tornillo/borne → tornillo o agujero de ficha (no abre el detalle)
-//   PORTAL_BASE=http://127.0.0.1:8777/index.html OUT=dir node viv_conectar_e2e.mjs
+//   OUT=dir node viv_conectar_e2e.mjs   (levanta su propia web; PORTAL_BASE=… para usar otra)
 import { chromium } from 'playwright-core';
 import { hashCodigo, leerConfig } from './set-codigo.mjs';
 import { codigoClase } from './rutas.mjs';
-const base = process.env.PORTAL_BASE || 'http://127.0.0.1:8777/index.html'; const OUT = (process.env.OUT || '/tmp') + '/';
+import { webDePruebas } from './servidor_pruebas.mjs';
+const WEB = await webDePruebas(); const base = WEB.base; const OUT = (process.env.OUT || '/tmp') + '/';
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
 await ctx.route('**/js/firebase-config.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: "window.PORTAL_FIREBASE={apiKey:'',projectId:''};" }));
