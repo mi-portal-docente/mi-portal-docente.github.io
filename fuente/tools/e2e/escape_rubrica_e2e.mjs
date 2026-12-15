@@ -14,7 +14,7 @@ const errores = []; const benigno = (t) => /favicon|WebGL|GPU stall|swiftshader|
 await fetch(`http://127.0.0.1:${FSP}/emulator/v1/projects/${PROJ}/databases/(default)/documents`, { method: 'DELETE' });
 await fetch(`http://127.0.0.1:${AUP}/emulator/v1/projects/${PROJ}/accounts`, { method: 'DELETE' });
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-async function contexto(nombre, viewport = { width: 1280, height: 900 }) {
+async function contexto(nombre, viewport = MOVIL ? { width: 390, height: 844 } : { width: 1280, height: 900 }) {
   const ctx = await b.newContext({ viewport });
   await ctx.route('**/js/firebase-config.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: CFG }));
   const pg = await ctx.newPage();
@@ -33,7 +33,9 @@ async function loginGoogle(pg, email) {
 }
 async function loginAlumno(pg, codigo, numero, pin) { await gate(pg); await pg.fill('#gate-code', codigo); await pg.selectOption('#gate-num', String(numero)); await pg.fill('#gate-pin', pin); await pg.click('#gate-alumno .gate-go'); }
 const tachar = (pg) => pg.addStyleTag({ content: '.pn-code,.gate-code,[data-codigo]{background:#1d1d1f!important;color:transparent!important;border-radius:4px}' }).catch(() => { });
-const sh = async (pg, n) => { if (!SHOTS) return; await tachar(pg); await pg.waitForTimeout(1200); await pg.screenshot({ path: `${SHOTS}/${n}.png` }); };
+const MOVIL = !!process.env.MOVIL; // fase 6: 390 px y teclado
+const lateral = async (pg, n) => { if (!MOVIL) return; const r = await pg.evaluate(() => [document.documentElement.scrollWidth, innerWidth]); ok(`móvil 390: «${n}» sin desplazamiento lateral`, r[0] <= r[1] + 1, r.join(' / ')); };
+const sh = async (pg, n) => { await lateral(pg, n); if (!SHOTS) return; await tachar(pg); await pg.waitForTimeout(1200); await pg.screenshot({ path: `${SHOTS}/${n}.png` }); };
 const V = (v) => v === null || v === undefined ? { nullValue: null } : typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v })
   : typeof v === 'string' ? { stringValue: v } : Array.isArray(v) ? { arrayValue: { values: v.map(V) } } : { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, V(x)])) } };
 const poner = async (ruta, obj) => { const r = await fetch(`${REST}/${ruta}`, { method: 'PATCH', headers: { ...owner.headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: V(obj).mapValue.fields }) }); if (!r.ok) throw new Error('semilla ' + ruta + ' ' + r.status); };
@@ -88,7 +90,7 @@ try {
   const av = await P.pg.locator('#finDet .fin-avisos').innerText().catch(() => '');
   ok('avisos: escena y campo, y si puntúa', /E5 · F2 · Nombre de tu producto[\s\S]*puntúa \(3\.e\)/.test(av) && /E1 · Correo[\s\S]*no puntúa/.test(av) && /indicios/.test(av), av.slice(0, 160).replace(/\n/g, ' '));
   await P.pg.evaluate(() => document.querySelector('#finDet')?.scrollIntoView({ block: 'start' })); await sh(P.pg, 'rubrica_convertida');
-  await P.pg.click(`#finDet [data-f="todas:${al(3)}"]`).catch(() => {}); await P.pg.waitForTimeout(500);
+  if (MOVIL) { await P.pg.focus(`#finDet [data-f="todas:${al(3)}"]`); await P.pg.keyboard.press('Enter'); ok('teclado: «Ver todas sus evidencias» con Intro', true); } else await P.pg.click(`#finDet [data-f="todas:${al(3)}"]`).catch(() => {}); await P.pg.waitForTimeout(500);
   const ev = await P.pg.locator('#finEv').innerText().catch(() => '');
   ok('todas las evidencias: % hecho y «Sin hacer»', /% hecho/.test(ev) && /Sin hacer/.test(ev) && /EcoPad Air 14/.test(ev), ev.slice(0, 90).replace(/\n/g, ' '));
   await P.pg.evaluate(() => document.querySelector('#finEv')?.scrollIntoView({ block: 'start' })); await sh(P.pg, 'evidencias');
@@ -101,7 +103,8 @@ try {
     ok('el historial conserva la versión antigua', (d.hist.arrayValue.values || []).length === 2 && num(d.hist.arrayValue.values[0].mapValue.fields.crit.mapValue.fields['1.d']) === 10);
     // nº 5: criterios en blanco
     await P.pg.click(`#escpFinal [data-f="rub:${al(5)}"]`); await P.pg.waitForSelector('#finDet:not([hidden]) .fin-rub');
-    await P.pg.click('#finDet [data-f="niv:3.a:2.5"]'); await P.pg.click('#finDet [data-f="niv:4.b:10"]'); await P.pg.waitForTimeout(300);
+    if (MOVIL) { for (const s of ['niv:3.a:2.5', 'niv:4.b:10']) { await P.pg.focus(`#finDet [data-f="${s}"]`); await P.pg.keyboard.press('Enter'); await P.pg.waitForTimeout(200); } ok('teclado: niveles con Intro', true); }
+    else { await P.pg.click('#finDet [data-f="niv:3.a:2.5"]'); await P.pg.click('#finDet [data-f="niv:4.b:10"]'); } await P.pg.waitForTimeout(300);
     const nt = await P.pg.locator('#finDet .esc-acts').last().innerText();
     ok('en blanco: nota = media de los puntuados y dice cuáles faltan', /6,25/.test(await P.pg.locator('#finDet .fin-nota').innerText()) && /en blanco: 1\.d, 1\.g/.test(await P.pg.locator('#finDet').innerText()), nt.slice(0, 120).replace(/\n/g, ' '));
     await P.pg.click('#finDet [data-f="guardarR"]'); await P.pg.waitForFunction(() => /Guardada/.test(document.querySelector('#finRMsg')?.textContent || ''), null, { timeout: 15000 }); await P.pg.waitForTimeout(800);

@@ -38,7 +38,7 @@ const listar = async (col) => { const L = []; let tok = ''; do { const j = await
 const leer = async (ruta) => { const r = await fetch(`${REST}/${ruta}`, owner); return r.ok ? r.json() : null; };
 const num = (f) => f == null ? null : +(f.doubleValue ?? f.integerValue);
 try {
-  const P = await contexto('profesor');
+  const P = await contexto('profesor', process.env.MOVIL ? { width: 390, height: 844 } : undefined);
   await P.pg.goto(BASE); await loginGoogle(P.pg, 'profe@test.es'); await P.pg.waitForSelector('#pnGrupoForm', { timeout: 30000 });
   await P.pg.goto(BASE + '#panel/cursos'); await P.pg.waitForSelector('#apCursoForm');
   await P.pg.check('#apCursoForm [name=asig][value=proy2]'); await P.pg.click('#apCursoForm button[type=submit]');

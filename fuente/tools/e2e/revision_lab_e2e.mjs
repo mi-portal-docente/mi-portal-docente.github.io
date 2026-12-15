@@ -12,7 +12,9 @@ const REST = `http://127.0.0.1:${FSP}/v1/projects/${PROJ}/databases/(default)/do
 let fallos = 0; const ok = (c, t, i = '') => { if (ANTES) return; console.log((c ? 'OK  ' : 'FAIL') + ' ' + t + (i ? ' · ' + i : '')); if (!c) fallos++; };
 const errores = []; const benigno = (t) => /favicon|WebGL|GPU stall|swiftshader|GroupMarkerNotSet|Failed to load resource/i.test(t);
 const SHOTS = process.env.SHOTS || '';
-const sh = async (pg, n) => { if (!SHOTS) return; await pg.waitForTimeout(1500); await pg.screenshot({ path: `${SHOTS}/${n}.png` }); };
+const MOVIL = !!process.env.MOVIL; // fase 6: 390 px y teclado
+const lateral = async (pg, n) => { if (!MOVIL) return; const r = await pg.evaluate(() => [document.documentElement.scrollWidth, innerWidth]); ok(r[0] <= r[1] + 1, `móvil 390: «${n}» sin desplazamiento lateral`, r.join(' / ')); };
+const sh = async (pg, n) => { await lateral(pg, n); if (!SHOTS) return; await pg.waitForTimeout(1500); await pg.screenshot({ path: `${SHOTS}/${n}.png` }); };
 const aCampo = (v) => v === null || v === undefined ? { nullValue: null } : typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v })
   : typeof v === 'string' ? { stringValue: v } : Array.isArray(v) ? { arrayValue: { values: v.map(aCampo) } } : v instanceof Date ? { timestampValue: v.toISOString() } : { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, aCampo(x)])) } };
 const poner = (ruta, obj) => fetch(`${REST}/${ruta}`, { method: 'PATCH', headers: { ...owner.headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, aCampo(v)])) }) }).then((r) => r.json());
@@ -21,7 +23,7 @@ await fetch(`http://127.0.0.1:${FSP}/emulator/v1/projects/${PROJ}/databases/(def
 await fetch(`http://127.0.0.1:${AUP}/emulator/v1/projects/${PROJ}/accounts`, { method: 'DELETE' });
 await poner('config/secciones', { activas: [] });
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-async function contexto(nombre, w = 1280, h = 900) {
+async function contexto(nombre, w = MOVIL ? 390 : 1280, h = MOVIL ? 844 : 900) {
   const ctx = await b.newContext({ viewport: { width: w, height: h } });
   await ctx.route('**/js/firebase-config.js*', r => r.fulfill({ contentType: 'application/javascript', body: CFG }));
   const pg = await ctx.newPage(); await pg.addInitScript(() => { window.__dialogosNativos = true; });
@@ -62,7 +64,7 @@ try {
   ok(await P.pg.locator('#pnDetalle input[name=nota]').getAttribute('step') === '0.01', 'panel: la nota admite dos decimales (step 0.01)');
   await sh(P.pg, 'panel_detalle_viv');
   // ---- Recalcular (vivienda): recibida 5, recalculada con la corrección nueva
-  if (!ANTES) await P.pg.click('#pnDetalle [data-pn="recalcular"]'); else await P.pg.click('#pnDetalle [data-pn="revisar"]');
+  if (!ANTES && MOVIL) { await P.pg.focus('#pnDetalle [data-pn="recalcular"]'); await P.pg.keyboard.press('Enter'); ok(true, 'teclado: «Recalcular» con Intro'); } else if (!ANTES) await P.pg.click('#pnDetalle [data-pn="recalcular"]'); else await P.pg.click('#pnDetalle [data-pn="revisar"]');
   await P.pg.waitForFunction(() => location.hash.includes('vivienda/revision'), null, { timeout: 20000 });
   await P.pg.waitForSelector(ANTES ? '#vvNota' : '.vv-recalc', { timeout: 60000 });
   if (!ANTES) {
@@ -81,7 +83,7 @@ try {
   await P.pg.waitForSelector('#cxNota', { timeout: 30000 });
   if (!ANTES) {
     ok(await P.pg.locator('#cxNota').inputValue() === '6.67', 'circuitos: propuesta = nota recibida', await P.pg.locator('#cxNota').inputValue());
-    await P.pg.click('[data-act="rev-recalc"]'); await P.pg.waitForSelector('.cx-recalc');
+    if (MOVIL) { await P.pg.focus('[data-act="rev-recalc"]'); await P.pg.keyboard.press('Enter'); } else await P.pg.click('[data-act="rev-recalc"]'); await P.pg.waitForSelector('.cx-recalc');
     const t = await P.pg.locator('.cx-recalc').innerText(); ok(/Recibida 6,67/.test(t) && /Recalculada 0/.test(t) && /No coinciden/.test(t), 'circuitos: recibida frente a recalculada', t.replace(/\n/g, ' ').slice(0, 140));
     ok(/cuenta/.test(await P.pg.locator('.cx-evres').innerText()), 'circuitos: intentos con el que cuenta');
   }
