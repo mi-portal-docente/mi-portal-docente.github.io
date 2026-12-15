@@ -290,4 +290,7 @@ export const CSS2 = `
 .escp-ses{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}
 .escp-ses li{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:12px;background:#f4f6f9;border:1px solid #e1e6ec}
 .escp-ses li.ab{background:#f3fbf6;border-color:#9fd3b3}
+
+.escp-pasos{margin:8px 0 4px 20px;padding:0;font-size:.92em;line-height:1.5}.escp-pasos li{margin:2px 0}
 `;
+
