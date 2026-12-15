@@ -19,6 +19,7 @@ import { respuestaTexto, solucionTexto } from './examen-ui.js';
 import { resumenSalidas } from './modo-examen.js';
 import { notaPorCriterio, filasCriterios, tablaPorCriterio, analizarExamen, examenAlumnoCriterio, csvAlumnoCriterio } from '../lms/analitica.js';
 import { motor } from '../lms/elemento.js';
+import { esItemEscape, celdaEscape, detalleEscapeHTML } from '../escape/cuaderno-escape.js'; // el avance del escape room se ve en la columna de su tarea (solo lectura)
 import { estadoTrabajo, cuentaComoEntrega, ordenarVersiones, ESTADOS_TRABAJO } from '../lms/entrega.js';
 import { estadoChipHTML } from './entrega-ui.js';
 import { crearCorreccion } from './correccion-ui.js';
@@ -193,6 +194,10 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
     let una = [false, false];
     A.gUnsubs.push(onSnapshot(asig ? query(collection(db, 'trabajos'), where('grupo', '==', g.id), where('asig', '==', asig)) : query(collection(db, 'trabajos'), where('grupo', '==', g.id)), (qs) => { A.trabajos = new Map(); qs.forEach((d) => { const x = d.data({ serverTimestamps: 'estimate' }); A.trabajos.set(d.id, { id: d.id, ...x, fecha: x.fecha?.toMillis?.() || null, inicio: x.inicio?.toMillis?.() || null }); }); if (!una[0]) { una[0] = true; listo(); } else pintar(); }, () => { }));
     A.gUnsubs.push(onSnapshot(query(collection(db, 'notas'), where('grupo', '==', g.id)), (qs) => { A.notas = new Map(); qs.forEach((d) => A.notas.set(d.id, { id: d.id, ...d.data() })); if (!una[1]) { una[1] = true; listo(); } else pintar(); }, () => { }));
+    // Escape room (solo lectura): avance guardado de cada alumno y puertas abiertas, para verlo como entrega en la columna de su tarea.
+    A.escape = new Map(); A.escapePuertas = new Map();
+    A.gUnsubs.push(onSnapshot(query(collection(db, 'escape'), where('grupo', '==', g.id)), (qs) => { A.escape = new Map(qs.docs.map((d) => [d.id, d.data()])); pintar(); }, () => { A.escape = new Map(); }));
+    A.gUnsubs.push(onSnapshot(collection(db, 'escapeAbre'), (qs) => { A.escapePuertas = new Map(); for (const d of qs.docs) { const x = d.data(); const al = String(x.al || ''); if (!al.startsWith(g.id + '_')) continue; const k = al; const S = A.escapePuertas.get(k) || new Set(); S.add(x.esc); A.escapePuertas.set(k, S); } pintar(); }, () => { A.escapePuertas = new Map(); }));
   }
   function pararGrupo() { A.gUnsubs.forEach((f) => { try { f(); } catch (e) { } }); A.gUnsubs = []; A.gEsc = null; }
   const FAM_NOMBRE = { circ: 'Circuitos', viv: 'Vivienda', esp: 'ESP32' };
@@ -214,6 +219,7 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
     if (c.pct) { const r = pctLabs(ps.entregas.filter((x) => x.grupo === g.id && x.numero === n), nProyectos())[c.pct]; return { estado: 'pct', pct: r.pct, hechas: r.hechas, total: r.total }; }
     if (c.lab) { const e = ps.entregas.filter((x) => x.grupo === g.id && x.numero === n && x.practica === c.lab).sort((a, b) => b.fecha - a.fecha)[0]; if (!e) return { estado: 'nada' }; return e.nota != null ? { nota: e.nota, pub: true, estado: 'nota', entrega: e } : { estado: 'entregado', entrega: e, pub: true }; }
     const id = idTrabajo(c.k, g.id, n); const nt = A.notas.get(id); const tr = A.trabajos.get(id);
+    if (esItemEscape(c.it) && !tr) { const al = `${g.id}_${n}`; const ce = celdaEscape(A.escape?.get(al), A.escapePuertas?.get(al)); if (ce) return nt && nt.nota != null ? { ...ce, nota: nt.nota, pub: nt.publicada, estado: 'nota' } : ce; }
     if (tr?.estado === 'devuelto') return { estado: 'devuelto', tr, nota: nt?.nota };
     if (nt && nt.nota != null && tr?.estado !== 'borrador') return { nota: nt.nota, pub: nt.publicada, estado: 'nota', tr };
     if (tr?.estado === 'borrador') return { estado: 'borrador', tr };
@@ -338,7 +344,9 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
     const it = st.items.get(ab.k); if (!it) { D.innerHTML = '<p class="pn-small">Este elemento ya no existe.</p>'; return; }
     const id = idTrabajo(it.id, g.id, ab.n); const tr = A.trabajos.get(id); const nt = A.notas.get(id);
     let h = `<h3>${esc(g.nombre)} · nº ${pad(ab.n)}</h3><div class="pn-small">${TIPOS[it.tipo]?.icon || ''} ${esc(it.titulo)}</div>`;
-    if (!tr) h += '<p class="pn-small">Sin entrega. Puedes poner nota igualmente (p. ej., trabajo hecho en clase o en papel).</p>';
+    const escAl = esItemEscape(it) ? `${g.id}_${ab.n}` : null; const escS = escAl ? A.escape?.get(escAl) : null;
+    if (!tr && escS && celdaEscape(escS)) h += detalleEscapeHTML(escS, A.escapePuertas?.get(escAl), ic);
+    else if (!tr) h += '<p class="pn-small">Sin entrega. Puedes poner nota igualmente (p. ej., trabajo hecho en clase o en papel).</p>';
     else if (tr.tipo === 'tarea') h += `<div class="pn-small ap-est">${estadoChipHTML(estadoTrabajo(tr, nt))} · ${fFecha(tr.fecha)}${tr.nEntregas > 1 ? ` · ${tr.nEntregas}.ª entrega` : ''}${it.fechaEntrega && tr.estado === 'entregado' && tr.fecha > it.fechaEntrega ? ' · <b>con retraso</b>' : ''}</div>${tr.estado === 'borrador' ? '<p class="pn-small">Es un borrador: el alumno todavía no lo ha entregado.</p>' : ''}`;
     else h += `<div class="pn-small">${tr.estado === 'en_curso' ? '⏳ Examen empezado, sin entregar' : '📥 Entregado'} · ${fFecha(tr.fecha)}${it.fechaEntrega && tr.fecha > it.fechaEntrega ? ' · <b>con retraso</b>' : ''}</div>`;
     const det = nt?.detalle || {};

@@ -4,6 +4,7 @@
 //  I5 · rúbrica por criterios con su evidencia, guardado sin borrar y nota al cuaderno sin sobrescribir; I6 · PDF de evidencias
 // Datos de prueba solamente. Capturas en OUT.
 import { chromium } from 'playwright-core';
+import { asignarEscape } from './escape_tarea_semilla.mjs';
 import { mkdirSync, writeFileSync } from 'fs';
 import { execFileSync } from 'child_process';
 const FSP = process.env.E2E_FS_PORT || '8186', AUP = process.env.E2E_AUTH_PORT || '9196';
@@ -87,6 +88,7 @@ for (const cb of await P.pg.$$('#pnGrupoForm [name=asig]')) { const v = await cb
 await P.pg.click('#pnGrupoForm button[type=submit]');
 await P.pg.waitForFunction(() => /creado/.test(document.querySelector('#pnFormMsg')?.textContent || ''), null, { timeout: 15000 });
 const G = await P.pg.evaluate(() => { const g = [...document.querySelectorAll('.pn-grupo')].find((x) => x.querySelector('h3').textContent === '2º CFGB prueba'); return { codigo: g.querySelector('.pn-code').textContent, id: g.dataset.grupo }; });
+await asignarEscape({ REST, owner }); // el escape room solo se abre si el profesor lo ha asignado como tarea
 await P.pg.goto(BASE + '#asig/proy2/actividades/escape'); await P.pg.waitForSelector('#escpPin input, #escpPin .esc-est', { timeout: 20000 });
 await P.pg.fill('#escpP1', '4821'); await P.pg.fill('#escpP2', '4821'); await P.pg.locator('[data-p="fijarPin"]').click();
 await P.pg.waitForFunction(() => /Cambiar el PIN/.test(document.querySelector('#escpPin')?.innerText || ''), null, { timeout: 15000 });
@@ -208,8 +210,11 @@ await P.pg.locator('#finDet [data-f="guardarR"]').click(); await P.pg.waitForTim
 await P.pg.locator('#finDet [data-f="niv:1.d:5"]').click(); await P.pg.locator('#finDet [data-f="guardarR"]').click(); await P.pg.waitForTimeout(1200);
 const rb = await leer(`escapeRubrica/${A7.al}`);
 ok('I5: se guarda por criterios y cada guardado se añade al historial (no borra)', rb.fields?.crit?.mapValue?.fields?.['3.d'] && (rb.fields?.hist?.arrayValue?.values || []).length === 2, JSON.stringify(rb.fields?.nota));
+// la prueba necesita «sin tarea»: se quita la tarea de prueba (datos del emulador) y se vuelve a asignar justo después
+await fetch(`${REST}/items/escapeTarea`, { method: 'DELETE', headers: owner.headers }); await P.pg.waitForTimeout(2500);
 await P.pg.locator('#finDet [data-f="cuaderno"]').click(); await P.pg.waitForTimeout(800);
 ok('I5: sin tarea asignada, «Pasar al cuaderno» explica qué hacer y no escribe nada', /asigna antes el escape room/.test(await P.pg.locator('#finRMsg').innerText()));
+await asignarEscape({ REST, owner });
 // nota al cuaderno: crea si no hay; si ya hay, no la toca
 const r1 = await P.pg.evaluate((al) => window.PORTAL.escapeFinal.notaCuaderno('itemPrueba', al, 8.33, 'Rúbrica'), A7.al);
 const r2 = await P.pg.evaluate((al) => window.PORTAL.escapeFinal.notaCuaderno('itemPrueba', al, 2, 'otra'), A7.al);
