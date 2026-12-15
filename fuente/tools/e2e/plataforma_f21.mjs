@@ -40,7 +40,7 @@ export default async function ({ T, BASE, ok, docREST, pegarJSON, guardarJSON })
   await foto(pg, '01_profesor_centralita');
 
   // ---- Alumno nº 1 (portátil)
-  const A = await T.alumno(T.GE, 1, '4321', { width: 1366, height: 820 });
+  const A = await T.alumno(T.GE, 1, '432100', { width: 1366, height: 820 });
   A.pg.on('pageerror', (e) => console.log('PAGEERR', e.message)); A.pg.on('console', (m) => { if (/^dv /.test(m.text())) console.log('CONSOLE', m.text()); }); await A.pg.evaluate(() => { window.DV_DEBUG = 1; });
   await A.pg.goto(BASE + '#trabajo/' + id); await A.pg.waitForSelector('.dv-board', { timeout: 20000 }).catch(async () => { throw new Error('despacho: ' + (await A.pg.evaluate(() => document.body.innerText)).slice(0, 1200).replace(/\n+/g, ' | ')); });
   await A.pg.waitForFunction(() => /Manitas Hogar/.test(document.querySelector('.dv-emp')?.textContent || ''), null, { timeout: 15000 });
@@ -134,7 +134,7 @@ export default async function ({ T, BASE, ok, docREST, pegarJSON, guardarJSON })
   const inc = D.inc?.[0];
   ok('F21 · la incidencia se guarda con hora, tipo y el tablero antes y después', inc && inc.k === 0 && inc.tipo === 'Urgencia del cliente' && inc.antes?.MT01?.s === 540 && inc.despues?.MT01?.s === 480 && inc.t > 0 && D.at.length === 1, JSON.stringify(inc || {}).slice(0, 300));
   // ---- un alumno que no estaba conectado ve la llamada al entrar
-  const A2 = await T.alumno(T.GE, 2, '4321', { width: 1180, height: 820 });
+  const A2 = await T.alumno(T.GE, 2, '432100', { width: 1180, height: 820 });
   await A2.pg.goto(BASE + '#trabajo/' + id); await A2.pg.waitForSelector('.dv-board', { timeout: 20000 });
   await A2.pg.waitForSelector('.dv-modal .dv-mh.rojo', { timeout: 20000 });
   const emp2 = await A2.pg.textContent('.dv-emp');
@@ -164,7 +164,7 @@ export default async function ({ T, BASE, ok, docREST, pegarJSON, guardarJSON })
   await foto(pg, '08_profesor_correccion');
   await pg.evaluate(() => { document.documentElement.dataset.theme = 'dark'; }); await foto(pg, '09_profesor_oscuro'); await pg.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
   // ---- Móvil en horizontal y modo oscuro (alumno nº 3)
-  const M = await T.alumno(T.GE, 3, '4321', { width: 844, height: 390 });
+  const M = await T.alumno(T.GE, 3, '432100', { width: 844, height: 390 });
   await M.pg.goto(BASE + '#trabajo/' + id); await M.pg.waitForSelector('.dv-board', { timeout: 20000 });
   if (await M.pg.waitForSelector('.dv-modal [data-m=ok]', { timeout: 8000 }).catch(() => null)) { await foto(M.pg, '10b_movil_llamada'); await M.pg.click('.dv-modal [data-m=ok]'); }
   const anch = await M.pg.evaluate(() => ({ doc: document.documentElement.scrollWidth, vw: innerWidth }));

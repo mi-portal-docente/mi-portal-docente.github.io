@@ -101,6 +101,9 @@ export function barajar(arr, seed) {
 
 // PIN del alumno: 4 a 8 cifras. Se guarda SOLO su hash (SHA-256 con grupo y nº).
 export const pinValido = (p) => /^[0-9]{4,8}$/.test(String(p || ''));
+// Los PIN NUEVOS (primera vez o tras reiniciarlo el profesor) tienen de 6 a 8 cifras. Los de 4–5 cifras ya guardados siguen valiendo.
+export const PIN_MIN_NUEVO = 6;
+export const pinNuevoValido = (p) => /^[0-9]{6,8}$/.test(String(p || ''));
 export async function hashPin(grupo, numero, pin) {
   const data = new TextEncoder().encode(`portal-docente|${grupo}|${numero}|${pin}`);
   const buf = await globalThis.crypto.subtle.digest('SHA-256', data);

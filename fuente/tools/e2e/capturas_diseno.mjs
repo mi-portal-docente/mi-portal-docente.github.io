@@ -207,7 +207,7 @@ try {
     ];
     for (const v of VISTAS) {
       const A = await contexto('alu-' + v.tag, { width: v.w, height: v.h });
-      await A.pg.goto(BASE + '#asig/proy2'); await loginAlumno(A.pg, codigo, 7, '2580');
+      await A.pg.goto(BASE + '#asig/proy2'); await loginAlumno(A.pg, codigo, 7, '258000');
       await A.pg.waitForSelector('#asig .as-tabs, #asig', { timeout: 30000 });
       await A.pg.waitForTimeout(800);
       for (const p of pantallasAlu) {

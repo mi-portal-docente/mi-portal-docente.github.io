@@ -29,7 +29,7 @@ export default async function ({ T, BASE, ok, shot, docREST, pegarJSON, guardarJ
   await pg.waitForSelector(`#asTrabajo .cl-it.pub[data-item="${id}"]`, { timeout: 15000 });
   ok('publicar tras editar: las soluciones se conservan', /voltio/.test(JSON.stringify(await docREST('claves/' + id))));
   // ---- alumno
-  const A = await T.alumno(T.GE, 11, '4321', { width: 1280, height: 950 });
+  const A = await T.alumno(T.GE, 11, '432100', { width: 1280, height: 950 });
   A.pg.on('pageerror', (e) => console.log('PAGEERR', e.message)); A.pg.on('console', (m) => { if (m.type() === 'error') console.log('CONSOLE', m.text()); });
   await A.pg.goto(BASE + '#trabajo/' + id); await A.pg.waitForSelector('[data-au=empezar]', { timeout: 20000 });
   await A.pg.click('[data-au=empezar]'); await A.pg.waitForSelector('#auExamen fieldset[data-tipo=clasificar] .ex-cl-chip', { timeout: 20000 });

@@ -96,7 +96,7 @@ const G = await P.pg.evaluate(() => { const g = [...document.querySelectorAll('.
 await asignarEscape({ REST, owner }); // el escape room solo se abre si el profesor lo ha asignado como tarea
 ok('Profesor: grupo de prueba con Proyecto 2º CFGB', !!G.codigo);
 await P.pg.goto(BASE + '#asig/proy2/actividades/escape'); await P.pg.waitForSelector('#escpPin input, #escpPin .esc-est', { timeout: 20000 });
-await P.pg.fill('#escpP1', '4821'); await P.pg.fill('#escpP2', '4821'); await P.pg.locator('[data-p="fijarPin"]').click();
+await P.pg.fill('#escpP1', '482100'); await P.pg.fill('#escpP2', '482100'); await P.pg.locator('[data-p="fijarPin"]').click();
 await P.pg.waitForFunction(() => /Cambiar el PIN/.test(document.querySelector('#escpPin')?.innerText || ''), null, { timeout: 15000 });
 ok('Profesor: PIN del guardián puesto', true);
 const abrirProf = async (al, e) => {
@@ -106,7 +106,7 @@ const abrirProf = async (al, e) => {
 if (!process.env.SOLO_MOVIL) {
 // ============================================================ ALUMNO (ordenador 1280×800)
 const A = await contexto('alumno7'); const pg = A.pg;
-await pg.goto(BASE + '#asig/proy2'); await loginAlumno(pg, G.codigo, 7, '2580');
+await pg.goto(BASE + '#asig/proy2'); await loginAlumno(pg, G.codigo, 7, '258000');
 await pg.waitForSelector('#asig .as-tabs', { timeout: 30000 });
 // como un alumno: pestaña Actividades → tarjeta del escape → «Hacer la actividad»
 await pg.locator('#asig .as-tabs [role=tab]', { hasText: 'Laboratorio' }).click(); await pg.waitForTimeout(1200);
@@ -220,8 +220,8 @@ for (const [k, v] of Object.entries(TP.LIBRETA)) await escribe(pg, '#escC_' + k,
 await foto(pg, 'v4_E2_libreta.png', '#escModal .esc-mcaja');
 await m(A, 'entregar'); await pg.waitForTimeout(400); ok('E2: libreta entregada', !(await M(pg).isVisible()) && /Paso\s*3/i.test(await objetivo(pg)), await pg.locator('#escMsg').innerText().catch(() => ''));
 await pulsa(A, '#escObjetivo [data-e="objetivo"]'); await pg.waitForTimeout(300); await m(A, 'llamar'); await pg.waitForTimeout(500);
-await pg.fill('#escPin', '1111'); await m(A, 'pin'); await pg.waitForTimeout(1200); ok('E2: PIN malo no abre', /incorrecto/i.test(await mtxt(pg)));
-await pg.fill('#escPin', '4821'); await m(A, 'pin'); await pg.waitForTimeout(1500); ok('E2: el PIN del guardián abre la puerta', /Puerta abierta/i.test(await mtxt(pg)));
+await pg.fill('#escPin', '111100'); await m(A, 'pin'); await pg.waitForTimeout(1200); ok('E2: PIN malo no abre', /incorrecto/i.test(await mtxt(pg)));
+await pg.fill('#escPin', '482100'); await m(A, 'pin'); await pg.waitForTimeout(1500); ok('E2: el PIN del guardián abre la puerta', /Puerta abierta/i.test(await mtxt(pg)));
 await m(A, 'usar:puerta'); await pg.waitForTimeout(1200);
 // ---- E3: peligros con explicación escrita y parte de mejora
 ok('E2 → E3', /Mi primer día/.test(await pg.locator('.esc-mapa li.act').innerText()));
@@ -258,7 +258,7 @@ await m(A, 'quien:ambos'); await escribe(pg, '#escC_responsable', 'La empresa ti
 await foto(pg, 'v4_E3_responsable.png', '#escModal .esc-mcaja');
 await m(A, 'entregar'); await pg.waitForTimeout(400); ok('E3: mejora entregada', !(await M(pg).isVisible()) && /Paso\s*3/i.test(await objetivo(pg)));
 await pulsa(A, '#escObjetivo [data-e="objetivo"]'); await pg.waitForTimeout(300); await m(A, 'llamar'); await pg.waitForTimeout(500);
-await pg.fill('#escPin', '4821'); await m(A, 'pin'); await pg.waitForTimeout(1500); await m(A, 'usar:puerta'); await pg.waitForTimeout(1200);
+await pg.fill('#escPin', '482100'); await m(A, 'pin'); await pg.waitForTimeout(1500); await m(A, 'usar:puerta'); await pg.waitForTimeout(1200);
 ok('E3 → E4 (abierta hoy por defecto)', /Jefe de turno/.test(await pg.locator('.esc-mapa li.act').innerText()), (await pg.locator('.esc-mapa').innerText()).replace(/\s+/g, ' '));
 // profesor: cierra la sesión de E4 desde el panel → el alumno vuelve a E3 con aviso; la reabre → entra sin recargar
 await P.pg.waitForSelector('#escpSes [data-p="sesion:E4:cerrar"]', { timeout: 15000 }); await foto(P.pg, 'v4_profesor_sesiones.png', '#escpSes');
@@ -281,7 +281,7 @@ await A.ctx.close();
 }
 // ============================================================ ALUMNO (móvil 390×844, táctil)
 const B = await contexto('alumno8', { width: 390, height: 844 }); const pm = B.pg;
-await pm.goto(BASE + '#asig/proy2/actividades/escape'); await loginAlumno(pm, G.codigo, 8, '1357');
+await pm.goto(BASE + '#asig/proy2/actividades/escape'); await loginAlumno(pm, G.codigo, 8, '135700');
 await pm.waitForSelector('#escModal .esc-intro', { timeout: 30000 }); await foto(pm, 'v4_movil_intro.png');
 const di0 = await dianas(pm); ok('Móvil: botones de la intro ≥44 px', di0.length === 0, di0.join(', '));
 await m(B, 'introsig'); await m(B, 'introsig'); await m(B, 'introfin'); await pm.waitForSelector('#escModal .esc-tap', { timeout: 5000 });

@@ -10,14 +10,14 @@ Bundled license information:
 @firebase/util/dist/index.esm.js:
 @firebase/util/dist/index.esm.js:
 @firebase/logger/dist/esm/index.esm.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
 @firebase/firestore/dist/index.esm.js:
   /**
    * @license
@@ -38,11 +38,11 @@ Bundled license information:
 
 @firebase/util/dist/index.esm.js:
 @firebase/util/dist/index.esm.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
 @firebase/firestore/dist/index.esm.js:
   /**
    * @license
@@ -99,12 +99,12 @@ Bundled license information:
 @firebase/component/dist/esm/index.esm.js:
 @firebase/app/dist/esm/index.esm.js:
 @firebase/app/dist/esm/index.esm.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
   /**
    * @license
    * Copyright 2019 Google LLC
@@ -123,47 +123,47 @@ Bundled license information:
    */
 
 @firebase/util/dist/index.esm.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
 @firebase/firestore/dist/index.esm.js:
 @firebase/firestore/dist/index.esm.js:
 @firebase/firestore/dist/index.esm.js:
@@ -286,8 +286,24 @@ firebase/app/dist/esm/index.esm.js:
    * See the License for the specific language governing permissions and
    * limitations under the License.
    */
+  /**
+   * @license
+   * Copyright 2026 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   */
 
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
 @firebase/firestore/dist/index.esm.js:
   /**
    * @license
@@ -306,8 +322,8 @@ firebase/app/dist/esm/index.esm.js:
    * limitations under the License.
    */
 
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
   /**
    * @license
    * Copyright 2020 Google LLC
@@ -341,7 +357,7 @@ firebase/app/dist/esm/index.esm.js:
    * limitations under the License.
    */
 
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
   /**
    * @license
    * Copyright 2020 Google LLC
@@ -391,7 +407,7 @@ firebase/app/dist/esm/index.esm.js:
    * limitations under the License.
    */
 
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
 @firebase/firestore/dist/index.esm.js:
   /**
    * @license
@@ -426,7 +442,7 @@ firebase/app/dist/esm/index.esm.js:
    * limitations under the License.
    */
 
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
   /**
    * @license
    * Copyright 2019 Google LLC
@@ -460,7 +476,7 @@ firebase/app/dist/esm/index.esm.js:
    * limitations under the License.
    */
 
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
   /**
    * @license
    * Copyright 2019 Google LLC
@@ -510,7 +526,7 @@ firebase/app/dist/esm/index.esm.js:
    * limitations under the License.
    */
 
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
   /**
    * @license
    * Copyright 2020 Google LLC
@@ -560,7 +576,7 @@ firebase/app/dist/esm/index.esm.js:
    * limitations under the License.
    */
 
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
   /**
    * @license
    * Copyright 2020 Google LLC
@@ -610,7 +626,7 @@ firebase/app/dist/esm/index.esm.js:
    * limitations under the License.
    */
 
-@firebase/auth/dist/esm/index-Bz2J43nW.js:
+@firebase/auth/dist/esm/index-C5ZymWcx.js:
   /**
    * @license
    * Copyright 2020 Google LLC
@@ -646,6 +662,22 @@ firebase/app/dist/esm/index.esm.js:
   /**
    * @license
    * Copyright 2021 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   */
+  /**
+   * @license
+   * Copyright 2026 Google LLC
    *
    * Licensed under the Apache License, Version 2.0 (the "License");
    * you may not use this file except in compliance with the License.
@@ -677,14 +709,14 @@ re2js/build/index.js:
   * re2js
   * RE2JS is the JavaScript port of RE2, a regular expression engine that provides linear time matching
   *
-  * @version v2.10.0
+  * @version v2.11.0
   * @author Oleksii Vasyliev
   * @homepage https://github.com/le0pard/re2js#readme
   * @repository [object Object]
   * @license MIT
   */
 
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
   /**
    * @license
    * Copyright 2023 Google LLC
@@ -734,8 +766,8 @@ re2js/build/index.js:
    * limitations under the License.
    */
 
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
   /**
    * @license
    * Copyright 2020 Google LLC
@@ -769,7 +801,7 @@ re2js/build/index.js:
    * limitations under the License.
    */
 
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
   /**
    * @license
    * Copyright 2017 Google LLC
@@ -835,7 +867,7 @@ re2js/build/index.js:
    * limitations under the License.
    */
 
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
   /**
    * @license
    * Copyright 2020 Google LLC
@@ -903,7 +935,7 @@ re2js/build/index.js:
    * limitations under the License.
    */
 
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
   /**
    * @license
    * Copyright 2017 Google LLC
@@ -969,7 +1001,7 @@ re2js/build/index.js:
    * limitations under the License.
    */
 
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
   /**
    * @license
    * Copyright 2022 Google LLC
@@ -1019,7 +1051,7 @@ re2js/build/index.js:
    * limitations under the License.
    */
 
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
   /**
    * @license
    * Copyright 2017 Google LLC
@@ -1053,7 +1085,9 @@ re2js/build/index.js:
    * limitations under the License.
    */
 
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
+@firebase/firestore/dist/index.esm.js:
+@firebase/firestore/dist/index.esm.js:
   /**
    * @license
    * Copyright 2023 Google LLC
@@ -1070,6 +1104,9 @@ re2js/build/index.js:
    * See the License for the specific language governing permissions and
    * limitations under the License.
    */
+
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
   /**
    * @license
    * Copyright 2022 Google LLC
@@ -1103,7 +1140,7 @@ re2js/build/index.js:
    * limitations under the License.
    */
 
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
   /**
    * @license
    * Copyright 2020 Google LLC
@@ -1153,7 +1190,7 @@ re2js/build/index.js:
    * limitations under the License.
    */
 
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
   /**
    * @license
    * Copyright 2019 Google LLC
@@ -1235,7 +1272,7 @@ re2js/build/index.js:
    * limitations under the License.
    */
 
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
   /**
    * @license
    * Copyright 2025 Google LLC
@@ -1285,7 +1322,7 @@ re2js/build/index.js:
    * limitations under the License.
    */
 
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
   /**
    * @license
    * Copyright 2025 Google LLC
@@ -1319,8 +1356,8 @@ re2js/build/index.js:
    * limitations under the License.
    */
 
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
   /**
    * @license
    * Copyright 2024 Google LLC
@@ -1338,9 +1375,8 @@ re2js/build/index.js:
    * limitations under the License.
    */
 
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
   /**
    * @license
    * Copyright 2025 Google LLC
@@ -1358,7 +1394,7 @@ re2js/build/index.js:
    * limitations under the License.
    */
 
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
   /**
    * @license
    * Copyright 2026 Google LLC
@@ -1393,41 +1429,7 @@ re2js/build/index.js:
    * limitations under the License.
    */
 
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
-  /**
-   * @license
-   * Copyright 2022 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   */
-  /**
-   * @license
-   * Copyright 2017 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   */
-
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
   /**
    * @license
    * Copyright 2021 Google LLC
@@ -1461,7 +1463,7 @@ re2js/build/index.js:
    * limitations under the License.
    */
 
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
   // Copyright 2024 Google LLC* @license
   /**
    * @license
@@ -1480,7 +1482,7 @@ re2js/build/index.js:
    * limitations under the License.
    */
 
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
   /**
    * @license
    * Copyright 2017 Google LLC
@@ -1546,7 +1548,7 @@ re2js/build/index.js:
    * limitations under the License.
    */
 
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
   /**
    * @license
    * Copyright 2017 Google LLC
@@ -1612,7 +1614,7 @@ re2js/build/index.js:
    * limitations under the License.
    */
 
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
   /**
    * @license
    * Copyright 2018 Google LLC
@@ -1630,7 +1632,7 @@ re2js/build/index.js:
    * limitations under the License.
    */
 
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
   /**
    * @license
    * Copyright 2017 Google LLC
@@ -1664,7 +1666,7 @@ re2js/build/index.js:
    * limitations under the License.
    */
 
-@firebase/firestore/dist/common-aOCKfaeU.esm.js:
+@firebase/firestore/dist/common-DULEIZTY.esm.js:
   /**
    * @license
    * Copyright 2024 Google LLC
@@ -1700,25 +1702,6 @@ re2js/build/index.js:
   /**
    * @license
    * Copyright 2020 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   */
-
-@firebase/firestore/dist/index.esm.js:
-@firebase/firestore/dist/index.esm.js:
-  /**
-   * @license
-   * Copyright 2023 Google LLC
    *
    * Licensed under the Apache License, Version 2.0 (the "License");
    * you may not use this file except in compliance with the License.

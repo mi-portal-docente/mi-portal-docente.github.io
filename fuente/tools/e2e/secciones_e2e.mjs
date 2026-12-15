@@ -251,7 +251,7 @@ try {
 
   // ---------------------------------------------------------------- alumno
   const A = await contexto('alumno');
-  await A.pg.goto(BASE); await loginAlumno(A.pg, G.codigo, 3, '4321');
+  await A.pg.goto(BASE); await loginAlumno(A.pg, G.codigo, 3, '432100');
   await A.pg.waitForSelector('.pchip-who', { timeout: 30000 });
   await A.pg.goto(BASE + '#asig/eee');
   await A.pg.waitForFunction(() => location.hash === '#asig/eee/avisos', null, { timeout: 15000 });
@@ -291,7 +291,7 @@ try {
 
   // ---------------------------------------------------------------- móvil
   const M = await contexto('alumno-movil', { width: 390, height: 844 });
-  await M.pg.goto(BASE); await loginAlumno(M.pg, G.codigo, 4, '4321');
+  await M.pg.goto(BASE); await loginAlumno(M.pg, G.codigo, 4, '432100');
   await M.pg.waitForSelector('.pchip-who', { timeout: 30000 });
   await M.pg.goto(BASE + '#asig/eee/tareas'); await M.pg.waitForSelector('#asTrabajo .cl-it', { timeout: 15000 });
   const barra = await M.pg.$eval('#asig .as-tabs', (n) => { const r = n.getBoundingClientRect(); const cs = getComputedStyle(n); return { pos: cs.position, bottom: Math.round(innerHeight - r.bottom), w: r.width, scroll: n.scrollWidth > n.clientWidth || n.scrollWidth <= n.clientWidth }; });

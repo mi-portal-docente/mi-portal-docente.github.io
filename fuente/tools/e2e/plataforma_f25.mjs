@@ -40,7 +40,7 @@ export default async function ({ T, BASE, ok, docREST, pegarJSON, guardarJSON })
   ok('F25 · por defecto: el cuaderno de Proyecto lista los 8 nº, ninguno de baja', (await filasP()).length === 8 && (await filasP()).every((f) => !f.baja));
 
   // alumnos 5 y 4: ven EEE y Proyecto con la tarea
-  const A5 = await T.alumno(G, 5, '5555', { width: 1280, height: 820 }); const A4 = await T.alumno(G, 4, '4444', { width: 1280, height: 820 });
+  const A5 = await T.alumno(G, 5, '555500', { width: 1280, height: 820 }); const A4 = await T.alumno(G, 4, '444400', { width: 1280, height: 820 });
   const veTarea = async (A, asig, id) => { await A.pg.goto(BASE + '#asig/' + asig + '/tareas'); await A.pg.waitForTimeout(600); return A.pg.waitForSelector(`a.cl-it[data-item="${id}"]`, { timeout: 12000 }).then(() => true).catch(() => false); };
   const itP = await docREST('items/' + idP); ok('F25 · la tarea de Proyecto es de la clase', arr(itP, 'grupos').includes(G.id) && arr(itP, 'visible').includes(G.id), JSON.stringify(itP.fields?.visible) + JSON.stringify(itP.fields?.grupos));
   ok('F25 · antes: el nº 5 ve la tarea de Proyecto y la de EEE', await veTarea(A5, 'proy2', idP) && await veTarea(A5, 'eee', idE));
@@ -73,7 +73,7 @@ export default async function ({ T, BASE, ok, docREST, pegarJSON, guardarJSON })
   await foto(A5.pg, 'c_03_alumno_baja_proyecto');
   ok('F25 · el nº 4 sigue viendo las dos', await veTarea(A4, 'proy2', idP) && await veTarea(A4, 'eee', idE));
   // entrar de nuevo con el mismo código, nº y PIN
-  await A5.ctx.close(); const A5b = await T.alumno(G, 5, '5555', { width: 1280, height: 820 });
+  await A5.ctx.close(); const A5b = await T.alumno(G, 5, '555500', { width: 1280, height: 820 });
   ok('F25 · al volver a entrar el nº 5 sigue sin Proyecto y con EEE', !(await veTarea(A5b, 'proy2', idP)) && await veTarea(A5b, 'eee', idE));
   await A5b.pg.goto(BASE + '#trabajo/' + idP); await A5b.pg.waitForTimeout(1200);
   ok('F25 · y no abre la tarea de Proyecto por su enlace directo', !(await A5b.pg.$(`.au-trabajo, .au-entrega, form[data-au]`)));

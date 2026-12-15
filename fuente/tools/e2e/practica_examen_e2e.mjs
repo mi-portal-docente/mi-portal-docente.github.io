@@ -91,7 +91,7 @@ try {
 
   // --- alumno
   const A = await contexto('alumno', { width: 1440, height: 900 }); const pg = A.pg;
-  await pg.goto(BASE); await loginAlumno(pg, G.codigo, 3, '4321'); await pg.waitForSelector('.pchip-who', { timeout: 30000 });
+  await pg.goto(BASE); await loginAlumno(pg, G.codigo, 3, '432100'); await pg.waitForSelector('.pchip-who', { timeout: 30000 });
   // espía: ninguna llamada a PORTAL.entregar durante la práctica
   const espia = () => pg.evaluate(() => { if (window.__espia) return; window.__espia = true; const o = window.PORTAL.entregar; window.PORTAL.entregar = function () { sessionStorage.setItem('__entregas', String(+(sessionStorage.getItem('__entregas') || 0) + 1)); sessionStorage.setItem('__pila', (sessionStorage.getItem('__pila') || '') + JSON.stringify([arguments[0]?.practica, arguments[0]?.titulo]) + new Error().stack + ' || '); return o.apply(this, arguments); }; });
   await espia();

@@ -22,7 +22,7 @@ export default async function ({ T, BASE, ok, docREST, pegarJSON, guardarJSON, l
   await pg.waitForSelector('#apItemForm [name=estado][value=publicar]', { timeout: 15000 });
   await pg.check('#apItemForm [name=estado][value=publicar]'); await pg.click('#apItemForm button[type=submit]');
   await pg.waitForSelector(`#asTrabajo .cl-it.pub[data-item="${id}"]`, { timeout: 15000 });
-  const A = await T.alumno(T.GE, 31, '4321', { width: 1280, height: 1000 });
+  const A = await T.alumno(T.GE, 31, '432100', { width: 1280, height: 1000 });
   await A.pg.goto(BASE + '#trabajo/' + id); await A.pg.waitForSelector('[data-au=empezar]', { timeout: 20000 });
   await A.pg.click('[data-au=empezar]'); await A.pg.waitForSelector('#auExamen fieldset[data-q=t1]', { timeout: 20000 });
   await A.pg.check('fieldset[data-q=t1] input[value="0"]'); await A.pg.check('fieldset[data-q=v1] input[value="true"]'); await A.pg.fill('fieldset[data-q=c1] input', 'ohmio');

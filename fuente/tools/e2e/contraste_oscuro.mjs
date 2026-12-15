@@ -343,7 +343,7 @@ ${CSS.map((c) => `<link rel="stylesheet" href="${ORIGIN}/${c}?v=${Date.now()}">`
       <div class="gs-main">
         <div class="gs-sum"><span class="gs-big">12</span><span class="gs-sum-t"><b>alumnos</b><span>1 grupo de EEE 2º CFGB</span></span><span class="gs-sum-a"><a class="btn primary" href="#g">Grupos y códigos</a></span></div>
         <div class="gs-list">
-          <a class="gs-row" href="#g"><span class="gs-ri">★</span><span class="gs-rt"><b>2º CFGB</b><span class="gs-desc">Código AMPER-782 · 12 alumnos</span></span><span class="gs-re">›</span></a>
+          <a class="gs-row" href="#g"><span class="gs-ri">★</span><span class="gs-rt"><b>2º CFGB</b><span class="gs-desc">Código FARO-472 · 12 alumnos</span></span><span class="gs-re">›</span></a>
           <button type="button" class="gs-row"><span class="gs-ri">↓</span><span class="gs-rt"><b>Importar JSON</b><span class="gs-desc">Elementos o secciones desde un archivo</span></span><span class="gs-re">›</span></button>
           <li class="sg-fila gs-row"><span class="gs-ri">T</span><span class="gs-rt"><b>Teoría</b><span class="gs-desc">2 elementos</span></span><span class="gs-re"><button type="button" class="btn tiny">Subir</button></span></li>
         </div>

@@ -64,7 +64,7 @@ export default async function ({ T, BASE, ok, shot, docREST, pegarJSON, guardarJ
   await pg.waitForSelector(`#asTrabajo .cl-it.pub[data-item="${id}"]`, { timeout: 15000 });
 
   // ------------------------------------------------------------- alumno de 1º Bach
-  const B = T.B5 || await T.alumno(T.GB, 5, '4321', { width: 1280, height: 860 }); T.B5 = B;
+  const B = T.B5 || await T.alumno(T.GB, 5, '432100', { width: 1280, height: 860 }); T.B5 = B;
   await B.pg.goto(BASE + '#cdpc1/p5/variable');
   await B.pg.waitForSelector('.lg-tarea', { timeout: 20000 });
   ok('alumno: el reto asignado se marca como tarea y tiene «Entregar»', !!(await B.pg.$('[data-p5a=entregar]')));

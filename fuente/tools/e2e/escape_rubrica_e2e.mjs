@@ -112,7 +112,7 @@ try {
   await P.pg.click('[data-e="vista:juego"]').catch(() => {}); await P.pg.waitForTimeout(3000);
   await sh(P.pg, 'probar_profesor');
   ok('Probar: no crea tareas ni cambia los apartados del grupo', (await listar('items')).length === items0 && JSON.stringify((await leer(`grupos/${g}`)).fields.apartados || null) === grupo0);
-  const A = await contexto('alumno7'); await A.pg.goto(BASE + '#asig/proy2'); await loginAlumno(A.pg, G.codigo, 7, '1357'); await A.pg.waitForSelector('#asig .as-tabs', { timeout: 30000 });
+  const A = await contexto('alumno7'); await A.pg.goto(BASE + '#asig/proy2'); await loginAlumno(A.pg, G.codigo, 7, '135790'); await A.pg.waitForSelector('#asig .as-tabs', { timeout: 30000 });
   await A.pg.goto(BASE + '#asig/proy2/actividades/escape'); await A.pg.waitForTimeout(3000);
   const acc = await A.pg.locator('#escRoot [data-acceso]').first().getAttribute('data-acceso').catch(() => null);
   ok('tras «Probar», el alumno sigue sin poder empezar (no asignada)', acc === 'cerrado', String(acc));

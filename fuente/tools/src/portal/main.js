@@ -26,7 +26,7 @@ import { crearConcurso } from './concurso-ui.js';
 
 // Laboratorio incrustado en una «Explicación interactiva» (index.html?incrustado=1#…): sin cabecera ni menús.
 try { if (new URLSearchParams(location.search).has('incrustado')) document.documentElement.classList.add('incrustado'); } catch (e) { /* nada */ }
-import { pinValido, hashPin } from '../lms/modelo.js';
+import { pinValido, pinNuevoValido, hashPin } from '../lms/modelo.js';
 import { montarChipSesion, resumenDispositivo } from './sesion-chip.js';
 
 const ACC = window.__portalAcceso || {};
@@ -49,6 +49,7 @@ const ERR = {
   horario: 'Este grupo está fuera de su horario de acceso.',
   numero: 'Elige tu número de lista.',
   pin: 'Escribe tu PIN: de 4 a 8 cifras.',
+  pinCorto: 'Es la primera vez que entras con este número: inventa un PIN de 6 a 8 cifras y apúntalo.',
   bloqueado: 'Este número de lista está de baja (bloqueado por el profesor). Habla con él para que lo dé de alta.',
   pinMal: 'Ese número de lista ya tiene otro PIN. Si lo has olvidado (o no eres tú), pide al profesor que lo reinicie.',
   red: 'No se puede conectar con el portal. Comprueba la conexión a Internet y vuelve a intentarlo.',
@@ -252,8 +253,8 @@ function gateHTML() {
           <label for="gate-num" class="gate-l2">Número de lista</label>
           <select id="gate-num" name="numero">${opts}</select>
           <label for="gate-pin" class="gate-l2">Tu PIN personal</label>
-          <input id="gate-pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" placeholder="4 a 8 cifras">
-          <p class="gate-pin-ayuda">¿Primera vez? Inventa un PIN y apúntalo: con él verás tus tareas y notas desde cualquier ordenador.</p>
+          <input id="gate-pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" placeholder="Tu PIN">
+          <p class="gate-pin-ayuda">¿Primera vez? Inventa un PIN de 6 a 8 cifras y apúntalo: con él verás tus tareas y notas desde cualquier ordenador.</p>
           <button type="submit" class="gate-go">Entrar</button>
           <p class="gate-err" id="gate-err-a" role="alert" hidden></p>
           <p class="gate-priv">No se pide tu nombre ni tu correo: el profesor solo ve tu grupo y tu número de lista. Tu PIN no se guarda: solo una huella cifrada.</p>
@@ -356,7 +357,8 @@ async function entrarComoAlumno() {
       throw e;
     }
     // PIN: si este nº aún no tenía, se registra ahora (la primera vez). Si otro se adelantó con otro PIN, no se entra.
-    const nuevo = await registrarPin(c.grupo, numero, h);
+    const nuevo = await registrarPin(c.grupo, numero, h, pinNuevoValido(pin));
+    if (nuevo === 'corto') { await deleteDoc(doc(db, 'sesiones', user.uid)).catch(() => { }); ocupado(false, btn); fallo('alumno', ERR.pinCorto); pinEl.value = ''; pinEl.focus(); return; }
     if (nuevo === null) { await deleteDoc(doc(db, 'sesiones', user.uid)).catch(() => { }); ocupado(false, btn); fallo('alumno', ERR.pinMal); pinEl.value = ''; return; }
     if (nuevo) { try { sessionStorage.setItem('portal.pinNuevo', '1'); } catch (er) { } }
     registrarAcceso(c.grupo, numero);
@@ -369,10 +371,12 @@ async function entrarComoAlumno() {
   }
 }
 
-// true = PIN nuevo registrado · false = ya estaba y coincide · null = no coincide
-async function registrarPin(grupo, numero, h) {
+// true = PIN nuevo registrado · false = ya estaba y coincide · null = no coincide · 'corto' = es nuevo y no tiene 6 cifras
+// (los PIN de 4–5 cifras que ya estaban guardados siguen valiendo: solo se pide 6 al crear uno).
+async function registrarPin(grupo, numero, h, largoOk = true) {
   const ref = doc(fb.db, 'pines', `${grupo}_${numero}`);
   try { const d = await getDoc(ref); if (d.exists()) return false; } catch (e) { /* no existe o no coincide */ }
+  if (!largoOk) return 'corto';
   try { await setDoc(ref, { h, creado: serverTimestamp() }); return true; } catch (e) { return null; }
 }
 

@@ -57,7 +57,7 @@ export function crearEscapeFB({ fb, rol, ses, idAl }) {
     // ---------------- profesor
     async hayPin() { try { return (await getDoc(doc(db(), 'escapeConf', 'pin'))).exists(); } catch (e) { return sinPermiso(e) ? 'sinReglas' : false; } },
     async fijarPin(pin) {
-      if (!/^[0-9]{4,8}$/.test(String(pin))) throw new Error('El PIN tiene que tener de 4 a 8 cifras.');
+      if (!/^[0-9]{6,8}$/.test(String(pin))) throw new Error('El PIN nuevo tiene que tener de 6 a 8 cifras.');
       const sal = salAleatoria(); const hash = await sha256hex(sal + pin);
       await setDoc(doc(db(), 'escapeConf', 'pin'), { sal, hash, fecha: serverTimestamp() });
     },

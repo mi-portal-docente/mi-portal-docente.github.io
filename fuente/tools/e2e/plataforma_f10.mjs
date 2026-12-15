@@ -34,7 +34,7 @@ export default async function ({ T, BASE, ok, shot, docREST, pegarJSON, guardarJ
   await pg.waitForSelector(`#asTrabajo .cl-it.pub[data-item="${id}"]`, { timeout: 15000 });
   // dos alumnos entregan
   for (const n of [7, 8]) {
-    const A = await T.alumno(T.GE, n, '4321', { width: 1100, height: 800 });
+    const A = await T.alumno(T.GE, n, '432100', { width: 1100, height: 800 });
     await A.pg.goto(BASE + '#trabajo/' + id); await A.pg.waitForSelector('#enForm [name=texto]', { timeout: 20000 });
     await A.pg.fill('#enForm [name=texto]', `Respuesta del nº ${n}: V = I · R. En el último, la corriente se reduce a la mitad.`);
     await A.pg.click('[data-en=entregar]'); await A.pg.waitForSelector('.en-chip.en-entregado', { timeout: 15000 });

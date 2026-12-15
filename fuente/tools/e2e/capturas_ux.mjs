@@ -63,7 +63,7 @@ if (FASE === 'despues') {
 const A = await contexto('alumno');
 await A.pg.goto(BASE + (FASE === 'antes' ? '#eee' : '#asig/eee'));
 await A.pg.waitForSelector('#gate-body:not([hidden])', { timeout: 20000 });
-await A.pg.fill('#gate-code', COD); await A.pg.selectOption('#gate-num', '3'); await A.pg.fill('#gate-pin', '5555'); await A.pg.click('#gate-alumno .gate-go');
+await A.pg.fill('#gate-code', COD); await A.pg.selectOption('#gate-num', '3'); await A.pg.fill('#gate-pin', '555500'); await A.pg.click('#gate-alumno .gate-go');
 await A.pg.waitForFunction(() => document.querySelector('.cl-it, .cl-post'), null, { timeout: 30000 });
 await espera(A.pg, 1500);
 const TA = FASE === 'antes'
@@ -77,7 +77,7 @@ if (FASE === 'despues') {
   const M = await contexto('alumno-movil', { width: 390, height: 844 });
   await M.pg.goto(BASE + '#asig/eee'); await M.pg.waitForSelector('#gate-body:not([hidden])', { timeout: 20000 });
   await M.pg.screenshot({ path: SHOTS + 'movil_entrada.png' });
-  await M.pg.fill('#gate-code', COD); await M.pg.selectOption('#gate-num', '4'); await M.pg.fill('#gate-pin', '4444'); await M.pg.click('#gate-alumno .gate-go');
+  await M.pg.fill('#gate-code', COD); await M.pg.selectOption('#gate-num', '4'); await M.pg.fill('#gate-pin', '444400'); await M.pg.click('#gate-alumno .gate-go');
   await M.pg.waitForFunction(() => document.querySelector('.cl-it, .cl-post'), null, { timeout: 30000 }); await espera(M.pg, 1200);
   await M.pg.screenshot({ path: SHOTS + 'movil_alumno_tablon.png' });
   await foto(M.pg, '#asig/eee/actividades', 'movil_alumno_actividades', 4500);

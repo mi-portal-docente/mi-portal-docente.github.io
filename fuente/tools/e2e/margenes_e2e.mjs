@@ -196,7 +196,7 @@ try {
   let num = 1;
   for (const rol of ROLES) for (const size of SIZES) {
     const { ctx, pg } = await contexto(`${rol}-${size.join('x')}`, size);
-    if (rol === 'alumno') { await pg.goto(BASE); await loginAlumno(pg, G.codigo, num++, '4321'); await pg.waitForSelector('.pchip-who, #sesCaja', { timeout: 30000 }); }
+    if (rol === 'alumno') { await pg.goto(BASE); await loginAlumno(pg, G.codigo, num++, '432100'); await pg.waitForSelector('.pchip-who, #sesCaja', { timeout: 30000 }); }
     else { await pg.goto(BASE); await loginGoogle(pg, 'profe@test.es'); await pg.waitForSelector('#pnGrupoForm, .pchip-who', { timeout: 30000 }); }
     await pg.waitForTimeout(800);
     for (const r of (SOLO || (rol === 'alumno' ? RUTAS_ALU : RUTAS_PROF))) await revisar(pg, rol, size, r);

@@ -22,7 +22,7 @@ export default async function ({ T, BASE, ok, shot, docREST, pegarJSON, guardarJ
   const tid = `${id}_${T.GE.id}_6`;
   // La interfaz se actualiza antes de que el servidor confirme: se espera a que el trabajo llegue (máx. 10 s).
   const esperaTr = async (p) => { let x = null; for (let i = 0; i < 20; i++) { x = await docREST('trabajos/' + tid); if (p(x)) break; await new Promise((r) => setTimeout(r, 500)); } return x; };
-  const A = await T.alumno(T.GE, 6, '4321', { width: 1280, height: 900 });
+  const A = await T.alumno(T.GE, 6, '432100', { width: 1280, height: 900 });
   await A.pg.goto(BASE + '#trabajo/' + id); await A.pg.waitForSelector('#enForm [name=texto]', { timeout: 20000 });
   ok('alumno: la tarea empieza «Sin empezar» con Guardar, Entregar e Imprimir', /Sin empezar/.test(await A.pg.textContent('.en-cab')) && !!(await A.pg.$('[data-en=guardar]')) && !!(await A.pg.$('[data-en=imprimir]')));
   // ---- borrador con guardado automático
@@ -107,7 +107,7 @@ export default async function ({ T, BASE, ok, shot, docREST, pegarJSON, guardarJ
   ok('migración: el profesor no la ve duplicada', (await pg.$$(`#pnTabla tr[data-ent*="_6_c2"]`)).length === 1);
   // el alumno (otro ordenador: otro uid) ve su práctica calificada
   await A.ctx.close();
-  const B = await T.alumno(T.GE, 6, '4321', { width: 1280, height: 900 });
+  const B = await T.alumno(T.GE, 6, '432100', { width: 1280, height: 900 });
   await B.pg.goto(BASE + '#mis-trabajos'); await B.pg.waitForSelector('.mt-t', { timeout: 15000 });
   await B.pg.waitForFunction(() => /Práctica 2/.test(document.querySelector('.mt-t')?.textContent || ''), null, { timeout: 15000 });
   const mt2 = await B.pg.textContent('.mt-t');

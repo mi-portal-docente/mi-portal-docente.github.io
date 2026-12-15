@@ -23,7 +23,7 @@ export default async function ({ T, BASE, ok, shot, docREST, pegarJSON, guardarJ
   ok('PIAC importado y publicado: equipos asignados al grupo (mapas para las reglas)', docP.includes('grupoDe') && docP.includes(T.GE.id) && /Autoría/.test(docP));
   await pg.goto(BASE + '#trabajo/' + idP); await pg.waitForSelector('.pi-conf textarea', { timeout: 15000, state: 'attached' });
   ok('profesor: equipos editables como «Nombre: nº, nº»', /Equipo Sol: 1, 2, 3/.test(await pg.inputValue('.pi-conf textarea')));
-  const A = T.A3 || await T.alumno(T.GE, 3, '4321', { width: 1280, height: 860 }); T.A3 = A;
+  const A = T.A3 || await T.alumno(T.GE, 3, '432100', { width: 1280, height: 860 }); T.A3 = A;
   await A.pg.goto(BASE + '#trabajo/' + idP); await A.pg.waitForSelector('.pi-eq', { timeout: 20000 });
   ok('alumno nº 3: ve su equipo (Equipo Sol) con los nº de lista', /Equipo Sol.*Tú \(nº 3\)/.test(await A.pg.textContent('.pi-eq')));
   await A.pg.fill('[data-pf=tarea] [name=texto]', 'Montar el sensor de temperatura'); await A.pg.selectOption('[data-pf=tarea] [name=resp]', '3');
@@ -71,7 +71,7 @@ export default async function ({ T, BASE, ok, shot, docREST, pegarJSON, guardarJ
   let trR = ''; for (let i = 0; i < 10 && !/Hecha de nuevo/.test(trR); i++) { trR = JSON.stringify(await docREST(`trabajos/${idR}_${T.GE.id}_3`)); if (!/Hecha de nuevo/.test(trR)) await A.pg.waitForTimeout(500); }
   ok('el nº 3 entrega la recuperación', /Hecha de nuevo/.test(trR));
   await shot(A.pg, 'f8_recuperacion_alumno');
-  const A4 = await T.alumno(T.GE, 4, '4321', { width: 1280, height: 860 });
+  const A4 = await T.alumno(T.GE, 4, '432100', { width: 1280, height: 860 });
   await A4.pg.goto(BASE + '#asig/eee/trabajo'); await A4.pg.waitForSelector('#asTrabajo', { timeout: 20000 }); await A4.pg.waitForTimeout(2500);
   const lista4 = await A4.pg.textContent('#asTrabajo');
   await A4.pg.goto(BASE + '#trabajo/' + idR); await A4.pg.waitForSelector('#aula .au-vacio', { timeout: 20000 });

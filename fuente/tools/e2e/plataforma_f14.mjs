@@ -11,7 +11,7 @@ export default async function ({ T, BASE, ok, shot, docREST, pegarJSON, guardarJ
   await pg.waitForSelector('#apItemForm [name=estado][value=publicar]', { timeout: 15000 });
   await pg.check('#apItemForm [name=estado][value=publicar]'); await pg.click('#apItemForm button[type=submit]');
   await pg.waitForSelector(`#asTrabajo .cl-it.pub[data-item="${id}"]`, { timeout: 15000 });
-  const A = await T.alumno(T.GE, 14, '4321', { width: 1280, height: 950 });
+  const A = await T.alumno(T.GE, 14, '432100', { width: 1280, height: 950 });
   await A.pg.goto(BASE + '#trabajo/' + id); await A.pg.waitForSelector('#enForm [name=texto]', { timeout: 20000 });
   await A.pg.fill('#enForm [name=texto]', 'Un fusible protege el circuito de las sobreintensidades.');
   await A.pg.click('[data-en=entregar]'); await A.pg.waitForSelector('.en-chip.en-entregado', { timeout: 15000 });

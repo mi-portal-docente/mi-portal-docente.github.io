@@ -89,7 +89,7 @@ export default async function ({ T, BASE, ok, shot, docREST, pegarJSON, guardarJ
   await pg.check('#apItemForm [name=estado][value=publicar]'); await pg.click('#apItemForm button[type=submit]');
   await pg.waitForSelector(`#asTrabajo .cl-it.pub[data-item="${id}"]`, { timeout: 15000 });
   // ------------------------------------------------------------- alumno
-  const B = T.B5 || await T.alumno(T.GB, 5, '4321', { width: 1280, height: 860 }); T.B5 = B;
+  const B = T.B5 || await T.alumno(T.GB, 5, '432100', { width: 1280, height: 860 }); T.B5 = B;
   await B.pg.goto(BASE + '#trabajo/' + id);
   await B.pg.waitForSelector('.ifl [data-ir="0"]', { timeout: 20000 });
   await B.pg.fill('[data-ir="0"]', '10'); await B.pg.click('[data-ic="0"]');

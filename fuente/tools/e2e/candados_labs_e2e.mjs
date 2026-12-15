@@ -56,7 +56,7 @@ try {
   ok((await apartadosDe(gid)).every((x) => !x.startsWith('cerradas:')), 'por defecto el grupo no tiene ningún candado de laboratorio (todo abierto)', (await apartadosDe(gid)).join(','));
 
   // ---- alumno nº 3: entra a Laboratorio, todo abierto; se guarda un avance local en Circuitos
-  const A = await contexto('alumno3'); await A.pg.goto(BASE + '#asig/eee/laboratorio'); await loginAlumno(A.pg, G.codigo, 3, '5555');
+  const A = await contexto('alumno3'); await A.pg.goto(BASE + '#asig/eee/laboratorio'); await loginAlumno(A.pg, G.codigo, 3, '555500');
   await A.pg.waitForSelector('.ap-grid .ap-card', { timeout: 60000 }).catch(async (e) => { console.log('DEPURA', A.pg.url(), (await A.pg.locator('body').innerText()).slice(0, 600).replace(/\n+/g, ' | ')); throw e; });
   ok(await A.pg.locator('.ap-grid a.ap-card').count() === 3 && await A.pg.locator('.ap-card.cerrada').count() === 0, 'alumno: ESP32, Circuitos y Vivienda abiertos (como siempre)');
   const AV = await A.pg.evaluate(() => { const amb = window.PORTAL.ambito(); const k = 'circ:v1:u:' + amb + ':done:c1'; localStorage.setItem(k, 'true'); return k; });
