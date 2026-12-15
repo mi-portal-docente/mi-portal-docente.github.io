@@ -3,11 +3,25 @@
 // los comentarios con una consulta de grupo y las imágenes / modelos solo de los trabajos que los usan.
 import { collection, collectionGroup, doc, getDoc, getDocs, query, where, documentId, writeBatch, setDoc, deleteDoc, Timestamp } from 'firebase/firestore';
 import { confirmar, pedirTexto } from './dialogo.js';
-import { FORMATO_COPIA, COLECCIONES_CURSO, aJSON, trozos, imagenesDe, nombreCopia, resumenCopia, alumnadoCopia, confirmacionOk } from '../lms/copia.js';
+import { FORMATO_COPIA, COLECCIONES_CURSO, COLECCIONES_EXTRA, aJSON, trozos, imagenesDe, nombreCopia, resumenCopia, alumnadoCopia, confirmacionOk } from '../lms/copia.js';
 
 async function porCampo(db, col, campo, valores) {
   const out = [];
   for (const T of trozos(valores)) { if (!T.length) continue; const qs = await getDocs(query(collection(db, col), where(campo, 'in', T))); qs.forEach((d) => out.push(d)); }
+  return out;
+}
+// Evidencias extra (ver COLECCIONES_EXTRA): por grupo del curso o por elemento. escapeProf no tiene grupo: se lee
+// por el id de cada alumno que aparece en «escape». Cada colección por separado y sin lanzar error.
+async function leerExtra(db, grupos, items, aviso) {
+  const out = {};
+  for (const c of COLECCIONES_EXTRA) {
+    const valores = c.por === 'grupo' ? grupos : items;
+    if (!valores.length) { out[c.col] = []; continue; }
+    aviso(`Leyendo ${c.col}…`);
+    out[c.col] = await porCampo(db, c.col, c.por === 'grupo' ? 'grupo' : 'item', valores).catch(() => []);
+  }
+  const als = [...new Set((out.escape || []).map((d) => d.id))];
+  out.escapeProf = als.length ? await porCampo(db, 'escapeProf', documentId(), als).catch(() => []) : [];
   return out;
 }
 // Lee todo el curso. Devuelve { copia (JSON), refs (para borrar) }.
@@ -40,9 +54,14 @@ export async function leerCurso(db, curso, aviso = () => { }) {
     }
   }
   const G = await getDocs(query(collection(db, 'grupos'), where('curso', '==', cid))).catch(() => null);
+  // Evidencias que no van ligadas a un elemento del curso (laboratorios, escape, pruebas, despachos): se leen por grupo
+  // o por elemento y entran en la copia, pero NO en «refs», así que la limpieza no las borra. Si una lectura falla,
+  // la copia sigue sin ella (nunca se interrumpe la exportación).
+  const extra = await leerExtra(db, G ? G.docs.map((d) => d.id) : [], items, aviso);
   const copia = { formato: FORMATO_COPIA, fecha: new Date().toISOString(), curso: { ...aJSON(curso), id: cid },
     grupos: G ? G.docs.map((d) => ({ id: d.id, ...aJSON(d.data()) })) : [], colecciones: {}, subcolecciones: {} };
   for (const [col, L] of Object.entries(docs)) { copia.colecciones[col] = L.map((d) => ({ id: d.id, ...aJSON(d.data()) })); L.forEach((d) => refs.push({ col, ref: d.ref })); }
+  for (const [col, L] of Object.entries(extra)) { if (L.length) copia.colecciones[col] = L.map((d) => ({ id: d.id, ...aJSON(d.data()) })); }
   for (const [s, L] of Object.entries(sub)) { copia.subcolecciones[s] = L.map((d) => ({ trabajo: d.ref.parent.parent.id, id: d.id, ...aJSON(d.data()) })); L.forEach((d) => refs.push({ col: s, ref: d.ref })); }
   return { copia, refs };
 }

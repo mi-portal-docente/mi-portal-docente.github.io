@@ -8,6 +8,14 @@ export const COLECCIONES_CURSO = [
   { col: 'trabajos', por: 'curso' }, { col: 'notas', por: 'curso' }, { col: 'versiones', por: 'curso' }, { col: 'registros', por: 'item' },
   { col: 'incidencias', por: 'item' }, { col: 'piac', por: 'item' }, { col: 'piacEval', por: 'item' }, { col: 'respDirecto', por: 'directo' },
 ];
+// Evidencias que no cuelgan de un elemento del curso: entran en «Exportar todo», pero la limpieza NO las borra.
+//  por 'grupo' → where('grupo', 'in', grupos del curso) · por 'item' → where('item', 'in', elementos del curso).
+//  entregas: laboratorios (circuitos, vivienda, ESP32) · escape*: «Rumbo al empleo» · pruebas: bloqueos de la prueba
+//  sin elementos externos · despachos: despacho virtual (PIAC). escapeProf se añade aparte (por id de alumno).
+export const COLECCIONES_EXTRA = [
+  { col: 'entregas', por: 'grupo' }, { col: 'escape', por: 'grupo' }, { col: 'escapeRubrica', por: 'grupo' },
+  { col: 'escapeVoto', por: 'grupo' }, { col: 'pruebas', por: 'item' }, { col: 'despachos', por: 'item' },
+];
 // Valor de Firestore → JSON (las fechas como {"__fecha": "ISO"}).
 export function aJSON(v) {
   if (v == null || typeof v !== 'object') return v;

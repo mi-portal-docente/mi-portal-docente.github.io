@@ -58,3 +58,11 @@ test('copia del curso: nombre AAAAMMDD_SuperProfe_Alumnos_<curso>.json y bytes e
   const bytes = { toBase64: () => 'JVBERg==', toUint8Array: () => new Uint8Array([1]) };
   assert.deepEqual(aJSON({ data: bytes, n: 1 }), { data: { __bytes: 'JVBERg==' }, n: 1 });
 });
+
+// Evidencias de laboratorio, escape, pruebas y despachos: entran en «Exportar todo» y la limpieza no las borra.
+import { COLECCIONES_CURSO as CC, COLECCIONES_EXTRA as CE } from './src/lms/copia.js';
+test('copia del curso: incluye entregas, escape, pruebas y despachos, fuera de lo que borra la limpieza', () => {
+  const extra = CE.map((c) => c.col);
+  for (const col of ['entregas', 'escape', 'escapeRubrica', 'escapeVoto', 'pruebas', 'despachos']) assert.ok(extra.includes(col), col);
+  for (const c of CE) { assert.ok(['grupo', 'item'].includes(c.por)); assert.ok(!CC.some((x) => x.col === c.col), `${c.col} no debe estar en COLECCIONES_CURSO`); }
+});
