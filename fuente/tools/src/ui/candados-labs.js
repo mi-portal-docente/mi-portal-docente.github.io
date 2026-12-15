@@ -42,20 +42,20 @@ export function candadoHTML(asig, clave, nombre, conTexto = false) {
 const listaClaves = (claves) => String(claves || '').split(',').map((x) => x.trim()).filter(Boolean);
 export const evaluaActivo = (asig, claves) => { const K = listaClaves(claves); const conf = portal()?.aula?.configSecciones?.() || null; return K.length > 0 && K.every((k) => cuenta(conf, asig, k)); };
 export function evaluaHTML(asig, claves, nombre, extra = '') {
-  const P = portal(); if (P?.rol !== 'profesor' || !P.guardarEvaluable) return '';
+  const P = portal(); if (P?.rol !== 'profesor' || !P.aula?.guardarEvaluable) return '';
   const si = evaluaActivo(asig, claves);
   const t = `${nombre} · ${si ? 'se evalúa: genera columna de nota en el cuaderno' : 'no se evalúa: en el cuaderno solo cuenta en el % de prácticas realizadas'}.${extra ? ' ' + extra : ''} Pulsa para ${si ? 'no evaluarla' : 'evaluarla'}.`;
   return `<button type="button" class="cx-cand lc-eval ${si ? 'si' : 'no'}" data-lceval="${esc(claves)}" data-lcasig="${esc(asig)}" data-lcnombre="${esc(nombre)}" aria-pressed="${si}" aria-label="${esc(t)}" title="${esc(t)}">${ic('graduation-cap')}</button>`;
 }
 let ocupadoEv = false;
 export async function alternarEvalua(asig, claves, nombre, btn) {
-  const P = portal(); if (P?.rol !== 'profesor' || !P.guardarEvaluable || ocupadoEv) return;
+  const P = portal(); if (P?.rol !== 'profesor' || !P.aula?.guardarEvaluable || ocupadoEv) return;
   const K = listaClaves(claves); if (!K.length) return;
   const si = !evaluaActivo(asig, claves); ocupadoEv = true; if (btn) btn.disabled = true;
   try {
     let conf = P.aula?.configSecciones?.() || null, lista = null;
     for (const k of K) { lista = listaConMarca(conf, asig, k, si); conf = { ...(conf || {}), asig: { ...((conf || {}).asig || {}), ['noeval:' + asig]: lista } }; }
-    await P.guardarEvaluable(asig, lista);
+    await P.aula?.guardarEvaluable(asig, lista);
     aviso(`${nombre}: ${si ? 'se evalúa (tendrá columna de nota en el cuaderno)' : 'no se evalúa (solo cuenta en el % de prácticas realizadas)'}. No se ha cambiado ninguna entrega ni nota.`, 4500);
     return true;
   } catch (e) { aviso('No se ha podido guardar: ' + (e?.message || 'revisa la conexión.'), 5000); return false; }

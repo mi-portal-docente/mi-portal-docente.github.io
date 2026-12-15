@@ -4,6 +4,7 @@ import { leerResultado } from '../act/resultado.js';
 import { entregasExamen, mejorIntento } from '../act/intentos.js';
 import { notaAutoLab, entregaGuiada } from '../circ/oportunidades.js';
 import { seccionDe, esActividad3D } from '../lms/secciones.js';
+import { FAMILIAS, nombreCompleto } from '../lms/nombres-calif.js';
 
 export const ORDEN_SECC_CALIF = { teoria: 0, clase: 1, tareas: 2, test: 3, examenes: 4, laboratorio: 5 };
 
@@ -21,6 +22,7 @@ export function esPractica3D(c) {
 }
 
 export function grupoDeColumna(c, temas) {
+  if (c?.fam && FAMILIAS[c.fam]) return { id: 'lab-' + c.fam, titulo: FAMILIAS[c.fam].nombre + ' · laboratorio', orden: 10000 + FAMILIAS[c.fam].orden };
   if (esPractica3D(c)) return { id: 'practicas3d', titulo: 'Prácticas 3D', orden: 10000 };
   const T = c?.it?.tema && temas && typeof temas.get === 'function' ? temas.get(c.it.tema) : null;
   const n = numeroTemaDe(c?.titulo) ?? numeroTemaDe(T?.nombre) ?? numeroTemaDe(c?.it?.unidadNombre);
@@ -31,8 +33,7 @@ export function grupoDeColumna(c, temas) {
 }
 
 function tipoOrden(c) {
-  if (c.lab) return 6;
-  if (c.pct) return 7;
+  if (c.pct || c.lab) return c.ord ?? 6;
   const s = c.it ? seccionDe(c.it) : 'tareas';
   return ORDEN_SECC_CALIF[s] ?? 3;
 }
@@ -87,7 +88,9 @@ export function htmlCeldaCalif(c, v, { esc, ic, fmtNota, abierta } = {}) {
   const ic_ = ic || (() => '');
   const fmt = fmtNota || ((n) => String(n).replace('.', ','));
   // «% de prácticas realizadas» de un laboratorio: solo un dato, sin nota ni clic
-  if (c?.pct) return `<td class="ap-c ap-pct e-pct" title="${E(`${v.hechas} de ${v.total} prácticas realizadas (guiadas y autónomas). No es una nota.`)}">${v.total ? `<b>${E(v.pct)}</b> %` : '<span class="ap-vacio" aria-hidden="true">—</span>'}</td>`;
+  if (c?.pct) return `<td class="ap-c ap-pct e-pct" data-pct="${E(c.pct)}" data-n="${v._n}" title="${E(`${v.hechas} de ${v.total} prácticas realizadas (guiadas y autónomas). No es una nota.`)}">${v.total ? `<b>${E(v.pct)}</b> %` : '<span class="ap-vacio" aria-hidden="true">—</span>'}</td>`;
+  // media de un grupo: solo se calcula para mirar (no se guarda ni se exporta como nota oficial)
+  if (c?.media) return `<td class="ap-c ap-media" data-media="${E(c.media)}" data-n="${v._n}" title="${E(v.n ? `Media de ${v.n} nota${v.n === 1 ? '' : 's'} que cuentan en este grupo. Solo informativa: no se guarda. Incluye notas automáticas o sin publicar.` : 'Sin notas todavía')}">${v.n ? `<b>${E(fmt(v.nota))}</b>` : '<span class="ap-vacio" aria-hidden="true">—</span>'}</td>`;
   const sel = abierta && abierta.k === c.k && abierta.n === v._n ? ' sel' : '';
   const title = v.estado === 'nota' ? (v.pub ? 'Nota publicada' : 'Nota sin publicar')
     : v.auto ? `Nota automática de la actividad (la que vio el alumno): ${fmt(v.nota)}${v.aciertos != null ? ` · ${v.aciertos}/${v.total} aciertos` : ''}. Aún no está publicada.`
@@ -120,7 +123,9 @@ export function htmlTablaCalif({ cols, grupos, numeros, valor, esc, ic, fmtNota,
   const headG = `<tr class="ap-grupos"><th class="ap-n" scope="col">Nº</th>${G.map((g) => `<th class="ap-g" scope="colgroup" colspan="${g.span}">${E(g.titulo)}</th>`).join('')}</tr>`;
   const headC = `<tr class="ap-cols"><th class="ap-n" scope="col"><span class="ap-n-vis">Nº</span></th>${C.map((c) => {
     const acts = c._acts || '';
-    return `<th class="ap-col cat-${E(c.cat || '')}${c._noeval ? ' ap-noeval' : ''}" data-col="${E(c.k)}" title="${E(c.titulo)}"><div class="ap-cth">${E(c.titulo)}</div>${acts}</th>`;
+    // nombre claro: tipo (Test, Examen, Evaluación…) + nombre corto; el nombre completo, en el tooltip
+    const cab = c.tipo ? `<div class="ap-ctipo">${E(c.tipo)}</div>${c.corto ? `<div class="ap-cth">${E(c.corto)}</div>` : ''}` : `<div class="ap-cth">${E(c.titulo)}</div>`;
+    return `<th class="ap-col cat-${E(c.cat || '')}${c._noeval ? ' ap-noeval' : ''}${c.media ? ' ap-media-h' : ''}" data-col="${E(c.k)}" data-nombre="${E(nombreCompleto(c))}" title="${E(nombreCompleto(c) + (c.nota ? ' — ' + c.nota : ''))}">${cab}${acts}</th>`;
   }).join('')}</tr>`;
   const body = (numeros || []).map((n) => {
     const baja = esBaja?.(n) ? ' ap-baja' : '';

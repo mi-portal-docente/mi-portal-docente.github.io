@@ -32,8 +32,10 @@ import { exportarCurso, limpiarCurso } from './curso-datos.js';
 import { totalCopia } from '../lms/copia.js';
 import { seccionDe } from '../lms/secciones.js';
 import { ordenarColumnasCalif, enriquecerCelda, htmlTablaCalif } from './cuaderno-tabla.js';
-import { noCuentan, noCuentanEfectivo, listaConMarca, parcheEval, filtrarVista, gruposDe, apilarPorCategoria } from '../lms/evaluable.js';
+import { noCuentan, noCuentanEfectivo, listaConMarca, parcheEval, filtrarVista, gruposDe as gruposCabecera, apilarPorCategoria } from '../lms/evaluable.js';
 import { pctLabs, LABS_PCT } from '../lms/pct-labs.js';
+import { metaLab, metaPct, metaItem, nombreCompleto, familiaLab } from '../lms/nombres-calif.js';
+import { numeroTemaDe } from './cuaderno-tabla.js';
 import { calcularAjuste, ajusteDe, ajustesDe, soloAjustes, claveRespuesta } from '../lms/ajustes.js';
 
 // Elementos que entregan «Aciertos: a/t» (actividades de clase y motores entregables: explicación, laboratorios…)
@@ -57,6 +59,7 @@ async function enLotes(ops) { for (let i = 0; i < ops.length; i += 400) { const 
 export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
   const A = { el: null, sub: null, cursoEdit: null, asig: null, edit: null, preguntas: [], gGrupo: '', gAsig: '', gUnsubs: [], trabajos: new Map(), notas: new Map(), listoG: false, abierta: null, cargaEx: new Map(), msg: '' };
   // «Todo el trabajo» (todo, como siempre) o «Evaluable» (solo lo que cuenta). Solo cambia lo que se ve.
+  try { A.medias = localStorage.getItem('ap.medias') !== '0'; } catch (e) { A.medias = true; }
   try { A.vistaEval = localStorage.getItem('ap.vistaEval') === 'evaluable' ? 'evaluable' : 'todo'; } catch (e) { A.vistaEval = 'todo'; }
   A.verAl = null; A.evalMsg = '';
   const st = aula.st;
@@ -92,7 +95,7 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
       // Con datos nuevos solo se repinta la tabla: el detalle (lo que el profesor está calificando) no se toca.
       const g = grupoSel(); const key = g ? `${g.id}|${asigGrupo(g)}|${A.seccion || ''}` : '';
       const W = $('#apTablaW');
-      if (!forzar && W && A.key === key && A.listoG) { if (A.vistaNotas === 'criterio') { pintarCriterios(g); return; } W.innerHTML = tablaNotas(g, A.gAsig) || W.innerHTML; const D = $('#apDetalle'); if (D && !D.querySelector('form')) pintarDetalle(); return; }
+      if (!forzar && W && A.key === key && A.listoG) { if (A.vistaNotas === 'criterio') { pintarCriterios(g); return; } W.innerHTML = tablaNotas(g, A.gAsig) || W.innerHTML; { const L = $('#apLabsNo'); if (L) L.innerHTML = ocultasHTML(g, A.gAsig, !!L.querySelector('details[open]')); } const D = $('#apDetalle'); if (D && !D.querySelector('form')) pintarDetalle(); return; }
       A.key = key; B.innerHTML = notasHTML(); if (A.vistaNotas === 'criterio') pintarCriterios(g); else pintarDetalle();
     }
     if (A.sub === 'analitica') { const f = document.activeElement; const id = f?.dataset?.apF; B.innerHTML = analiticaHTML(); if (id) $(`[data-ap-f="${id}"]`)?.focus(); }
@@ -192,20 +195,22 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
     A.gUnsubs.push(onSnapshot(query(collection(db, 'notas'), where('grupo', '==', g.id)), (qs) => { A.notas = new Map(); qs.forEach((d) => A.notas.set(d.id, { id: d.id, ...d.data() })); if (!una[1]) { una[1] = true; listo(); } else pintar(); }, () => { }));
   }
   function pararGrupo() { A.gUnsubs.forEach((f) => { try { f(); } catch (e) { } }); A.gUnsubs = []; A.gEsc = null; }
+  const FAM_NOMBRE = { circ: 'Circuitos', viv: 'Vivienda', esp: 'ESP32' };
   function columnas(g, asig) {
     const cols = ordenarItems([...st.items.values()].filter((it) => it.asig === asig && it.tipo !== 'material' && (it.grupos || []).includes(g.id) && (!A.seccion || seccionDe(it) === A.seccion)))
-      .map((it) => ({ k: it.id, it, cat: it.categoria || categoriaDe(it.tipo), titulo: it.titulo }));
+      .map((it) => ({ k: it.id, it, cat: it.categoria || categoriaDe(it.tipo), titulo: it.titulo, ...metaItem(it, seccionDe(it), numeroTemaDe(it.titulo)) }));
     if (asig === 'eee' && !A.seccion) {
       const labs = [...new Set(ps.entregas.filter((e) => e.grupo === g.id).map((e) => e.practica))].sort();
-      labs.forEach((p) => cols.push({ k: 'lab:' + p, lab: p, cat: 'practicas', titulo: tituloPractica(p) }));
+      labs.forEach((p) => { const m = metaLab(p, window.PORTAL_CATALOGO || {}); cols.push({ k: 'lab:' + p, lab: p, cat: 'practicas', titulo: tituloPractica(p), ...m }); });
       // «% de prácticas realizadas» (guiadas + autónomas) de cada laboratorio donde el grupo ya ha entregado algo
       const FAM = { circ: /^[can]\d+$/, viv: /^v\d+$/, esp: /^p\d+$/ };
-      for (const [id, nombre] of LABS_PCT) if (labs.some((p) => FAM[id].test(p))) cols.push({ k: 'pct:' + id, pct: id, cat: 'practicas', titulo: nombre + ' · % de prácticas realizadas' });
+      for (const [id, nombre] of LABS_PCT) if (labs.some((p) => FAM[id].test(p))) cols.push({ k: 'pct:' + id, pct: id, cat: 'practicas', titulo: nombre + ' · % de prácticas realizadas', ...metaPct(id), nota: 'Cuántas prácticas guiadas y autónomas ha hecho cada alumno sobre el total del laboratorio. No es una nota.' });
     }
     return cols;
   }
   const nProyectos = () => (window.PORTAL_CATALOGO?.proyectos || []).length;
   function celda(g, c, n) {
+    if (c.media) { const N = c.fuentes.map((f) => enriquecerCelda({ ...celda(g, f, n), _n: n })).filter((v) => v.nota != null && (v.estado === 'nota' || v.auto)).map((v) => Number(v.nota)); return N.length ? { estado: 'media', nota: redondea(N.reduce((a, b) => a + b, 0) / N.length, 2), n: N.length } : { estado: 'media', n: 0 }; }
     if (c.pct) { const r = pctLabs(ps.entregas.filter((x) => x.grupo === g.id && x.numero === n), nProyectos())[c.pct]; return { estado: 'pct', pct: r.pct, hechas: r.hechas, total: r.total }; }
     if (c.lab) { const e = ps.entregas.filter((x) => x.grupo === g.id && x.numero === n && x.practica === c.lab).sort((a, b) => b.fecha - a.fecha)[0]; if (!e) return { estado: 'nada' }; return e.nota != null ? { nota: e.nota, pub: true, estado: 'nota', entrega: e } : { estado: 'entregado', entrega: e, pub: true }; }
     const id = idTrabajo(c.k, g.id, n); const nt = A.notas.get(id); const tr = A.trabajos.get(id);
@@ -230,7 +235,7 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
       <label>Asignatura <select data-ap-f="gAsig">${(g.asignaturas || []).filter((x) => asignatura(x)).map((x) => opt(x, asignatura(x).corto, asig)).join('')}</select></label>
       <span class="ap-vista" role="tablist" aria-label="Vista del cuaderno"><button type="button" role="tab" class="ap-vista-b ${A.vistaNotas === 'criterio' ? '' : 'on'}" aria-selected="${A.vistaNotas !== 'criterio'}" data-ap="vistaNotas" data-v="actividad">${ic('table')} Por actividad</button><button type="button" role="tab" class="ap-vista-b ${A.vistaNotas === 'criterio' ? 'on' : ''}" aria-selected="${A.vistaNotas === 'criterio'}" data-ap="vistaNotas" data-v="criterio">${ic('list-checks')} Por criterio</button></span>
       <span class="ap-vista ap-veval" role="tablist" aria-label="Qué notas ver"><button type="button" role="tab" class="ap-vista-b ${A.vistaEval === 'evaluable' ? '' : 'on'}" aria-selected="${A.vistaEval !== 'evaluable'}" data-ap="vistaEval" data-v="todo" title="Todo lo que han hecho y sus notas">${ic('layers')} Todo el trabajo</button><button type="button" role="tab" class="ap-vista-b ${A.vistaEval === 'evaluable' ? 'on' : ''}" aria-selected="${A.vistaEval === 'evaluable'}" data-ap="vistaEval" data-v="evaluable" title="Solo lo marcado como «Cuenta» para la evaluación">${ic('graduation-cap')} Evaluable</button></span>
-      <span class="pn-grow"></span><button class="btn" data-ap="csvCriterios" title="Una fila por nº de lista, actividad y criterio: nº de lista, actividad, fecha, nota (0–10) y criterio. Sin nombres.">${ic('download')} Exportar CSV</button><button class="btn" data-ap="csvNotas" title="La tabla tal cual: una fila por nº de lista y una columna por actividad">${ic('table')} CSV (tabla)</button></div>`;
+      <span class="pn-grow"></span><button class="btn" data-ap="csvCriterios" title="Una fila por nº de lista, actividad y criterio: nº de lista, actividad, fecha, nota (0–10) y criterio. Sin nombres.">${ic('download')} Exportar CSV</button><button class="btn" data-ap="csvNotas" title="La tabla que ves, con los mismos nombres y el mismo orden: una fila por nº de lista y una columna por actividad">${ic('table')} CSV (tabla)</button><button class="btn" data-ap="copiarNotas" title="Copia la tabla que ves (mismos nombres y orden) para pegarla en una hoja de cálculo">${ic('copy')} Copiar</button><button class="btn" data-ap="imprimirNotas" title="Abre la tabla que ves, con los mismos nombres y orden, lista para imprimir">${ic('printer')} Imprimir</button><button class="btn${A.medias ? ' on' : ''}" data-ap="medias" aria-pressed="${!!A.medias}" title="Una columna «Media» al final de cada grupo con 2 o más notas que cuentan. Solo informativa: no se guarda.">${ic('calculator')} Medias</button></div>`;
     if (!A.listoG || !st.listo.items) return bar + '<p class="pn-small">Cargando…</p>';
     if (A.vistaNotas === 'criterio') return bar + `<p class="pn-small">Una fila por nº de lista y una columna por criterio: en cada casilla, las notas de las actividades de ese criterio (sin medias ni porcentajes; la calificación final la calcula QE). Las preguntas de los exámenes cuentan en su criterio.</p><div class="ap-tabla-wrap" id="apCritW"><p class="pn-small">Cargando…</p></div>`;
     const nNo = noCuentan(st.secConf, asig).size;
@@ -241,7 +246,7 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
     if (!t) return bar + infoEval + `<p class="pn-vacio">Todavía no hay ${A.seccion ? esc(NOMBRE_SECC[A.seccion]) : 'tareas, proyectos ni exámenes'} de ${esc(asignatura(asig)?.corto || asig)} asignados a ${esc(g.nombre)}.</p>`;
     const ocu = ocultasHTML(g, asig);
     return bar + infoEval + `<p class="pn-small">Clic en una casilla para ver la entrega y calificar. Clic en el nº de lista para ver todo lo del alumno. Columnas agrupadas por tema (y al final las prácticas 3D). <b>Negrita</b> = nota publicada · <i>cursiva</i> = sin publicar · cifra en gris = nota automática de la actividad (la que vio el alumno; «Poner notas» la deja oficial, sin publicar). Aquí solo se ve la nota de cada actividad: la calificación por criterios se calcula en SuperProfe y en QE.</p>
-      <div class="ap-libro"><div class="ap-tabla-wrap" id="apTablaW">${t}</div><aside id="apDetalle" class="pn-det"></aside></div>${ocu}`;
+      <div class="ap-libro"><div class="ap-tabla-wrap" id="apTablaW">${t}</div><aside id="apDetalle" class="pn-det"></aside></div><div id="apLabsNo">${ocu}</div>`;
   }
   // Columnas del cuaderno. Las prácticas de laboratorio que NO se evalúan (por defecto, todas salvo la evaluación) no son
   // columnas de nota: se devuelven aparte en «ocultas» (siguen en Firestore, en «Entregas» y en «Exportar todo»; se
@@ -252,12 +257,23 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
     const ocultas = raw.filter((c) => c.lab && no.has(c.k)).map((c) => ({ ...c, _noeval: true }));
     const o = ordenarColumnasCalif(raw.filter((c) => !(c.lab && no.has(c.k))), st.temas || new Map());
     const cols = filtrarVista(o.cols, no, A.vistaEval).map((c) => (no.has(c.k) ? { ...c, _noeval: true } : c));
-    return { cols, ocultas, grupos: A.vistaEval === 'evaluable' || ocultas.length ? gruposDe(cols) : o.grupos };
+    // Media por grupo (informativa, solo si el grupo tiene 2 o más columnas con nota que cuentan)
+    let conMedias = cols;
+    if (A.medias) {
+      conMedias = []; const por = new Map(); for (const c of cols) { const id = c.grupo?.id; if (!por.has(id)) por.set(id, []); por.get(id).push(c); }
+      for (const [id, L] of por) {
+        conMedias.push(...L);
+        const F = L.filter((c) => !c._noeval && !c.pct && !c.media); if (F.length < 2) continue;
+        const gt = L[0].grupo?.titulo || '';
+        conMedias.push({ k: 'med:' + id, media: id, fuentes: F, cat: 'media', grupo: L[0].grupo, tipo: 'Media', corto: '', titulo: 'Media', nota: `Media de las notas que cuentan en «${gt}» (${F.length} columnas). Solo informativa: no se guarda; la nota final la calcula QE.` });
+      }
+    }
+    return { cols: conMedias, ocultas, grupos: gruposCabecera(conMedias) };
   }
   // Lista plegable bajo la tabla: prácticas de laboratorio sin nota, con «Se evalúa» para que vuelvan a ser columna.
-  function ocultasHTML(g, asig) {
+  function ocultasHTML(g, asig, abierto = false) {
     const { ocultas } = colsCalif(g, asig); if (!ocultas.length) return '';
-    return `<details class="ap-labs-no"><summary>${ic('flask-conical')} <span>Prácticas de laboratorio sin nota (${ocultas.length})</span></summary>
+    return `<details class="ap-labs-no"${abierto ? ' open' : ''}><summary>${ic('flask-conical')} <span>Prácticas de laboratorio sin nota (${ocultas.length})</span></summary>
       <p class="pn-small">Por defecto, en los laboratorios solo se califica la práctica evaluable; de las demás se ve el «% de prácticas realizadas». Aquí están las que no se evalúan: sus entregas siguen guardadas (pestaña «Entregas» y «Exportar todo»). Pulsa «Se evalúa» para que vuelvan a tener columna de nota.</p>
       <ul class="ap-labs-no-l">${ocultas.map((c) => `<li data-col="${esc(c.k)}"><span>${esc(c.titulo || c.k)}</span><button type="button" class="ap-eval no" data-ap="evalToggle" aria-pressed="false" title="No se evalúa. Pulsa para que se evalúe (vuelve a ser una columna de nota; no se cambia ninguna entrega).">${ic('graduation-cap')} Se evalúa</button></li>`).join('')}</ul></details>`;
   }
@@ -267,6 +283,7 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
     return `<button type="button" class="ap-eval ${si ? 'si' : 'no'}" data-ap="evalToggle" aria-pressed="${si}" title="${si ? 'Cuenta para la evaluación. Pulsa para que no cuente (solo se oculta en «Evaluable»; no se borra nada).' : 'No cuenta para la evaluación (se sigue viendo en «Todo el trabajo»). Pulsa para que cuente.'}">${ic(si ? 'circle-check' : 'circle-dashed')}<span>${si ? 'Cuenta' : 'No cuenta'}</span></button>`;
   }
   function actsColumna(c) {
+    if (c.pct || c.media) return '';
     if (c.lab) return `<div class="pn-small">laboratorio</div>${evalBoton(c)}`;
     const sinPub = [...A.notas.values()].filter((n) => n.item === c.k && !n.publicada && n.nota != null).length;
     return `<div class="ap-cacts">${c.it.tipo === 'examen' ? `<button class="btn tiny" data-ap="autocorregir" title="Corregir automáticamente las entregas sin nota">${ic('zap')} Corregir</button>` : `<button class="btn tiny" data-ap="corregir" title="Vista de corrección: un alumno cada vez, con la rúbrica por niveles">${ic('clipboard-check')} Corregir</button>${conResultado(c.it.tipo) ? `<button class="btn tiny" data-ap="notasActividad" title="Poner como nota oficial (sin publicar) el resultado de la actividad a las entregas que aún no tienen nota del profesor">${ic('zap')} Poner notas</button>` : ''}`}${sinPub ? `<button class="btn tiny" data-ap="publicarNotas" title="Publicar las notas a los alumnos">${ic('megaphone')} Publicar ${sinPub}</button>` : ''}${evalBoton(c)}</div>`;
@@ -292,7 +309,7 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
   }
   // «Ver todo» de un alumno: listado apilado y plegable por categoría (en vez de la tabla ancha). Solo lectura.
   function alumnoApiladoHTML(g, n) {
-    const asig = asigGrupo(g); const { cols, ocultas } = colsCalif(g, asig);
+    const asig = asigGrupo(g); const { cols: cols0, ocultas } = colsCalif(g, asig); const cols = cols0.filter((c) => !c.media);
     // en «Todo el trabajo» también salen las prácticas de laboratorio que no se evalúan (para ver lo que ha hecho cada uno)
     const cats = apilarPorCategoria(A.vistaEval === 'evaluable' ? cols : cols.concat(ocultas), (c) => enriquecerCelda({ ...celda(g, c, n), _n: n }));
     const txtNota = (v) => (v.estado === 'pct' ? `${v.pct} %` : v.nota != null && (v.estado === 'nota' || v.auto) ? fmtNota(v.nota) : v.estado === 'entregado' ? 'Entregado' : v.estado === 'curso' ? 'Empezado' : v.estado === 'borrador' ? 'Borrador' : v.estado === 'devuelto' ? 'Devuelto' : '—');
@@ -563,14 +580,34 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
     if (!L.length || !await confirmar(`¿Publicar ${L.length} nota(s)? Los alumnos las verán al momento.`)) return;
     await enLotes(L.map((n) => ({ db, fn: (b) => b.update(doc(db, 'notas', n.id), { publicada: true }) })));
   }
+  // La tabla que se ve (mismas columnas, mismo orden, mismos nombres) como filas planas: para CSV, copiar e imprimir.
+  // Cabecera inequívoca: «Grupo · Tipo · Nombre» (sin ids internos). Solo lectura.
+  function tablaPlana(g, asig) {
+    const { cols, grupos } = colsCalif(g, asig);
+    const celdaTxt = (x) => (x.estado === 'pct' ? x.pct + ' %' : x.estado === 'media' ? (x.n ? fmtNota(x.nota) : '') : x.nota != null ? fmtNota(x.nota) + (x.auto && x.estado !== 'nota' ? ' (auto)' : '') : x.estado === 'entregado' ? 'entregado' : '');
+    const nombres = cols.map((c) => nombreCompleto(c));
+    const filasT = filas(g).map((n) => [pad(n), ...cols.map((c) => celdaTxt(enriquecerCelda({ ...celda(g, c, n), _n: n })))]);
+    return { cols, grupos, nombres, cab: ['Nº', ...nombres], filas: filasT };
+  }
+  const nombreFichero = (g, asig, ext) => `notas-${nombreArchivo(g.nombre).replace(/ /g, '_')}-${asig}-${new Date().toISOString().slice(0, 10)}.${ext}`;
   function exportarCSV() {
-    const g = grupoSel(); const asig = A.gAsig; const { cols } = colsCalif(g, asig); const filasCsv = [['Nº', ...cols.map((c) => c.titulo)]];
-    for (const n of filas(g)) {
-      const v = cols.map((c) => enriquecerCelda(celda(g, c, n)));
-      filasCsv.push([pad(n), ...v.map((x) => (x.estado === 'pct' ? x.pct + ' %' : x.nota != null ? fmtNota(x.nota) + (x.auto && x.estado !== 'nota' ? ' (auto)' : '') : x.estado === 'entregado' ? 'entregado' : ''))]);
-    }
-    const url = URL.createObjectURL(new Blob([csv(filasCsv)], { type: 'text/csv;charset=utf-8' })); const a = document.createElement('a');
-    a.href = url; a.download = `notas-${nombreArchivo(g.nombre).replace(/ /g, '_')}-${asig}-${new Date().toISOString().slice(0, 10)}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+    const g = grupoSel(); const asig = A.gAsig; const T = tablaPlana(g, asig); const filasCsv = [T.cab, ...T.filas];
+    const url = URL.createObjectURL(new Blob(['\ufeff' + csv(filasCsv)], { type: 'text/csv;charset=utf-8' })); const a = document.createElement('a');
+    a.href = url; a.download = nombreFichero(g, asig, 'csv'); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+  async function copiarNotas() {
+    const g = grupoSel(); const T = tablaPlana(g, A.gAsig); const txt = [T.cab, ...T.filas].map((f) => f.map((x) => String(x).replace(/[\t\r\n]+/g, ' ')).join('\t')).join('\n');
+    try { await navigator.clipboard.writeText(txt); A.evalMsg = `Tabla copiada (${T.filas.length} filas × ${T.cols.length} columnas), con los mismos nombres y orden que ves. Pégala en la hoja de cálculo.`; pintar(true); }
+    catch (e) { A.evalMsg = 'No se ha podido copiar: usa «CSV (tabla)».'; pintar(true); }
+  }
+  function imprimirNotas() {
+    const g = grupoSel(); const asig = A.gAsig; const T = tablaPlana(g, asig);
+    const w = window.open('', '_blank'); if (!w) { avisar('El navegador ha bloqueado la ventana de impresión. Permítela o usa «CSV (tabla)».'); return; }
+    const head1 = `<tr><th rowspan="2">Nº</th>${T.grupos.map((x) => `<th colspan="${x.span}">${esc(x.titulo)}</th>`).join('')}</tr>`;
+    const head2 = `<tr>${T.cols.map((c) => `<th>${c.tipo && c.corto ? `<small>${esc(c.tipo)}</small><br>${esc(c.corto)}` : esc(c.titulo)}</th>`).join('')}</tr>`;
+    const body = T.filas.map((f) => `<tr>${f.map((x, i) => (i ? `<td>${esc(x)}</td>` : `<th>${esc(x)}</th>`)).join('')}</tr>`).join('');
+    w.document.write(`<!doctype html><html lang="es"><meta charset="utf-8"><title>Cuaderno · ${esc(g.nombre)} · ${esc(asignatura(asig)?.corto || asig)}</title><style>body{font:12px/1.35 system-ui,sans-serif;margin:16px;color:#111}h1{font-size:16px;margin:0 0 4px}p{margin:0 0 10px;color:#555}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:3px 5px;text-align:center}thead th{background:#f1f1f1;vertical-align:bottom}th small{color:#555;font-weight:400}tbody th{background:#f7f7f7}@media print{@page{size:landscape;margin:10mm}}</style><h1>Cuaderno · ${esc(g.nombre)} · ${esc(asignatura(asig)?.corto || asig)}</h1><p>${new Date().toLocaleDateString('es-ES')} · mismas columnas y mismo orden que en pantalla. Solo notas visibles; sin nombres de alumnos.</p><table><thead>${head1}${head2}</thead><tbody>${body}</tbody></table>`);
+    w.document.close(); w.focus(); setTimeout(() => { try { w.print(); } catch (e) { /* el usuario puede imprimir a mano */ } }, 300);
   }
 
   // CSV «largo» de la asignatura (grupo elegido): nº de lista, actividad, fecha, nota (0–10), criterio.
@@ -596,7 +633,7 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
   async function registrosCriterios(g, asig) {
     const { cols } = colsCalif(g, asig); const reg = [];
     for (const c of cols) {
-      if (c.pct) continue;
+      if (c.pct || c.media) continue;
       if (c.lab) { for (const n of filas(g)) { const e = ps.entregas.filter((x) => x.grupo === g.id && x.numero === n && x.practica === c.lab && x.nota != null).sort((a, b) => b.fecha - a.fecha)[0]; if (e) reg.push({ n, actividad: c.titulo, fecha: e.fecha, nota: e.nota, criterio: '' }); } continue; }
       const it = c.it; const ex = it.tipo === 'examen' ? await cargarExamenProfe(it.id).catch(() => null) : null;
       for (const n of filas(g)) {
@@ -685,6 +722,9 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
       if (acc === 'corregirAl' && A.abierta && st.items.get(A.abierta.k)) { corr.abrir(st.items.get(A.abierta.k), grupoSel(), A.abierta.n); pintar(true); return; }
       if (acc === 'publicarNotas' && col) await publicarNotas(col);
       if (acc === 'csvNotas') exportarCSV();
+      if (acc === 'copiarNotas') return copiarNotas();
+      if (acc === 'imprimirNotas') return imprimirNotas();
+      if (acc === 'medias') { A.medias = !A.medias; try { localStorage.setItem('ap.medias', A.medias ? '1' : '0'); } catch (e) { /* sin almacenamiento */ } return pintar(true); }
       if (acc === 'csvExCrit' && A.anTC) { const url = URL.createObjectURL(new Blob([csv(csvAlumnoCriterio(A.anTC.T))], { type: 'text/csv;charset=utf-8' })); const x = document.createElement('a'); x.href = url; x.download = `criterios-${nombreArchivo(A.anTC.titulo).replace(/ /g, '_')}-${nombreArchivo(A.anTC.grupo).replace(/ /g, '_')}.csv`; document.body.appendChild(x); x.click(); x.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); }
       if (acc === 'csvCriterios') { b.disabled = true; try { await exportarCSVCriterios(); } finally { b.disabled = false; } }
       if (acc === 'vistaEval') { A.vistaEval = b.dataset.v === 'evaluable' ? 'evaluable' : 'todo'; try { localStorage.setItem('ap.vistaEval', A.vistaEval); } catch (e) { /* sin almacenamiento */ } A.abierta = null; pintar(true); return; }
