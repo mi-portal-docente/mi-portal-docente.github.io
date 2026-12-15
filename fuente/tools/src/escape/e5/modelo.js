@@ -59,7 +59,7 @@ export const POS_INICIAL = { dir: [12, 84], d1: [37, 84], d2: [62, 84], d3: [87,
 export const BANDEJA_Y = 78; // por debajo de esta altura (en %) la caja sigue en la bandeja
 export const EPI_FILAS = 6; export const EPI_MIN = 3;
 // Criterios de la actividad A6 que evidencia cada paso (para la rúbrica del profesor, bloque I5).
-export const CRITERIOS_E5 = { ref: ['3.a', '3.c'], producto: ['3.c', '3.d'], spinoff: ['3.a', '3.e'], organizacion: ['3.e', '5.c'], tecnologia: ['3.d', '1.d'], seguridad: ['4.a', '4.b', '4.c', '4.d'], ods: ['3.c', '1.d', '5.c'] };
+export const CRITERIOS_E5 = { ref: ['3.e'], producto: ['3.e'], spinoff: ['3.a'], organizacion: ['3.c'], tecnologia: ['3.d'], seguridad: ['4.a', '4.b', '4.c', '4.d'], ods: ['1.d', '5.c'] }; // códigos corregidos (dic. 2026): igual que la evidencia de CRITERIOS en final/modelo.js
 
 // ---------------------------------------------------------------- los 7 pasos
 // mueble: lo que aparece en el local al aprobarlo. arte: pieza del dibujo de arte.js que se enciende (o nueva en e5/arte.js).
@@ -68,7 +68,7 @@ export const PASOS_E5 = [
     explica: 'Tu empresa nace de una empresa REAL de informática. Búscala en internet: qué hace y un producto suyo. Después ponle a la tuya nombre, eslogan y logo.',
     ejemplo: 'Referencia: Lenovo, fabrica ordenadores; un producto: el portátil IdeaPad. Mi empresa: EcoPad. Eslogan: «Tu portátil, más verde».' },
   { id: 'producto', n: 'F2', titulo: 'Tu producto innovador', icono: 'package', mueble: 'Mostrador con tu producto', arte: 'producto',
-    explica: 'Elige un producto de tu empresa de referencia y mejóralo. Marca al menos 2 mejoras y explica cómo lo consigues. Ponle nombre, imagen y precio.',
+    explica: 'Elige un producto de tu empresa de referencia y mejóralo. Marca al menos 2 mejoras y explica cómo lo consigues. Ponle nombre, imagen y precio. Ojo: aquí va el nombre del PRODUCTO, no el de tu empresa (ese ya lo pusiste en F1).',
     ejemplo: 'Mejoro el portátil IdeaPad. Consumo: la batería dura 15 horas gracias a un procesador que gasta menos.' },
   { id: 'spinoff', n: 'F3', titulo: '¿Por qué es una spin-off?', icono: 'git-fork', mueble: 'Mesa de reuniones', arte: 'ventajas',
     explica: 'Una spin-off es una empresa nueva que nace de otra (o de una universidad) para sacar adelante una idea. Explícalo con tus palabras: qué ganas y qué arriesgas.',
@@ -105,7 +105,7 @@ export const CAMPOS = {
   prod_base: L1({ titulo: '¿Qué producto de tu empresa de referencia mejoras?', icono: 'package-search', min: 3 }),
   ...Object.fromEntries(MEJORAS.map((m) => [`mej_${m.id}`, { titulo: `${m.titulo}: ¿cómo lo mejoras?`, icono: m.icono, filas: 2, min: 50, palabras: 9, pista: `Explica qué cambias para que sea ${m.sub} y cómo lo consigues.`,
     pide: [{ chip: 'Cómo lo consigues', msg: 'Explica cómo lo consigues («gracias a…», «porque…», «usando…»).', re: COMO }] }])),
-  prod_nombre: L1({ titulo: 'Nombre de tu producto', icono: 'tag', min: 3 }),
+  prod_nombre: L1({ titulo: 'Nombre de tu producto', icono: 'tag', min: 3, pista: 'El nombre de lo que vendes, no el de tu empresa. Ejemplo: empresa EcoPad → producto EcoPad Air 14.' }),
   prod_precio: L1({ titulo: 'Precio (€)', icono: 'tag', min: 1, sinCalidad: true, pista: 'Lo que pagaría el cliente. Solo el número, por ejemplo 349,90.',
     pide: [{ chip: 'Precio en €', msg: 'Escribe el precio con números, por ejemplo 349,90.', fn: (t) => { const n = numero(t); return n > 0 && n <= 100000; } }] }),
   spin_que: { titulo: '¿Qué es una spin-off? (con tus palabras)', icono: 'git-fork', filas: 3, min: 80, palabras: 14, ejemplo: SOCIO, noCopiar: true,
@@ -131,11 +131,11 @@ export const CAMPOS = {
   seg_trabajador: { titulo: '¿Qué debe hacer el trabajador?', icono: 'user-round', filas: 2, min: 60, palabras: 10,
     pide: [{ chip: 'Deberes del trabajador', msg: 'Di qué hace el trabajador: usar los EPI, cumplir las normas, avisar…', re: /(usar|utiliz|cumpl|avis|segui|respet|cuid|llev|poner|inform|comunic)/ }] },
   ...Object.fromEntries([1, 2, 3].flatMap((k) => [
-    [`seg_${k}_riesgo`, L1({ titulo: 'Riesgo', min: 25, palabras: 5, pista: '¿Qué le puede pasar a alguien de ese departamento?' })],
+    [`seg_${k}_riesgo`, L1({ titulo: 'Riesgo', min: 25, palabras: 5, pista: '¿Qué le puede pasar a alguien de ese departamento mientras trabaja? Por ejemplo: descarga eléctrica al abrir un equipo, corte con una chapa, caída desde una escalera, dolor de espalda o vista cansada ante la pantalla. No vale un riesgo del negocio («que no vendamos»).' })],
     [`seg_${k}_colectiva`, L1({ titulo: 'Protección general (colectiva)', min: 12, palabras: 2, pista: 'Protege a todos: extintor, ventilación, señales, canaletas…',
       pide: [{ chip: 'No es un EPI', msg: 'Eso es un EPI (lo lleva una persona). La colectiva protege a todos.', fn: (t) => !EPI_RE.test(t) || COLECTIVA_RE.test(t.replace(new RegExp(EPI_RE.source, 'g'), '')) },
         { chip: 'Colectiva', msg: 'Pon una protección para todos (extintor, ventilación, señales, canaletas, diferencial…).', re: COLECTIVA_RE }] })],
-    [`seg_${k}_epi`, L1({ titulo: 'EPI (individual)', min: 6, palabras: 1, sinCalidad: true, pista: 'Lo lleva puesto una persona: guantes, gafas, casco, calzado…',
+    [`seg_${k}_epi`, L1({ titulo: 'EPI (individual)', min: 6, palabras: 1, sinCalidad: true, pista: 'Lo lleva puesto una persona: guantes aislantes, gafas de protección, calzado de seguridad, tapones…',
       pide: [{ chip: 'Es un EPI', msg: 'Un EPI lo lleva puesto una persona: guantes, gafas, casco, calzado de seguridad, tapones…', re: EPI_RE }] })]])),
   ...Object.fromEntries(Array.from({ length: EPI_FILAS }, (_, i) => [`epi_${i + 1}_n`, L1({ titulo: 'EPI', min: 0, sinCalidad: true })])),
   seg_mejora: { titulo: 'Una mejora de seguridad para tu local', icono: 'lightbulb', filas: 2, min: 50, palabras: 9 },

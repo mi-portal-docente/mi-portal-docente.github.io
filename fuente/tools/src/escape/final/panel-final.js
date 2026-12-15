@@ -21,7 +21,7 @@ export function montarFinalPanel(panel) {
   const F = (panel._fin = { rub: new Map(), votos: [], sel: null, borr: null, U: [], sinReglas: false });
   const escuchar = () => {
     F.U.forEach((u) => u()); F.U = []; if (!panel.grupo) return;
-    F.U.push(FB.escucharRubricas(panel.grupo, (m) => { F.rub = m; pintar(); }, (e) => { if (FM.esPermiso(e)) { F.sinReglas = true; pintar(); } }));
+    F.U.push(FB.escucharRubricas(panel.grupo, (m) => { F.rub = new Map([...m].map(([k, r]) => [k, FM.migrarRubrica(r)])); pintar(); }, (e) => { if (FM.esPermiso(e)) { F.sinReglas = true; pintar(); } }));
     F.U.push(FB.escucharVotos(panel.grupo, (L) => { F.votos = L; pintar(); }, (e) => { if (FM.esPermiso(e)) { F.sinReglas = true; pintar(); } }));
   };
   // ganchos sobre esta instancia (sin tocar la lógica del panel): repintar con sus datos y detalle de la puerta «H»
@@ -46,7 +46,7 @@ export function montarFinalPanel(panel) {
         const ff = FM.fichaE5(f.s); const h = FM.revisarHistoria(f.s); const val = panel.st.abre.has(`${f.al}_H`); const R = F.rub.get(f.al); const nr = R ? FM.notaRubrica(R) : null; const nv = F.votos.filter((v) => v.a === f.al).length;
         return `<tr class="${F.sel === f.al ? 'sel' : ''}"><td><b>${dos(f.n)}</b></td><td>${esc(ff.nombre || '—')}</td>
           <td>${val ? `<span class="esc-est ok">${ic('trophy')} Validada</span>` : f.llama?.esc === 'H' ? `<span class="esc-est esp">${ic('bell')} Llama</span>` : h.ok ? `<span class="esc-est">${ic('circle-check')} Lista${h.informe ? ' · informe' : ''}</span>` : f.abiertas.has('E5') ? `${11 - h.faltan.length}/11` : '—'}</td>
-          <td>${nv || ''}</td><td>${nr?.nota != null ? `<b>${String(nr.nota).replace('.', ',')}</b>` : nr?.faltan != null && nr.faltan < 12 ? `<span class="esc-muted">${12 - nr.faltan}/12</span>` : ''}</td>
+          <td>${nv || ''}</td><td>${nr?.nota != null ? `<b>${String(nr.nota).replace('.', ',')}</b>${nr.faltan && !nr.copia ? ` <span class="esc-muted" title="Faltan ${esc(nr.faltanIds.join(', '))}">(${FM.CRITERIOS.length - nr.faltan}/${FM.CRITERIOS.length})</span>` : ''}` : ''}</td>
           <td><button type="button" class="esc-b" data-f="rub:${esc(f.al)}">${ic('list-checks')} Rúbrica</button> <button type="button" class="esc-b" data-f="pdf:${esc(f.al)}" aria-label="PDF de evidencias de nº ${dos(f.n)}">${ic('printer')}</button></td></tr>`;
       }).join('')}</tbody></table></div>` : '<p class="esc-muted">Todavía no hay alumnos en el escape room.</p>'}`;
     if (F.sel && !det.hidden) rubrica(F.sel, true);
@@ -54,21 +54,42 @@ export function montarFinalPanel(panel) {
   // ---------------------------------------------------------------- rúbrica por criterios (I5)
   function rubrica(al, refresco = false) {
     const f = panel.filas().find((x) => x.al === al); if (!f) return; F.sel = al; det.hidden = false;
-    const guardada = F.rub.get(al) || {}; if (!refresco || !F.borr || F.borr.al !== al) F.borr = { al, crit: { ...(guardada.crit || {}) }, autoria: guardada.autoria || 'ok', com: guardada.com || '', ev: F.borr?.al === al ? F.borr.ev : null };
+    const guardada = F.rub.get(al) || FM.migrarRubrica({ crit: {} }); if (!refresco || !F.borr || F.borr.al !== al) F.borr = { al, crit: { ...FM.migrarCrit(guardada.crit).crit }, autoria: guardada.autoria || 'ok', com: guardada.com || '', ev: F.borr?.al === al ? F.borr.ev : null };
     const B = F.borr; const nr = FM.notaRubrica(B); const ff = FM.fichaE5(f.s);
     det.innerHTML = `<div class="escp-cab"><h3>${ic('list-checks')} Rúbrica · Nº ${dos(f.n)}${ff.nombre ? ' · ' + esc(ff.nombre) : ''}</h3><button type="button" class="esc-b" data-f="cerrarDet" aria-label="Cerrar">${ic('x')}</button></div>
-      <p class="esc-muted">Puntúa de 0 a 10 cada criterio mirando su evidencia. CV, carta, ofertas, factura y cuadrante no cuentan (son llaves del juego). Copia o IA = 0.</p>
-      <div class="esc-tabla-w"><table class="fin-rub"><tbody>${FM.CRITERIOS.map((c) => { const v = B.crit[c.id]; return `<tr><td class="crit">${c.id}</td><td>${esc(c.que)}<div class="evs">${c.ev.map((e, i) => `<button type="button" data-f="ev:${c.id}:${i}">${ic('eye')} ${esc(FM.etiquetaEvidencia(e))}</button>`).join('')}</div></td>
+      <p class="esc-muted">Puntúa cada criterio mirando su evidencia (0 · 2,5 · 5 · 7,5 · 10, o escribe otro valor con dos decimales). Puedes dejar criterios en blanco: la nota es la media de los puntuados. CV, carta, ofertas, factura y cuadrante no cuentan (son llaves del juego). Copia o IA = 0.</p>
+      ${guardada.convertida && F.rub.has(al) ? `<p class="esc-banda">${ic('info')} Esta rúbrica se guardó con los códigos antiguos y se ve ya con los nuevos (1.d→5.c, 3.a→3.e, 3.c→3.a, 3.d→3.c, 3.e→3.d, 5.c→1.d). Los puntos y la nota no cambian.${guardada.revisar?.includes('4.a') ? ' <b>Revisa el 4.a</b>: el criterio ha cambiado y conserva la puntuación de antes.' : ''} Se guarda así al pulsar «Guardar rúbrica».</p>` : ''}
+      <div class="esc-acts"><button type="button" class="esc-b" data-f="todas:${esc(al)}">${ic('eye')} Ver todas sus evidencias</button></div>
+      <div class="esc-tabla-w"><table class="fin-rub"><tbody>${FM.CRITERIOS.map((c) => { const v = B.crit[c.id]; return `<tr><td class="crit">${c.id}${c.id === '4.a' && guardada.revisar?.includes('4.a') && guardada.convertida ? ' <span class="escp-flag">revisar</span>' : ''}</td><td>${esc(c.que)}<div class="evs">${c.ev.map((e, i) => `<button type="button" data-f="ev:${c.id}:${i}">${ic('eye')} ${esc(FM.etiquetaEvidencia(e))}</button>`).join('')}</div></td>
         <td><div class="fin-niv">${FM.NIVELES.map(([n, t]) => `<button type="button" class="${+v === n && v !== '' && v != null ? 'on' : ''}" title="${esc(t)}" data-f="niv:${c.id}:${n}">${String(n).replace('.', ',')}</button>`).join('')}<input type="number" min="0" max="10" step="0.01" inputmode="decimal" aria-label="Puntos ${c.id}" data-crit="${c.id}" value="${v ?? ''}"></div></td></tr>`; }).join('')}
-        <tr><td class="crit">Autoría</td><td>Copia o IA en sus textos = 0 en toda la actividad.${(() => { const n = Object.values(f.s.evid || {}).reduce((a, E) => a + Object.values(E || {}).filter((x) => x && x.r && M.sospecha(x.r, x.t).aviso).length, 0); return n ? ` <span class="escp-flag">${ic('triangle-exclamation-point')} ${n} ${n === 1 ? 'aviso' : 'avisos'} de posible texto no escrito aquí</span>` : ''; })()}</td>
+        <tr><td class="crit">Autoría</td><td>Copia o IA en sus textos = 0 en toda la actividad.${avisosHTML(f)}</td>
           <td><div class="fin-niv"><button type="button" class="${B.autoria !== 'copia' ? 'on' : ''}" data-f="aut:ok">Propia</button><button type="button" class="${B.autoria === 'copia' ? 'on' : ''}" data-f="aut:copia">Copia o IA (0)</button></div></td></tr></tbody></table></div>
       <label class="esc-lab" for="finRCom">Comentario (opcional)</label><input id="finRCom" maxlength="500" autocomplete="off" value="${esc(B.com)}" style="width:100%;font:inherit;padding:8px;border-radius:10px;border:2px solid #c4cdd5;box-sizing:border-box">
-      <div class="esc-acts" style="align-items:center"><span>Nota: <span class="fin-nota ${nr.copia ? 'cero' : ''}">${nr.nota != null ? String(nr.nota).replace('.', ',') : nr.media != null ? `${String(nr.media).replace('.', ',')}*` : '—'}</span>${nr.faltan && !nr.copia ? ` <small class="esc-muted">* faltan ${nr.faltan} criterios</small>` : ''}</span>
+      <div class="esc-acts" style="align-items:center"><span>Nota: <span class="fin-nota ${nr.copia ? 'cero' : ''}">${nr.nota != null ? String(nr.nota).replace('.', ',') : '—'}</span>${nr.faltan && !nr.copia ? ` <small class="esc-muted">${nr.nota != null ? 'media de los puntuados · ' : ''}en blanco: ${esc(nr.faltanIds.join(', '))}</small>` : ''}</span>
         <button type="button" class="esc-b pri" data-f="guardarR">${ic('save')} Guardar rúbrica</button><button type="button" class="esc-b" data-f="cuaderno" ${nr.nota != null ? '' : 'disabled'}>${ic('clipboard-list')} Pasar al cuaderno</button><button type="button" class="esc-b" data-f="pdf:${esc(al)}">${ic('printer')} Evidencias (PDF)</button></div>
       <p class="esc-msg" id="finRMsg">${guardada.act ? `${ic('circle-check')} Guardada${guardada.nota != null ? ' · nota ' + String(guardada.nota).replace('.', ',') : ''}.` : ''}</p>
-      <div class="fin-evid" id="finEv">${B.ev ? evidencia(f, B.ev) : ''}</div>`;
+      <div class="fin-evid" id="finEv">${B.ev === 'todas' ? todasHTML(f) : B.ev ? evidencia(f, B.ev) : ''}</div>`;
     for (const i of det.querySelectorAll('input[data-crit]')) i.addEventListener('change', () => { const v = i.value === '' ? null : Math.round(Math.max(0, Math.min(10, +String(i.value).replace(',', '.'))) * 100) / 100; if (v == null) delete B.crit[i.dataset.crit]; else B.crit[i.dataset.crit] = v; rubrica(al, true); });
     det.querySelector('#finRCom')?.addEventListener('input', (e) => { B.com = e.target.value; });
+  }
+  // Avisos de posible texto no escrito: escena, campo y si puntúa (indicios, no pruebas)
+  function avisosHTML(f) {
+    const A = FM.avisosTexto(f.s, panel.C); if (!A.length) return '';
+    const p = A.filter((x) => x.puntua).length;
+    return `<details class="fin-avisos"><summary><span class="escp-flag">${ic('triangle-exclamation-point')} ${A.length} ${A.length === 1 ? 'aviso' : 'avisos'} de posible texto no escrito por el alumno${p ? ` (${p} en campos que puntúan)` : ''}</span></summary>
+      <p class="esc-muted">Son indicios (pegar, texto que aparece de golpe, escritura muy rápida, cambiar de pestaña), no pruebas: pregúntale antes de decidir.</p>
+      <ul>${A.map((x) => `<li><b>${esc(x.escena)} · ${esc(x.campo)}</b> — ${esc(x.motivos.join(', '))} · ${x.puntua ? `<b>puntúa</b> (${esc(x.criterios.join(', '))})` : 'no puntúa (llave del juego o «Mi historia»)'}</li>`).join('')}</ul></details>`;
+  }
+  // Todas las evidencias escritas que puntúan, con el % hecho y las vacías
+  function todasHTML(f) {
+    const E = FM.evidenciasAlumno(f.s, panel.C); const A = new Map(FM.avisosTexto(f.s, panel.C).map((x) => [x.escena + ':' + x.id, x]));
+    let h = `<h4>${ic('eye')} Todas sus evidencias · ${E.pct} % hecho (${E.hechos} de ${E.total} campos)</h4>`; let grupo = '';
+    for (const x of E.campos) {
+      const g = x.escena === 'E3' ? 'E3 · Taller (peligros y parte)' : `E5 · ${x.paso || ''}`; if (g !== grupo) { h += `<h5>${esc(g)}</h5>`; grupo = g; }
+      const av = A.get(x.escena + ':' + x.id);
+      h += `<div class="escp-ev"><b>${esc(x.campo)}</b>${av ? ` <span class="escp-flag">${ic('triangle-exclamation-point')} ${esc(av.motivos.join(', '))}</span>` : ''}${x.vacio ? ' <span class="esc-est mal">Sin hacer</span>' : `<p>${esc(x.t)}</p>`}</div>`;
+    }
+    return h;
   }
   // Evidencia de un criterio: paso del E5, E3, votos o escaparate
   function evidencia(f, [cid, i]) {
@@ -105,6 +126,7 @@ export function montarFinalPanel(panel) {
       if (!F.borr) return; const B = F.borr;
       if (k === 'niv') { B.crit[a1] = +a2; return rubrica(B.al, true); }
       if (k === 'aut') { B.autoria = a1 === 'copia' ? 'copia' : 'ok'; return rubrica(B.al, true); }
+      if (k === 'todas') { B.ev = 'todas'; rubrica(B.al, true); det.querySelector('#finEv')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
       if (k === 'ev') { B.ev = [a1, a2]; rubrica(B.al, true); det.querySelector('#finEv')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
       if (k === 'guardarR') { b.disabled = true; const nr = FM.notaRubrica(B); await FB.guardarRubrica(B.al, panel.grupo, { ...B, nota: nr.nota }); const m = det.querySelector('#finRMsg'); if (m) m.innerHTML = `${ic('circle-check')} Guardada.`; b.disabled = false; return; }
       if (k === 'cuaderno') {

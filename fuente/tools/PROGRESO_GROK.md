@@ -70,6 +70,27 @@ Registro del trabajo autónomo sobre la plataforma (fases 1–8 del encargo). La
 (14538d9) y **no se ha tocado `main`**. Cada fase tiene su commit; si hay commits intermedios («WIP»),
 se dice aquí.
 
+## Fase 3 · Rúbrica del escape room (`src/escape/final`, `CRITERIOS_E5`) — HECHA
+- Códigos corregidos en `CRITERIOS` (`final/modelo.js`): 1.d ODS · 3.a spin-off · 3.c organización · 3.d tecnologías · 3.e producto innovador ·
+  4.a responsabilidad de empresa y trabajadores en un entorno seguro · 5.c transmite información a su equipo. 1.g, 3.b, 4.b, 4.c y 4.d igual.
+  `CRITERIOS_E5` (`e5/modelo.js`) cuadra con la evidencia de cada criterio (prueba automática).
+- Rúbricas guardadas: se convierten **al leerlas** (`migrarCrit`/`migrarRubrica`), todas las claves a la vez (1.d→5.c, 3.a→3.e, 3.c→3.a,
+  3.d→3.c, 3.e→3.d, 5.c→1.d), una sola vez gracias a la marca `_v: 2` dentro de `crit` (así no hace falta cambiar las reglas).
+  En Firestore no se escribe nada hasta que el profesor pulsa Guardar; el historial (`hist`) conserva la versión antigua.
+  4.a conserva su valor con el aviso «revisar». La nota final no cambia (la media es la misma). Aviso visible en la rúbrica convertida.
+- Niveles 0 / 2,5 / 5 / 7,5 / 10 (antes 0/3/5/7,5/10); un 3 guardado se queda como está; se puede escribir otro valor con 2 decimales.
+- Criterios en blanco: nota = media de los puntuados y se dice cuáles faltan («en blanco: …»).
+- «Ver todas sus evidencias»: todos los campos con % hecho y «Sin hacer».
+- «Avisos de texto no escrito»: escena y campo de cada uno, si puntúa y en qué criterios; «son indicios, no pruebas».
+- Cola del guardián: párrafo que explica «Llama» y, en el detalle, «Qué espera» / «Qué tienes que hacer».
+- F2: pista para no confundir el nombre de la empresa con el del producto. F6: ejemplos reales de riesgo laboral y de EPI
+  (distintos de los riesgos del negocio). Solo textos de ayuda, sin reglas nuevas que bloqueen.
+- «Probar» del profesor: ya jugaba en modo prueba (no guarda nada); ahora hay e2e que demuestra que no crea tareas, no cambia los
+  apartados del grupo y que el alumno sigue con el acceso «cerrado».
+- Pruebas: `escape_final_test.mjs` 18/18 (rúbrica antigua y nueva, doble conversión, 4.a, niveles, blancos, avisos, evidencias, cola),
+  `escape_e5_test.mjs` 14/14, resto de escape OK; e2e `bash e2e/run_escape_rubrica.sh` 17/17.
+- Capturas: `/workspace/capturas-diseno/comparar_grok_f3_{cola_guardian,rubrica_convertida,evidencias}.png`.
+
 ## Cómo se compila y se prueba
 
 * Compilar: `cd fuente/tools && npm ci && npm run build` (salida en `js/` de la raíz).

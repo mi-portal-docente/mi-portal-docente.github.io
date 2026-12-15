@@ -4,6 +4,7 @@ import * as X from './extra.js';
 import { alternarCerrada } from '../circ/guiadas.js';
 import { ic } from '../ui/iconos.js';
 import { imprimirTexto } from './imprimir.js';
+import { explicaEstado } from './final/modelo.js';
 import { montarFinalPanel } from './final/panel-final.js';
 import { htmlSaltosGrupo, htmlSaltosAlumno, clasePuerta, clicSaltos, CSS_SALTOS } from './e5/panel-saltos.js'; // I2 «Abrir escenario»
 import { montarResultados } from './panel-resultados.js'; // «Tarea» (puerta de los alumnos) y «Resultados» como un examen
@@ -26,6 +27,7 @@ export class PanelEscape {
       <section class="esc-caja"><div class="escp-cab"><h3>${ic('users')} Cola del guardián</h3>
         <label>Grupo <select id="escpGrupo">${G.length ? G.map((g) => `<option value="${esc(g.id)}" ${g.id === this.grupo ? 'selected' : ''}>${esc(g.nombre)}</option>`).join('') : '<option value="">(no hay grupos con Proyecto)</option>'}</select></label>
         <button type="button" class="esc-b" data-p="ranking">${ic('trophy')} Clasificación</button></div>
+        <p class="esc-muted escp-ayuda">Cuando un alumno termina una escena, pulsa «Llamar al guardián» y aparece arriba con <b>Llama</b>: está esperando a que le abras la puerta. Pulsa su fila, mira sus textos y elige <b>Abrir puerta</b> (pasa a la siguiente) o <b>Repetir</b> con un comentario (la corrige y vuelve a llamar). Con «Jugando» no tienes que hacer nada.</p>
         <div id="escpTabla"><p class="esc-muted">Cargando…</p></div></section><section class="esc-caja" id="escpDet" hidden></section></div>`;
     el.querySelector('.escp').insertAdjacentHTML('afterbegin', '<section class="esc-caja" id="escpSes"></section><section class="esc-caja" id="escpSaltos"></section>'); this.pintarSesiones();
     if (!document.getElementById('escCSSSaltos')) { const st = document.createElement('style'); st.id = 'escCSSSaltos'; st.textContent = CSS_SALTOS; document.head.appendChild(st); }
@@ -75,7 +77,7 @@ export class PanelEscape {
     if (!F.length) { t.innerHTML = '<p class="esc-muted">Todavía no ha entrado nadie de este grupo al escape room.</p>'; return; }
     t.innerHTML = `<div class="esc-tabla-w"><table class="escp-t"><thead><tr><th>Nº</th><th>Escena</th><th>Estado</th><th>Min.</th><th>Puertas</th><th>Avisos</th><th></th></tr></thead><tbody>${F.map((f) => `<tr class="${f.llama ? 'llama' : ''} ${this.sel === f.al ? 'sel' : ''}" data-p="ver:${esc(f.al)}">
       <td><b>${String(f.n).padStart(2, '0')}</b></td><td>${esc(f.s.escena || 'E1')}</td>
-      <td>${f.llama ? `<span class="esc-est esp">${ic('bell')} Llama (${esc(f.llama.esc)})</span>` : f.repite ? `<span class="esc-est mal">${ic('rotate-ccw')} Repetir</span>` : f.abiertas.has('E5') ? `<span class="esc-est ok">${ic('trophy')} Terminado</span>` : 'Jugando'}</td>
+      <td title="${esc((({ espera, haz }) => `${espera} ${haz}`)(explicaEstado({ llama: f.llama, repite: f.repite, terminado: f.abiertas.has('E5') })))}">${f.llama ? `<span class="esc-est esp">${ic('bell')} Llama (${esc(f.llama.esc)})</span>` : f.repite ? `<span class="esc-est mal">${ic('rotate-ccw')} Repetir</span>` : f.abiertas.has('E5') ? `<span class="esc-est ok">${ic('trophy')} Terminado</span>` : 'Jugando'}</td>
       <td>${f.llama ? min(ahora - f.llama.ms) + ' esperando' : min(ahora - (f.s.log?.inicio || ahora))}</td>
       <td class="escp-pu">${M.ESCENAS.map((e) => { const cl = clasePuerta(this.G?.find((x) => x.id === this.grupo), f, e); return `<span class="${cl}" title="${e}${cl === 'nos' ? ' · no superada' : cl === 'sal' ? ' · escenario abierto por el profesor' : ''}">${e.slice(1)}</span>`; }).join('')}</td>
       <td>${f.flags ? `<span class="escp-flag" title="posible texto no escrito aquí">${ic('triangle-exclamation-point')} ${f.flags}</span>` : ''}</td>
@@ -98,6 +100,7 @@ export class PanelEscape {
     };
     d.innerHTML = `<div class="escp-cab"><h3>${ic('user')} Nº ${String(f.n).padStart(2, '0')} · ${esc(e)}. ${esc(E.titulo)}</h3><button type="button" class="esc-b" data-p="cerrarDet">${ic('x')}</button></div>
       ${(() => { const L = this.C.escenarios.filter((x) => Object.values(s.evid?.[x.id] || {}).some((v) => v && v.r && M.sospecha(v.r, v.t).aviso)).map((x) => x.id); return L.length ? `<p class="escp-flag">${ic('triangle-exclamation-point')} posible texto no escrito aquí en: ${esc(L.join(', '))} (mira abajo). No es una prueba: pregúntale.</p>` : ''; })()}
+      ${(() => { const X = explicaEstado({ llama: f.llama, repite: f.repite, terminado: f.abiertas.has('E5') }); return `<div class="escp-que"><p><b>Qué espera:</b> ${esc(X.espera)}</p><p><b>Qué tienes que hacer:</b> ${esc(X.haz)}</p></div>`; })()}
       <p class="escp-preg">${ic('message-circle')} <b>Pregunta del guardián:</b> ${esc(E.pregunta)}</p>
       ${evid(E)}
       <div class="esc-acts">${f.abiertas.has(e) ? `<span class="esc-est ok">${ic('door-open')} Puerta abierta</span><button type="button" class="esc-b" data-p="cerrarP:${esc(al)}:${esc(e)}">Volver a cerrarla</button>` : `<button type="button" class="esc-b pri" data-p="abrir:${esc(al)}:${esc(e)}">${ic('door-open')} Abrir puerta</button>`}
