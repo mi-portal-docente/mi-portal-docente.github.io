@@ -1,6 +1,7 @@
 // Panel del profesor · aula virtual: cursos escolares, contenido (biblioteca → curso, editor de
 // materiales, tareas, proyectos y exámenes) y calificaciones (cuaderno por grupo con categorías y pesos).
 import { getDoc, collection, doc, getDocs, query, where, onSnapshot, writeBatch, setDoc, updateDoc, deleteDoc, Timestamp, orderBy, serverTimestamp, deleteField } from 'firebase/firestore';
+import { anotarCambiosNota } from './historial-fb.js';
 import { confirmar, avisar, pedirTexto } from './dialogo.js';
 import { bajasEn } from '../lms/matricula.js';
 import { enlacesVivosHTML, slotCopias, rellenarCopias } from './copias-ui.js';
@@ -189,7 +190,7 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
     let n = 0; const listo = () => { if (++n >= 2) A.listoG = true; pintar(); };
     let una = [false, false];
     A.gUnsubs.push(onSnapshot(asig ? query(collection(db, 'trabajos'), where('grupo', '==', g.id), where('asig', '==', asig)) : query(collection(db, 'trabajos'), where('grupo', '==', g.id)), (qs) => { A.trabajos = new Map(); qs.forEach((d) => { const x = d.data({ serverTimestamps: 'estimate' }); A.trabajos.set(d.id, { id: d.id, ...x, fecha: x.fecha?.toMillis?.() || null, inicio: x.inicio?.toMillis?.() || null }); }); if (!una[0]) { una[0] = true; listo(); } else pintar(); }, () => { }));
-    A.gUnsubs.push(onSnapshot(query(collection(db, 'notas'), where('grupo', '==', g.id)), (qs) => { A.notas = new Map(); qs.forEach((d) => A.notas.set(d.id, { id: d.id, ...d.data() })); if (!una[1]) { una[1] = true; listo(); } else pintar(); }, () => { }));
+    A.gUnsubs.push(onSnapshot(query(collection(db, 'notas'), where('grupo', '==', g.id)), (qs) => { if (una[1] && A.notas) anotarCambiosNota(db, 'notas', A.notas, qs); A.notas = new Map(); qs.forEach((d) => A.notas.set(d.id, { id: d.id, ...d.data() })); if (!una[1]) { una[1] = true; listo(); } else pintar(); }, () => { }));
     // Escape room (solo lectura): avance guardado de cada alumno y puertas abiertas, para verlo como entrega en la columna de su tarea.
     A.escape = new Map(); A.escapePuertas = new Map();
     A.gUnsubs.push(onSnapshot(query(collection(db, 'escape'), where('grupo', '==', g.id)), (qs) => { A.escape = new Map(qs.docs.map((d) => [d.id, d.data()])); pintar(); }, () => { A.escape = new Map(); }));
@@ -367,7 +368,7 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
     return `<h4>${ic('undo-2')} Seguimiento</h4>${dev}
       <h4>${ic('message-square')} Comentarios privados</h4><div id="apComs" class="en-coms">${comsProfHTML(id)}</div>
       <form id="apComForm" class="en-comf"><textarea name="c" rows="2" maxlength="2000" placeholder="Solo lo ve este alumno"></textarea><button class="btn small" type="submit">${ic('send')} Enviar</button></form>
-      <details class="ap-vers"><summary>${ic('rotate-ccw-clock')} Versiones entregadas (últimas 5)</summary><div id="apVers">${versionesHTML(id)}</div></details>`;
+      <details class="ap-vers"><summary>${ic('rotate-ccw-clock')} Versiones entregadas</summary><div id="apVers">${versionesHTML(id)}</div></details>`;
   }
   function comsProfHTML(id) {
     const L = A.coms?.get(id); if (L == null) return '<p class="pn-small">Cargando…</p>';

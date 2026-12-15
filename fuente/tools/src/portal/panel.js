@@ -2,6 +2,7 @@
 // calificaciones, entregas del laboratorio, conectados ahora) y Ajustes (cuenta, PIN y limpieza de datos).
 // El contenido de cada asignatura NO está aquí: se gestiona en la propia asignatura (Organización / Trabajo de clase).
 import { collection, doc, onSnapshot, writeBatch, getDoc, updateDoc, deleteDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { anotarCambiosNota } from './historial-fb.js';
 import { esc, offsetLocal, hhmm, DIAS } from './util.js';
 import { nuevoCodigo } from './codigos.js';
 import { ic as lucide } from './ico.js';
@@ -78,6 +79,7 @@ export function crearPanel({ db, PORTAL, email, aula }) {
       st.sesiones = []; qs.forEach(d => { const x = d.data({ serverTimestamps: 'estimate' }); st.sesiones.push({ uid: d.id, ...x, latido: ms(x.latido), desde: ms(x.desde) }); }); st.listo.s = true; pintarLuego();
     }, (e) => errorDatos(e)));
     st.unsubs.push(onSnapshot(collection(db, 'entregas'), (qs) => {
+      if (st.entregasRaw) anotarCambiosNota(db, 'entregas', st.entregasRaw, qs, { soloModificados: true }); // fase 5: historial de notas
       const todas = []; st.entregasRaw = new Map();
       qs.forEach(d => { const x = d.data({ serverTimestamps: 'estimate' }); st.entregasRaw.set(d.id, d.data()); todas.push({ id: d.id, ...x, fecha: ms(x.fecha) }); });
       st.entregasTodas = todas; st.entregas = sinDuplicadas(todas);

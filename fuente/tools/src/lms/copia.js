@@ -15,6 +15,7 @@ export const COLECCIONES_CURSO = [
 export const COLECCIONES_EXTRA = [
   { col: 'entregas', por: 'grupo' }, { col: 'escape', por: 'grupo' }, { col: 'escapeRubrica', por: 'grupo' },
   { col: 'escapeVoto', por: 'grupo' }, { col: 'pruebas', por: 'item' }, { col: 'despachos', por: 'item' },
+  { col: 'historial', por: 'grupo' }, // grok-mejoras-dic · fase 5: entregas, intentos y cambios de nota (solo crece)
 ];
 // Valor de Firestore → JSON (las fechas como {"__fecha": "ISO"}).
 export function aJSON(v) {

@@ -27,6 +27,7 @@ import { crearConcurso } from './concurso-ui.js';
 // Laboratorio incrustado en una «Explicación interactiva» (index.html?incrustado=1#…): sin cabecera ni menús.
 try { if (new URLSearchParams(location.search).has('incrustado')) document.documentElement.classList.add('incrustado'); } catch (e) { /* nada */ }
 import { pinValido, pinNuevoValido, hashPin } from '../lms/modelo.js';
+import { anotarEntrega } from './historial-fb.js';
 import { montarChipSesion, resumenDispositivo } from './sesion-chip.js';
 
 const ACC = window.__portalAcceso || {};
@@ -490,7 +491,7 @@ function banner(txt, dura = 0) {
   if (dura) setTimeout(() => { if (b.textContent === txt) b.remove(); }, dura);
 }
 
-async function entregar({ practica, tipo, titulo, datos }) {
+async function entregar({ practica, tipo, titulo, datos, intento }) {
   if (rol !== 'alumno' || !ses) throw { mensaje: 'solo los alumnos con sesión pueden entregar.' };
   // Fase 9: ID por grupo + nº (no por ordenador). Si la práctica ya tiene nota (aunque sea en una entrega antigua), no se cambia.
   const ya0 = entregas.get(practica); if (ya0 && ya0.nota != null) throw { mensaje: 'esta entrega ya está corregida por el profesor.' };
@@ -509,6 +510,8 @@ async function entregar({ practica, tipo, titulo, datos }) {
     if (e?.timeout) throw { mensaje: 'sin conexión: se enviará sola cuando vuelva la conexión (no cierres la página).' };
     throw { mensaje: 'revisa la conexión.' };
   }
+  // Fase 5: historial que solo crece (cada entrega y re-entrega, con lo enviado en ESTE intento). Sin esperar ni fallar.
+  anotarEntrega(fb.db, { grupo: ses.grupo, numero: ses.numero, practica, tipo, titulo, datos, intento });
 }
 
 async function limpiarAlumno({ borrarUsuario }) {

@@ -383,7 +383,7 @@ export class CircuitLab {
       const aciertos = `${res.correctos}/${res.circuitos.length} circuitos`;
       const datos = datosAlReentregar(ent0, res, montaje, aciertos, { guiado: !!S.guia?.usado });
       this._entregando = true; this.renderSide();
-      try { await P.entregar({ practica: S.id, tipo: 'circuitos', titulo: `Evaluación · Nivel ${S.ev.nivel}: ${S.ev.title}`.slice(0, 120), datos }); }
+      try { await P.entregar({ practica: S.id, tipo: 'circuitos', titulo: `Evaluación · Nivel ${S.ev.nivel}: ${S.ev.title}`.slice(0, 120), datos, intento: { montaje, aciertos, comprobacion: { ok: !!res.ok, nota: res.nota } } }); } // intento: para el historial (fase 5)
       catch (e) { this._entregando = false; this.renderSide(); this.toast('❌ No se ha podido enviar: ' + esc(e?.mensaje || 'revisa la conexión.'), 6000); return; }
       this._entregando = false;
       if (datos.comprobacion?.nota != null) S.oficial = { nota: datos.comprobacion.nota };
