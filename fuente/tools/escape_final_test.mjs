@@ -31,10 +31,10 @@ test('rúbrica: 12 criterios de A6, cada uno con evidencia; ni CV, ni carta, ni 
   assert.deepEqual(FM.CRITERIOS.filter((c) => c.ev.some((e) => e.t === 'E3')).map((c) => c.id), ['4.a', '4.b', '4.d']);
   for (const id of ['1.g', '3.b']) assert.ok(FM.CRITERIOS.find((c) => c.id === id).ev.some((e) => e.t === 'escaparate'));
 });
-test('rúbrica: nota = media de los 12; si falta alguno no hay nota final; copia o IA = 0', () => {
-  const crit = Object.fromEntries(FM.CRITERIOS.map((c) => [c.id, 5])); crit['1.d'] = 10;
+test('rúbrica: nota = media de los puntuados (los que están en blanco no cuentan y se dice cuáles faltan); copia o IA = 0', () => {
+  const crit = Object.fromEntries(FM.CRITERIOS.map((c) => [c.id, 5])); crit['1.d'] = 10; crit._v = 2;
   assert.equal(FM.notaRubrica({ crit }).nota, Math.round(((5 * 11 + 10) / 12) * 100) / 100);
-  const { ['3.a']: _, ...falta } = crit; const r = FM.notaRubrica({ crit: falta }); assert.equal(r.nota, null); assert.equal(r.faltan, 1); assert.ok(r.media > 0);
+  const { ['3.a']: _, ...falta } = crit; const r = FM.notaRubrica({ crit: falta }); assert.equal(r.nota, Math.round(((5 * 10 + 10) / 11) * 100) / 100); assert.equal(r.faltan, 1); assert.deepEqual(r.faltanIds, ['3.a']);
   assert.equal(FM.notaRubrica({ crit, autoria: 'copia' }).nota, 0);
   assert.equal(FM.notaRubrica({}).nota, null);
 });
@@ -131,4 +131,50 @@ test('escaparate y «Mi historia» leen el E5 real: la ficha del adaptador coinc
   assert.equal(a.org.deps.length, 5); assert.equal(a.org.flechas.length, 2);
   assert.equal(Object.values(a.pasos).filter(Boolean).length, 7);
   assert.equal(FM.lineaTiempo(s, { C, abiertas: ['E5'] }).find((x) => x.id === 'E5').detalle.startsWith('7/7'), true);
+});
+
+// ---- Fase 3 (grok-mejoras-dic): códigos corregidos, conversión de rúbricas antiguas, niveles, avisos y evidencias
+test('códigos corregidos de la rúbrica', () => {
+  const que = Object.fromEntries(FM.CRITERIOS.map((c) => [c.id, c.que]));
+  assert.deepEqual(Object.keys(que), ['1.d', '1.g', '3.a', '3.b', '3.c', '3.d', '3.e', '4.a', '4.b', '4.c', '4.d', '5.c']);
+  assert.match(que['1.d'], /ODS/); assert.match(que['3.a'], /spin-off/); assert.match(que['3.c'], /Organizaci/); assert.match(que['3.d'], /Tecnolog/);
+  assert.match(que['3.e'], /innovador/); assert.match(que['4.a'], /empresa y de los trabajadores.*seguro/); assert.match(que['5.c'], /equipo/);
+});
+test('rúbrica antigua → códigos nuevos una sola vez, sin cambiar la nota; 4.a con aviso «revisar»', () => {
+  const vieja = { crit: { '1.d': 10, '1.g': 7.5, '3.a': 5, '3.b': 3, '3.c': 2, '3.d': 9, '3.e': 1, '4.a': 6, '4.b': 4, '4.c': 8, '4.d': 0, '5.c': 7 }, autoria: 'ok', nota: null };
+  const antes = Math.round((Object.values(vieja.crit).reduce((a, b) => a + b, 0) / 12) * 100) / 100; vieja.nota = antes;
+  const R = FM.migrarRubrica(vieja);
+  assert.deepEqual(R.crit, { '5.c': 10, '1.g': 7.5, '3.e': 5, '3.b': 3, '3.a': 2, '3.c': 9, '3.d': 1, '4.a': 6, '4.b': 4, '4.c': 8, '4.d': 0, '1.d': 7, _v: 2 });
+  assert.equal(R.convertida, true); assert.deepEqual(R.revisar, ['4.a']); assert.equal(R.nota, antes); assert.equal(FM.notaRubrica(R).nota, antes);
+  assert.equal(vieja.crit['1.d'], 10, 'no toca el objeto leído');
+  const otra = FM.migrarRubrica({ ...R, _migrada: false }); assert.deepEqual(otra.crit, R.crit, 'con la marca _v no se vuelve a convertir'); assert.equal(otra.convertida, false);
+  assert.equal(FM.notaRubrica({ crit: vieja.crit }).nota, antes, 'notaRubrica convierte sola si le llega una antigua');
+});
+test('rúbrica nueva (con _v) no se convierte', () => {
+  const nueva = { crit: { '1.d': 4, '3.a': 6, _v: 2 } }; const R = FM.migrarRubrica(nueva);
+  assert.deepEqual(R.crit, nueva.crit); assert.equal(R.convertida, false); assert.equal(FM.notaRubrica(R).nota, 5);
+});
+test('niveles 0 / 2,5 / 5 / 7,5 / 10; un 3 guardado se queda como está', () => {
+  assert.deepEqual(FM.NIVELES.map(([n]) => n), [0, 2.5, 5, 7.5, 10]);
+  const R = FM.migrarRubrica({ crit: { '4.b': 3 } }); assert.equal(R.crit['4.b'], 3); assert.equal(FM.notaRubrica(R).nota, 3);
+});
+test('CRITERIOS_E5 de cada paso coincide con la evidencia de la rúbrica', async () => {
+  const { CRITERIOS_E5, PASOS_E5 } = await import('./src/escape/e5/modelo.js');
+  for (const p of PASOS_E5) { const deRub = FM.CRITERIOS.filter((c) => c.ev.some((e) => e.t === 'E5' && e.paso === p.n)).map((c) => c.id).sort(); assert.deepEqual([...CRITERIOS_E5[p.id]].sort(), deRub, p.id); }
+});
+test('avisos de texto no escrito: escena, campo y si puntúa', () => {
+  const s = { evid: { E1: { correo: { t: 'hola', r: { pegar: 1 } } }, E5: { prod_nombre: { t: 'EcoPad Air', r: { saltos: 2 } }, fin_E2: { t: 'frase', r: { rapido: 1 } } } } };
+  const A = FM.avisosTexto(s);
+  const de = (id) => A.find((x) => x.id === id);
+  assert.equal(de('correo').escena, 'E1'); assert.equal(de('correo').puntua, false);
+  assert.equal(de('prod_nombre').paso, 'F2'); assert.equal(de('prod_nombre').puntua, true); assert.deepEqual(de('prod_nombre').criterios, ['3.e']); assert.match(de('prod_nombre').campo, /F2/);
+  assert.match(de('fin_E2').campo, /Mi historia/); assert.equal(de('fin_E2').puntua, false);
+});
+test('todas las evidencias con % hecho y «Sin hacer»', () => {
+  const v = FM.evidenciasAlumno({ evid: {} }); assert.ok(v.total > 10); assert.equal(v.pct, 0); assert.ok(v.campos.every((x) => x.vacio));
+  const u = FM.evidenciasAlumno({ evid: { E5: { emp_nombre: { t: 'EcoPad' } } } }); assert.equal(u.hechos, 1); assert.ok(u.campos.find((x) => x.id === 'emp_nombre' && !x.vacio));
+});
+test('cola del guardián: qué espera el alumno y qué hace el profesor', () => {
+  assert.match(FM.explicaEstado({ llama: { esc: 'E2' } }).espera, /espera/); assert.match(FM.explicaEstado({ llama: { esc: 'E2' } }).haz, /Abrir puerta/);
+  assert.match(FM.explicaEstado({ repite: true }).haz, /volverá a llamar/); assert.match(FM.explicaEstado({}).haz, /Nada/);
 });

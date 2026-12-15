@@ -2,7 +2,7 @@
 // («Imprimir» → «Guardar como PDF»). Sin librerías ni Storage: la evidencia guardada son los DATOS; el PDF se regenera igual.
 import * as M from '../motor.js';
 import { ic } from '../../ui/iconos.js';
-import { fichaE5, lineaTiempo, fechaCorta, TITULOS, ESC, idFrase, ID_CONCL, recuento, odsDe, CRITERIOS, notaRubrica, etiquetaEvidencia } from './modelo.js';
+import { fichaE5, lineaTiempo, fechaCorta, TITULOS, ESC, idFrase, ID_CONCL, recuento, odsDe, CRITERIOS, notaRubrica, etiquetaEvidencia, migrarRubrica } from './modelo.js';
 import { esc, fichaHTML, logoHTML, localHTML, odsHTML } from './dibujos.js';
 import { CSS_FICHA } from './estilo.js';
 
@@ -26,7 +26,7 @@ export function informeCuerpo(d) {
     const textos = C ? C.escenarios.map((E) => { const L = M.listaTextos(C, E.id, s).filter((x) => s.evid?.[E.id]?.[x.id]?.t); return `<div class="inf-esc"><h3>${esc(E.id)} · ${esc(E.titulo)}</h3>${E.id === 'E3' || E.id === 'E4' ? `<p class="fin-muted">${esc(M.resumenAuto(C, s, E.id, E.id === 'E4' ? 'cuadrante' : '') || '')} ${E.id === 'E4' ? esc(M.resumenAuto(C, s, 'E4', 'factura')) : ''}</p>` : ''}${L.length ? L.map((x) => { const v = s.evid[E.id][x.id]; return `<p><b>${esc(x.etiqueta)}</b>${marca(v)}<br>${esc(v.t)}</p>`; }).join('') : '<p class="fin-muted">Sin textos.</p>'}</div>`; }).join('') : '';
     const R = recuento(d.votos || []);
     const votos = `<div class="inf-esc"><h3>Votación ODS de la clase (${R.total})</h3>${R.orden.length ? `<p>${R.orden.map((o) => `${odsHTML(o.n)} × ${o.k}`).join(' ')}</p>` : '<p class="fin-muted">Sin votos.</p>'}${R.comentarios.length ? `<ul>${R.comentarios.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}<p>ODS elegido por el alumno: ${odsHTML(f.ods.n)}</p></div>`;
-    const rb = d.rubrica || null; const nr = rb ? notaRubrica(rb) : null;
+    const rb = d.rubrica ? migrarRubrica(d.rubrica) : null; const nr = rb ? notaRubrica(rb) : null;
     const rub = `<div class="inf-esc"><h3>Rúbrica por criterios</h3><table class="fin-t"><thead><tr><th>Criterio</th><th>Evidencia</th><th>Puntos</th></tr></thead><tbody>${CRITERIOS.map((c) => `<tr><td><b>${c.id}</b> ${esc(c.que)}</td><td>${c.ev.map((e) => esc(etiquetaEvidencia(e))).join('<br>')}</td><td>${rb?.crit?.[c.id] ?? '—'}</td></tr>`).join('')}<tr><td colspan="2"><b>Autoría</b></td><td>${rb?.autoria === 'copia' ? 'Copia o IA (0)' : 'Propia'}</td></tr><tr><td colspan="2"><b>Nota final</b></td><td><b>${nr?.nota != null ? String(nr.nota).replace('.', ',') : '—'}</b></td></tr></tbody></table>${rb?.com ? `<p>${esc(rb.com)}</p>` : ''}</div>`;
     extra = `<section class="inf-sec inf-salto"><h2>${ic('notebook-pen')} Todos sus textos</h2>${textos}</section><section class="inf-sec inf-salto"><h2>${ic('presentation')} Escaparate y evaluación</h2>${votos}${rub}</section>`;
   }

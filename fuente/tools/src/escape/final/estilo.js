@@ -64,6 +64,7 @@ export const CSS_FINAL = CSS_FICHA + `
 .fin-rub .evs button{font:inherit;font-size:.82em;border:1px solid #506C88;background:#fff;color:#506C88;border-radius:999px;padding:4px 10px;cursor:pointer;min-height:36px}
 .fin-niv{display:flex;gap:4px;flex-wrap:wrap}.fin-niv button{font:inherit;font-size:.82em;min-width:44px;min-height:40px;border-radius:10px;border:2px solid #c4cdd5;background:#fff;cursor:pointer;font-weight:700}.fin-niv button.on{background:#506C88;border-color:#506C88;color:#fff}
 .fin-niv input{width:64px;font:inherit;padding:6px;border-radius:10px;border:2px solid #c4cdd5;min-height:40px}
+@media (min-width:700px){.fin-niv{flex-wrap:nowrap}}
 .fin-nota{font-size:1.6em;font-weight:800;color:#506C88}.fin-nota.cero{color:#DE0714}
 .fin-evid{margin-top:12px;border-top:2px solid #e2e7ee;padding-top:10px}
 `;
