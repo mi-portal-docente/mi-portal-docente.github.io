@@ -164,6 +164,8 @@ service cloud.firestore {
     }
 
     function listaCorta(l, n) { return l is list && l.size() <= n; }
+    // Mapa, lista o texto con como mucho n entradas/letras; cualquier otro tipo (número, booleano…) vale.
+    function cabe(v, n) { return !(v is map || v is list || v is string) || v.size() <= n; }
     function textoCorto(t, n) { return t is string && t.size() <= n; }
 
     function horarioValido(h) {
@@ -421,6 +423,12 @@ service cloud.firestore {
           && d.comentario == ''
           && d.datos is map
           && d.datos.keys().hasOnly(['montaje', 'respuestas', 'comprobacion', 'aciertos', 'informe', 'hecho', 'materiales'])
+          // Límites de tamaño (grok-mejoras-dic, fase 4), con mucho margen sobre lo que escriben los laboratorios
+          // (≤ 60 comprobaciones de 160 letras y respuestas de 40): nº de respuestas y de comprobaciones.
+          // Solo se miran al ENTREGAR (el profesor califica sin que cuenten): lo ya guardado no se toca.
+          && (!('respuestas' in d.datos) || (d.datos.respuestas is map && d.datos.respuestas.size() <= 300))
+          && (!('comprobacion' in d.datos) || (d.datos.comprobacion is map && d.datos.comprobacion.size() <= 20
+                && cabe(d.datos.comprobacion.get('items', []), 300)))
           && (!('materiales' in d.datos) || textoCorto(d.datos.materiales, 20000))
           && (!('montaje' in d.datos) || textoCorto(d.datos.montaje, 200000))
           && (!('informe' in d.datos) || (d.datos.informe is map
@@ -1144,10 +1152,26 @@ service cloud.firestore {
         return d.keys().hasOnly(['al', 'grupo', 'numero', 'escena', 'pos', 'inv', 'mini', 'evid', 'energia', 'llamada', 'log', 'sencillo', 'act', 'v'])
           && d.al == al && d.grupo == miSesion().grupo && d.numero == miSesion().numero
           && (!('escena' in d) || escEsc(d.escena))
-          && (!('evid' in d) || (d.evid is map && d.evid.size() <= 5))
-          && (!('mini' in d) || (d.mini is map && d.mini.size() <= 10))
+          && (!('evid' in d) || (d.evid is map && d.evid.size() <= 5 && escEvidOk(d.evid)))
+          && (!('mini' in d) || (d.mini is map && d.mini.size() <= 10 && escMiniOk(d.mini)))
+          && (!('log' in d) || (d.log is map && d.log.size() <= 40 && escLogOk(d.log)))
           && (!('llamada' in d) || d.llamada == null || (d.llamada is map && escPuerta(d.llamada.esc)));
       }
+    }
+    // Límites de tamaño de los campos libres del escape (grok-mejoras-dic, fase 4). Las reglas no pueden medir bytes:
+    // se limita el nº de entradas de cada mapa, con margen amplio (el juego tiene ~45 campos de texto en total,
+    // puertas E1–E5/H). El documento entero no puede pasar de 1 MiB (límite de Firestore).
+    function escEvidOk(e) {
+      return cabe(e.get('E1', {}), 100) && cabe(e.get('E2', {}), 100) && cabe(e.get('E3', {}), 100)
+        && cabe(e.get('E4', {}), 100) && cabe(e.get('E5', {}), 100);
+    }
+    function escMiniOk(m) {
+      return cabe(m.get('E1', {}), 300) && cabe(m.get('E2', {}), 300) && cabe(m.get('E3', {}), 300) && cabe(m.get('E4', {}), 300)
+        && cabe(m.get('E5', {}), 300) && cabe(m.get('final', {}), 300) && cabe(m.get('spin', {}), 300);
+    }
+    function escLogOk(l) {
+      return cabe(l.get('puertas', {}), 20) && cabe(l.get('llamN', {}), 20) && cabe(l.get('repN', {}), 20)
+        && cabe(l.get('repVisto', {}), 20) && cabe(l.get('ultLlamada', {}), 20);
     }
     match /escapeProf/{al} {
       allow read: if esProfesor() || (alumnoOk() && al == idAlumno(miSesion()));
