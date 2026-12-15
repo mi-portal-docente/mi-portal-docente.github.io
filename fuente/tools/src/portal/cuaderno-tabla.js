@@ -14,7 +14,7 @@ export function numeroTemaDe(texto) {
 }
 
 export function esPractica3D(c) {
-  if (c?.lab) return true;
+  if (c?.lab || c?.pct) return true;
   const it = c?.it; if (!it) return false;
   if (esActividad3D(it) || seccionDe(it) === 'laboratorio') return true;
   return /^(practica|averia)$/.test(it.tipo || '');
@@ -32,6 +32,7 @@ export function grupoDeColumna(c, temas) {
 
 function tipoOrden(c) {
   if (c.lab) return 6;
+  if (c.pct) return 7;
   const s = c.it ? seccionDe(c.it) : 'tareas';
   return ORDEN_SECC_CALIF[s] ?? 3;
 }
@@ -85,6 +86,8 @@ export function htmlCeldaCalif(c, v, { esc, ic, fmtNota, abierta } = {}) {
   const E = esc || ((x) => String(x ?? ''));
   const ic_ = ic || (() => '');
   const fmt = fmtNota || ((n) => String(n).replace('.', ','));
+  // «% de prácticas realizadas» de un laboratorio: solo un dato, sin nota ni clic
+  if (c?.pct) return `<td class="ap-c ap-pct e-pct" title="${E(`${v.hechas} de ${v.total} prácticas realizadas (guiadas y autónomas). No es una nota.`)}">${v.total ? `<b>${E(v.pct)}</b> %` : '<span class="ap-vacio" aria-hidden="true">—</span>'}</td>`;
   const sel = abierta && abierta.k === c.k && abierta.n === v._n ? ' sel' : '';
   const title = v.estado === 'nota' ? (v.pub ? 'Nota publicada' : 'Nota sin publicar')
     : v.auto ? `Nota automática de la actividad (la que vio el alumno): ${fmt(v.nota)}${v.aciertos != null ? ` · ${v.aciertos}/${v.total} aciertos` : ''}. Aún no está publicada.`
