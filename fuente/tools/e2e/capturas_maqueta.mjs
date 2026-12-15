@@ -112,7 +112,7 @@ try {
   }
   // alumno
   const A = await contexto('alumno', { width: 1440, height: 900 });
-  await A.pg.goto(BASE); await loginAlumno(A.pg, G.codigo, 3, '4321');
+  await A.pg.goto(BASE); await loginAlumno(A.pg, G.codigo, 3, '432100');
   await A.pg.waitForSelector('.pchip-who', { timeout: 30000 });
   for (const [w, h, suf] of [[1440, 900, 'd'], [390, 844, 'm']]) {
     await A.pg.setViewportSize({ width: w, height: h });

@@ -93,12 +93,12 @@ await P.pg.waitForFunction(() => /creado/.test(document.querySelector('#pnFormMs
 const G = await P.pg.evaluate(() => { const g = [...document.querySelectorAll('.pn-grupo')].find((x) => x.querySelector('h3').textContent === '2º CFGB vieja'); return { codigo: g.querySelector('.pn-code').textContent, id: g.dataset.grupo }; });
 await asignarEscape({ REST, owner }); // el escape room solo se abre si el profesor lo ha asignado como tarea
 await P.pg.goto(BASE + '#asig/proy2/actividades/escape'); await P.pg.waitForSelector('#escpPin input, #escpPin .esc-est', { timeout: 20000 });
-await P.pg.fill('#escpP1', '4821'); await P.pg.fill('#escpP2', '4821'); await P.pg.locator('[data-p="fijarPin"]').click();
+await P.pg.fill('#escpP1', '482100'); await P.pg.fill('#escpP2', '482100'); await P.pg.locator('[data-p="fijarPin"]').click();
 await P.pg.waitForFunction(() => /Cambiar el PIN/.test(document.querySelector('#escpPin')?.innerText || ''), null, { timeout: 15000 });
 const e5 = P.pg.locator('[data-p="sesion:E5:abrir"]'); if (await e5.count()) await e5.click(); await P.pg.waitForTimeout(800);
 ok('Con las reglas anteriores: el profesor crea grupo, pone el PIN y abre E5', !!G.codigo && (await P.pg.locator('[data-p="sesion:E5:cerrar"]').count()) === 1);
 
-const A7 = await contexto('alumno7'); await A7.pg.goto(BASE + '#asig/proy2'); await loginAlumno(A7.pg, G.codigo, 7, '2580'); await A7.pg.waitForSelector('#asig .as-tabs', { timeout: 30000 });
+const A7 = await contexto('alumno7'); await A7.pg.goto(BASE + '#asig/proy2'); await loginAlumno(A7.pg, G.codigo, 7, '258000'); await A7.pg.waitForSelector('#asig .as-tabs', { timeout: 30000 });
 A7.al = await A7.pg.evaluate(() => window.PORTAL.escape.yo());
 const imgs = await A7.pg.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d'); x.fillStyle = '#DE0714'; x.fillRect(0, 0, 96, 96); return { logo: c.toDataURL('image/png'), img: c.toDataURL('image/png') }; });
 const hist = {}; for (const [e, t] of Object.entries(FRASES)) hist['fin_' + e] = { t }; hist.fin_concl = { t: CONCL };

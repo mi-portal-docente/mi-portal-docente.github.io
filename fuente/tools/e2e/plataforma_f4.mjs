@@ -27,7 +27,7 @@ export default async function ({ T, BASE, ok, shot, docREST, pegarJSON, guardarJ
   ok('editar y publicar la explicación', /Resumen editado/.test(JSON.stringify(await docREST('items/' + id))));
 
   // ------------------------------------------------------------- alumno
-  const A = T.A3 || await T.alumno(T.GE, 3, '4321', { width: 1280, height: 860 }); T.A3 = A;
+  const A = T.A3 || await T.alumno(T.GE, 3, '432100', { width: 1280, height: 860 }); T.A3 = A;
   await A.pg.goto(BASE + '#trabajo/' + id);
   await A.pg.waitForSelector('.xp .xp-diapo', { timeout: 20000 });
   ok('alumno: la explicación se abre en la diapositiva 1 de 4', /1 \/ 4/.test(await A.pg.textContent('.xp-n')) && /Qué vamos a ver/.test(await A.pg.textContent('.xp-diapo')));

@@ -95,7 +95,7 @@ try {
   // ---------------------------------------------------------------- alumno: los ve publicados por tema y los hace
   const A = await contexto('alumno3');
   await A.pg.goto(BASE + '#asig/eee/clase');
-  await loginAlumno(A.pg, G.codigo, 3, '4321');
+  await loginAlumno(A.pg, G.codigo, 3, '432100');
   await A.pg.waitForFunction(() => /Tema 3 · Preguntas imprescindibles/.test(document.querySelector('#asig')?.textContent || ''), null, { timeout: 30000 }).catch(() => {});
   const txt = await A.pg.evaluate(() => document.querySelector('#asig')?.textContent || '');
   const titulos = ['Mi versión del test de herramientas', 'Tema 1 · Identifica y relaciona', 'Tema 1 · Mido con el calibre', 'Tema 1 · Test de herramientas (prepara el maletín 3D)', 'Tema 2 · Evalúo mis conocimientos', 'Tema 2 · Organizo mis ideas', 'Tema 2 · Test de cables', 'Tema 3 · La ley de Ohm en dibujos', 'Tema 3 · Ejercicios de la ley de Ohm', 'Tema 3 · Serie y paralelo', 'Tema 3 · Preguntas imprescindibles'];

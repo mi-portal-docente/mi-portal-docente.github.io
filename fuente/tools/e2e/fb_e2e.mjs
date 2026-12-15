@@ -45,7 +45,7 @@ async function loginGoogle(pg, email) {
     await pop.click('#sign-in');
   }
 }
-const pinDe = (numero) => String(1000 + numero * 7);
+const pinDe = (numero) => String(100000 + numero * 7); // los PIN nuevos tienen 6 cifras
 async function loginAlumno(pg, codigo, numero, pin = pinDe(numero)) {
   await gateListo(pg);
   await pg.fill('#gate-code', codigo);

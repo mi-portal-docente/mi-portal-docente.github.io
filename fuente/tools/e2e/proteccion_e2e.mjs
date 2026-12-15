@@ -63,7 +63,7 @@ try {
   // ======================================================== alumno nº 7
   const A = await contexto('alumno');
   await A.pg.goto(BASE); await gate(A.pg);
-  await A.pg.fill('#gate-code', 'FARO-472'); await A.pg.selectOption('#gate-num', '7'); await A.pg.fill('#gate-pin', '2468'); await A.pg.click('#gate-alumno .gate-go');
+  await A.pg.fill('#gate-code', 'FARO-472'); await A.pg.selectOption('#gate-num', '7'); await A.pg.fill('#gate-pin', '246800'); await A.pg.click('#gate-alumno .gate-go');
   await A.pg.waitForFunction(() => !!window.PORTAL?.aula, null, { timeout: 30000 }).catch(() => { });
   await A.pg.waitForTimeout(2500);
   // ---- P2: enlace + copia congelada

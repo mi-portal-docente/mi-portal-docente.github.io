@@ -79,7 +79,7 @@ try {
   T.GE = await crearGrupo('2º CFGB', ['eee', 'proy2']);
   T.GB = await crearGrupo('1º Bach A', ['tic1', 'cdpc1', 'tic2']);
   ok('preparación: curso y grupos', !!T.GE.codigo && !!T.GB.codigo);
-  T.alumno = async (grupo, n, pin = '4321', viewport) => { const A = await contexto('alumno' + n, viewport); await A.pg.goto(BASE); await loginAlumno(A.pg, grupo.codigo, n, pin); await A.pg.waitForSelector('#cover .btn-enter, #subjects', { timeout: 30000 }); return A; };
+  T.alumno = async (grupo, n, pin = '432100', viewport) => { const A = await contexto('alumno' + n, viewport); await A.pg.goto(BASE); await loginAlumno(A.pg, grupo.codigo, n, pin); await A.pg.waitForSelector('#cover .btn-enter, #subjects', { timeout: 30000 }); return A; };
 
   for (const f of FASES) {
     const mod = await import(`./plataforma_f${f}.mjs`).catch((e) => (/Cannot find module|ERR_MODULE_NOT_FOUND/.test(String(e)) ? null : Promise.reject(e)));

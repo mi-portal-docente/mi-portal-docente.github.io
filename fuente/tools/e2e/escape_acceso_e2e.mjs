@@ -76,7 +76,7 @@ await P.pg.waitForFunction(() => /creado/.test(document.querySelector('#pnFormMs
 const G = await P.pg.evaluate(() => { const g = [...document.querySelectorAll('.pn-grupo')].find((x) => x.querySelector('h3').textContent === '2º CFGB prueba'); return { codigo: g.querySelector('.pn-code').textContent, id: g.dataset.grupo }; });
 ok('Profesor: grupo de prueba con Proyecto 2º CFGB', !!G.codigo && !!G.id);
 await P.pg.goto(BASE + '#asig/proy2/actividades/escape'); await P.pg.waitForSelector('#escpPin input, #escpPin .esc-est', { timeout: 20000 });
-await P.pg.fill('#escpP1', '4821'); await P.pg.fill('#escpP2', '4821'); await P.pg.locator('[data-p="fijarPin"]').click();
+await P.pg.fill('#escpP1', '482100'); await P.pg.fill('#escpP2', '482100'); await P.pg.locator('[data-p="fijarPin"]').click();
 await P.pg.waitForFunction(() => /Cambiar el PIN/.test(document.querySelector('#escpPin')?.innerText || ''), null, { timeout: 15000 });
 
 // ============================================================ SEMILLA: alumnos que YA empezaron (sin tarea asignada, como en clase)
@@ -98,11 +98,11 @@ const S0 = await foto();
 ok('Semilla: 2 alumnos con avance guardado y ninguna tarea asignada', Object.keys(S0.escape).length === 2 && (await listar('items')).length === 0);
 
 // ============================================================ ALUMNOS (sin tarea asignada)
-const A9 = await contexto('alumno9'); await A9.pg.goto(BASE + '#asig/proy2'); await loginAlumno(A9.pg, G.codigo, 9, '1357'); await A9.pg.waitForSelector('#asig .as-tabs', { timeout: 30000 });
+const A9 = await contexto('alumno9'); await A9.pg.goto(BASE + '#asig/proy2'); await loginAlumno(A9.pg, G.codigo, 9, '135700'); await A9.pg.waitForSelector('#asig .as-tabs', { timeout: 30000 });
 await A9.pg.goto(BASE + '#asig/proy2/actividades/escape'); await A9.pg.waitForTimeout(2500);
-const A3 = await contexto('alumno3'); await A3.pg.goto(BASE + '#asig/proy2'); await loginAlumno(A3.pg, G.codigo, 3, '2580'); await A3.pg.waitForSelector('#asig .as-tabs', { timeout: 30000 });
+const A3 = await contexto('alumno3'); await A3.pg.goto(BASE + '#asig/proy2'); await loginAlumno(A3.pg, G.codigo, 3, '258000'); await A3.pg.waitForSelector('#asig .as-tabs', { timeout: 30000 });
 await A3.pg.goto(BASE + '#asig/proy2/actividades/escape'); await A3.pg.waitForTimeout(2500);
-const A5 = await contexto('alumno5'); await A5.pg.goto(BASE + '#asig/proy2'); await loginAlumno(A5.pg, G.codigo, 5, '2468'); await A5.pg.waitForSelector('#asig .as-tabs', { timeout: 30000 });
+const A5 = await contexto('alumno5'); await A5.pg.goto(BASE + '#asig/proy2'); await loginAlumno(A5.pg, G.codigo, 5, '246800'); await A5.pg.waitForSelector('#asig .as-tabs', { timeout: 30000 });
 await A5.pg.goto(BASE + '#asig/proy2/actividades/escape'); await A5.pg.waitForTimeout(2500);
 if (ANTES) {
   await A9.pg.waitForSelector('#escRoot .esc-mapa, #escModal:not([hidden])', { timeout: 30000 }); await A3.pg.waitForSelector('#escRoot .esc-mapa, #escModal:not([hidden])', { timeout: 30000 });
@@ -162,7 +162,7 @@ await P.pg.locator('#escpAsig [data-r="sintarea:no"]').click();
 ok('Profesor: vuelve a «Congelar el avance»', await esperar(P.pg, () => document.querySelector('#escpAsig [role=switch]')?.getAttribute('aria-checked') === 'false'));
 await A3.pg.waitForTimeout(2500);
 ok('Quien ya está jugando no se congela a mitad de partida (no se pierde nada sin guardar)', await hayJuego(A3.pg));
-const A5b = await contexto('alumno5b'); await A5b.pg.goto(BASE + '#asig/proy2'); await loginAlumno(A5b.pg, G.codigo, 5, '2468'); await A5b.pg.waitForSelector('#asig .as-tabs', { timeout: 30000 });
+const A5b = await contexto('alumno5b'); await A5b.pg.goto(BASE + '#asig/proy2'); await loginAlumno(A5b.pg, G.codigo, 5, '246800'); await A5b.pg.waitForSelector('#asig .as-tabs', { timeout: 30000 });
 await A5b.pg.goto(BASE + '#asig/proy2/actividades/escape'); await A5b.pg.waitForTimeout(2500);
 ok('Al recargar con el interruptor en «congelar», el nº 5 vuelve a ver su avance congelado', (await bloqueo(A5b.pg)) === 'congelado'); await A5b.ctx.close();
 

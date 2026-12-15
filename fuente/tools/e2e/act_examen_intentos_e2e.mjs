@@ -72,7 +72,7 @@ try {
   ok(!!IT && campo(items.find((d) => d.name.endsWith(IT)), 'publicado') === true, 'profesor: examen asignado y abierto (candado)', IT);
 
   // ---- alumno nº 3: un intento por defecto
-  const A = await contexto('alumno3'); await A.pg.goto(BASE + '#asig/eee/actividades/cables-examen'); await loginAlumno(A.pg, G.codigo, 3, '5555');
+  const A = await contexto('alumno3'); await A.pg.goto(BASE + '#asig/eee/actividades/cables-examen'); await loginAlumno(A.pg, G.codigo, 3, '555500');
   await A.pg.waitForFunction(() => window.__act && document.querySelector('#acGL canvas') && document.querySelector('[data-ac=empezar]'), null, { timeout: 100000 });
   ok(/Un solo intento/.test(await lado(A.pg)), 'alumno: «Un solo intento» (1 oportunidad por defecto)');
   await A.pg.click('[data-ac=empezar]'); await A.pg.waitForTimeout(1200);
@@ -89,7 +89,7 @@ try {
   ok(/Ya has hecho este examen/.test(await lado(A.pg)) && await A.pg.locator('[data-ac=empezar]').count() === 0, 'al recargar: «Ya has hecho este examen», no se puede repetir');
 
   // ---- alumno nº 4: recarga a mitad
-  const B = await contexto('alumno4'); await B.pg.goto(BASE + '#asig/eee/actividades/cables-examen'); await loginAlumno(B.pg, G.codigo, 4, '6666');
+  const B = await contexto('alumno4'); await B.pg.goto(BASE + '#asig/eee/actividades/cables-examen'); await loginAlumno(B.pg, G.codigo, 4, '666600');
   await B.pg.waitForFunction(() => window.__act && document.querySelector('[data-ac=empezar]'), null, { timeout: 100000 });
   await B.pg.click('[data-ac=empezar]'); await B.pg.waitForTimeout(800); await haceExamen(B.pg, true, { hasta: 3 });
   await B.pg.reload(); await B.pg.waitForFunction(() => window.__act && document.querySelector('#acGL canvas'), null, { timeout: 100000 }); await B.pg.waitForTimeout(1500);

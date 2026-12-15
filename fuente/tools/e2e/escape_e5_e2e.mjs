@@ -88,7 +88,7 @@ const G = await P.pg.evaluate(() => { const g = [...document.querySelectorAll('.
 await asignarEscape({ REST, owner }); // el escape room solo se abre si el profesor lo ha asignado como tarea
 ok('Profesor: grupo de prueba con Proyecto 2º CFGB', !!G.codigo);
 await P.pg.goto(BASE + '#asig/proy2/actividades/escape'); await P.pg.waitForSelector('#escpPin input, #escpPin .esc-est', { timeout: 20000 });
-await P.pg.fill('#escpP1', '4821'); await P.pg.fill('#escpP2', '4821'); await P.pg.locator('[data-p="fijarPin"]').click();
+await P.pg.fill('#escpP1', '482100'); await P.pg.fill('#escpP2', '482100'); await P.pg.locator('[data-p="fijarPin"]').click();
 await P.pg.waitForFunction(() => /Cambiar el PIN/.test(document.querySelector('#escpPin')?.innerText || ''), null, { timeout: 15000 });
 ok('Profesor: PIN del guardián puesto', true);
 const abrirProf = async (al, e) => {
@@ -234,7 +234,7 @@ await P.pg.locator('#escpSaltos').screenshot({ path: OUT5 + 'escritorio_I2_panel
 
 // ---------------- A8: el nº 8 (sin salto) no puede entrar en E5 ni en E3 por URL
 const A8 = await contexto('alumno8');
-await A8.pg.goto(BASE + '#asig/proy2/actividades/escape/E5'); await loginAlumno(A8.pg, G.codigo, 8, '1357');
+await A8.pg.goto(BASE + '#asig/proy2/actividades/escape/E5'); await loginAlumno(A8.pg, G.codigo, 8, '135700');
 await A8.pg.waitForSelector('#escModal .esc-intro', { timeout: 30000 });
 await A8.pg.evaluate(() => { location.hash = '#asig/proy2/actividades/escape/E5'; }); await A8.pg.waitForTimeout(1200);
 await A8.pg.waitForSelector('.esc-mapa', { timeout: 20000 });
@@ -246,7 +246,7 @@ await A8.ctx.close();
 
 // ---------------- ALUMNO nº 7 (ordenador): entra directamente en E5
 const A = await contexto('alumno7'); const pg = A.pg;
-await pg.goto(BASE + '#asig/proy2/actividades/escape/E5'); await loginAlumno(pg, G.codigo, 7, '2580');
+await pg.goto(BASE + '#asig/proy2/actividades/escape/E5'); await loginAlumno(pg, G.codigo, 7, '258000');
 await pg.waitForSelector('#escModal .esc-intro', { timeout: 30000 });
 await m(A, 'introsig'); await m(A, 'introsig'); await m(A, 'introfin'); await pg.waitForTimeout(300); if (await pg.locator('#escModal [data-e="tutofin"]').count()) await m(A, 'tutofin');
 await pg.evaluate(() => { if (!/\/escape\/E5$/.test(location.hash)) location.hash = '#asig/proy2/actividades/escape/E5'; }); await pg.waitForTimeout(1200);
@@ -277,7 +277,7 @@ await P.pg.locator('#escpSaltos [data-p="saltoG:E5:poner"]').click();
 await P.pg.waitForFunction(() => /Abierta E5 para todo/.test(document.querySelector('#escpSaltoMsg')?.textContent || ''), null, { timeout: 15000 });
 ok('I2: «Abrir a todo el grupo» E5', (await P.pg.locator('#escpSaltos [data-p="saltoG:E5:quitar"]').count()) === 1);
 const B = await contexto('alumno9', { width: 390, height: 844 }); const pm = B.pg;
-await pm.goto(BASE + '#asig/proy2/actividades/escape/E5'); await loginAlumno(pm, G.codigo, 9, '2468');
+await pm.goto(BASE + '#asig/proy2/actividades/escape/E5'); await loginAlumno(pm, G.codigo, 9, '246800');
 await pm.waitForSelector('#escModal .esc-intro', { timeout: 30000 });
 await m(B, 'introsig'); await m(B, 'introsig'); await m(B, 'introfin'); await pm.waitForTimeout(300); if (await pm.locator('#escModal [data-e="tutofin"]').count()) await m(B, 'tutofin');
 await pm.evaluate(() => { if (!/\/escape\/E5$/.test(location.hash)) location.hash = '#asig/proy2/actividades/escape/E5'; }); await pm.waitForTimeout(1200);

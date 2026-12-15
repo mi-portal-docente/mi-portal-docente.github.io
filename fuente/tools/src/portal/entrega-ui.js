@@ -59,7 +59,7 @@ export function montarEntrega(nodo, it, ctx) {
   function indicador() {
     const el = nodo.querySelector('#enGuardado'); if (!el) return;
     let t = '', c = '';
-    if (S.error) { t = ic('cloud-off') + ' ' + S.error; c = 'ko'; }
+    if (S.error) { t = ic('cloud-off') + ' ' + esc(S.error); c = 'ko'; }
     else if (S.enVuelo) t = 'Guardando…';
     else if (S.sucio) t = 'Cambios sin guardar';
     else if (S.ultimo) { t = ic('check') + ' Guardado ' + horaCorta(S.ultimo); c = 'ok'; }

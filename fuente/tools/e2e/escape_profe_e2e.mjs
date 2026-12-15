@@ -113,7 +113,7 @@ ok('La vista previa no ha escrito en escape, votos ni rúbrica', cols.escape ===
 
 // ============================================================ ALUMNO
 const A = await contexto('alumno7');
-await A.pg.goto(BASE + '#asig/proy2'); await loginAlumno(A.pg, G.codigo, 7, '2580');
+await A.pg.goto(BASE + '#asig/proy2'); await loginAlumno(A.pg, G.codigo, 7, '258000');
 await A.pg.waitForSelector('#asig .as-tabs', { timeout: 30000 });
 await A.pg.locator('#asig .as-tabs [role=tab]', { hasText: 'Laboratorio' }).click(); await A.pg.waitForTimeout(800);
 await A.pg.locator('.ac-card, article', { hasText: 'Rumbo al empleo' }).first().locator('a').filter({ hasText: /Hacer|Jugar|Abrir|Entrar|actividad/ }).first().click();

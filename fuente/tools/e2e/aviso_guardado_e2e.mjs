@@ -73,7 +73,7 @@ async function volverRed(ctx) {
 
 try {
   const A = await contexto('alumno5');
-  await entrar(A.pg, 5, '1357');
+  await entrar(A.pg, 5, '135700');
   await A.pg.goto(BASE + '#trabajo/itemAv01');
   await A.pg.waitForSelector('[data-au=empezar]', { timeout: 20000 });
   await A.pg.click('[data-au=empezar]');
@@ -131,7 +131,7 @@ try {
   await A.ctx.close();
 
   const B = await contexto('alumno6');
-  await entrar(B.pg, 6, '2468');
+  await entrar(B.pg, 6, '246800');
   await B.pg.goto(BASE + '#trabajo/itemAv02');
   await B.pg.waitForSelector('[data-au=empezar]', { timeout: 20000 });
   await B.pg.click('[data-au=empezar]');

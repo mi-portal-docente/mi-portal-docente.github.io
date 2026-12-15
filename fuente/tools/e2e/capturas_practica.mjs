@@ -89,7 +89,7 @@ try {
   const G = await P.pg.evaluate(() => { const g = [...document.querySelectorAll('.pn-grupo')].find(x => x.querySelector('h3').textContent === 'Grupo de prueba'); return { codigo: g.querySelector('.pn-code').textContent, id: g.dataset.grupo }; });
 
   const A = await contexto('alumno', { width: 1440, height: 900 }); const pg = A.pg;
-  await pg.goto(BASE); await loginAlumno(pg, G.codigo, 3, '4321'); await pg.waitForSelector('.pchip-who', { timeout: 30000 });
+  await pg.goto(BASE); await loginAlumno(pg, G.codigo, 3, '432100'); await pg.waitForSelector('.pchip-who', { timeout: 30000 });
   const ir = async (h, ms = 3500) => { await pg.evaluate((h) => { location.hash = h; }, h); await pg.waitForTimeout(ms); };
   const toma = async (nombre, completa) => { await pg.waitForTimeout(500); await tachar(pg); const vp = pg.viewportSize(); if (completa) { await pg.setViewportSize({ width: vp.width, height: typeof completa === 'number' ? completa : vp.width < 500 ? 2600 : 1500 }); await pg.waitForTimeout(500); } await pg.screenshot({ path: OUT + MODO + '_' + nombre + '.png' }); if (completa) await pg.setViewportSize(vp); console.log('cap', nombre); };
   for (const [w, h, suf] of [[1440, 900, 'd'], [390, 844, 'm']]) {

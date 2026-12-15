@@ -19,7 +19,7 @@ export default async function ({ T, BASE, ok, shot, docREST, pegarJSON, guardarJ
   await pg.waitForSelector(`#asTrabajo .cl-it.pub[data-item="${id}"]`, { timeout: 15000 });
   ok('la plantilla editada se guarda limpia en el elemento', /Componentes y función/.test(JSON.stringify(await docREST('items/' + id))));
   // ---- alumno
-  const A = await T.alumno(T.GE, 9, '4321', { width: 1280, height: 950 });
+  const A = await T.alumno(T.GE, 9, '432100', { width: 1280, height: 950 });
   await A.pg.goto(BASE + '#trabajo/' + id); await A.pg.waitForSelector('.dc-ed[contenteditable]', { timeout: 20000 });
   ok('alumno: editor con barra de formato y la plantilla del profesor', (await A.pg.$$('.dc-barra .dc-b')).length >= 12 && /Componentes y función/.test(await A.pg.textContent('.dc-ed')));
   const tid = `${id}_${T.GE.id}_9`;

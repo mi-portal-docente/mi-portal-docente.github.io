@@ -36,7 +36,7 @@ export default async function ({ T, BASE, ok, docREST, pegarJSON, guardarJSON })
   ok('F24 · antes: la tarea de Proyecto es del duplicado y no de la clase de EEE', arr(it, 'grupos').includes(GP.id) && !arr(it, 'grupos').includes(GA.id));
 
   // alumno nº 4 con el código de EEE: no ve la tarea de Proyecto
-  const A = await T.alumno(GA, 4, '4321', { width: 1280, height: 820 });
+  const A = await T.alumno(GA, 4, '432100', { width: 1280, height: 820 });
   await A.pg.goto(BASE + '#trabajo/' + id); await A.pg.waitForSelector('.au-vacio, .dv-board', { timeout: 20000 });
   ok('F24 · antes: con el código de EEE no se ve la tarea de Proyecto', !!(await A.pg.$('.au-vacio')));
   await A.ctx.close();
@@ -61,7 +61,7 @@ export default async function ({ T, BASE, ok, docREST, pegarJSON, guardarJSON })
   await foto(pg, '06_unir_hecho');
 
   // alumno con el código de la clase principal: ve Proyecto y su tablero
-  const A2 = await T.alumno(GA, 4, '4321', { width: 1280, height: 820 });
+  const A2 = await T.alumno(GA, 4, '432100', { width: 1280, height: 820 });
   await A2.pg.goto(BASE + '#asig/proy2/tareas');
   const enLista = await A2.pg.waitForSelector(`a.cl-it[data-item="${id}"]`, { timeout: 20000 }).then(() => true).catch(() => false);
   ok('F24 · después: con el mismo código, nº y PIN el alumno ve Proyecto › Tareas con la tarea', enLista);

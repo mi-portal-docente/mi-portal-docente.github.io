@@ -148,7 +148,7 @@ export default async function ({ T, BASE, ok, docREST, REST, owner }) {
   ok('F27 · tras recargar se conserva la marca (c13 no cuenta, a2 y n1 sí)', (await estado('lab:c13')) === 'false' && (await estado('lab:a2')) === 'true' && (await estado('lab:n1')) === 'true');
 
   // ---- el alumno abre su aula igual (la marca no le cambia nada)
-  const A = await T.alumno(T.GE, 2, '4321', { width: 1280, height: 900 });
+  const A = await T.alumno(T.GE, 2, '432100', { width: 1280, height: 900 });
   await A.pg.goto(BASE + '#trabajo/evExam1');
   const vio = await A.pg.waitForFunction(() => { const s = document.body.innerText || ''; return /Examen tema 1/.test(s) && /entregado|Aprobado|Suspenso/i.test(s) && !document.querySelector('#aula [data-au=empezar], .au-page [data-au=empezar]'); }, null, { timeout: 20000 }).then(() => true, () => false);
   ok('F27 · el alumno sigue abriendo su examen entregado como siempre', vio, vio ? '' : (await A.pg.evaluate(() => [...document.querySelectorAll('[data-au=empezar]')].length + ' empezar · ' + document.body.innerText.replace(/\s+/g, ' ').slice(0, 200))));

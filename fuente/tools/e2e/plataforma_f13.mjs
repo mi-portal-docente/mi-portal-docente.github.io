@@ -25,7 +25,7 @@ export default async function ({ T, BASE, ok, shot, docREST, pegarJSON, guardarJ
       retos: [{ texto: 'En C5, el total con SUMA', comprobar: [{ celda: 'C5', valor: 20, formula: 'SUMA' }] }, { texto: 'En C6, la media con PROMEDIO', comprobar: [{ celda: 'C6', valor: 6.67, formula: 'PROMEDIO' }] }] } };
   const id = await crear(HJ);
   ok('importar y publicar una hoja de cálculo con retos (los retos se conservan al editar)', !!id && /En C5, el total/.test(JSON.stringify(await docREST('items/' + id))));
-  const A = await T.alumno(T.GE, 13, '4321', { width: 1280, height: 950 });
+  const A = await T.alumno(T.GE, 13, '432100', { width: 1280, height: 950 });
   A.pg.on('pageerror', (e) => console.log('PAGEERR', e.message));
   await A.pg.goto(BASE + '#trabajo/' + id); await A.pg.waitForSelector('.hj-c[data-r=C5]', { timeout: 20000 }).catch(async () => { throw new Error('hoja: ' + (await A.pg.evaluate(() => document.body.innerText)).slice(0, 1500).replace(/\n+/g, ' | ')); });
   ok('alumno: la hoja con las celdas iniciales y los retos pendientes', (await A.pg.inputValue('.hj-c[data-r=C2]')) === '12,5' && (await A.pg.$$('.hj-retos li.ok')).length === 0);

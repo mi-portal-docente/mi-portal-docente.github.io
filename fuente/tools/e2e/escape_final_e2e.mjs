@@ -90,7 +90,7 @@ await P.pg.waitForFunction(() => /creado/.test(document.querySelector('#pnFormMs
 const G = await P.pg.evaluate(() => { const g = [...document.querySelectorAll('.pn-grupo')].find((x) => x.querySelector('h3').textContent === '2º CFGB prueba'); return { codigo: g.querySelector('.pn-code').textContent, id: g.dataset.grupo }; });
 await asignarEscape({ REST, owner }); // el escape room solo se abre si el profesor lo ha asignado como tarea
 await P.pg.goto(BASE + '#asig/proy2/actividades/escape'); await P.pg.waitForSelector('#escpPin input, #escpPin .esc-est', { timeout: 20000 });
-await P.pg.fill('#escpP1', '4821'); await P.pg.fill('#escpP2', '4821'); await P.pg.locator('[data-p="fijarPin"]').click();
+await P.pg.fill('#escpP1', '482100'); await P.pg.fill('#escpP2', '482100'); await P.pg.locator('[data-p="fijarPin"]').click();
 await P.pg.waitForFunction(() => /Cambiar el PIN/.test(document.querySelector('#escpPin')?.innerText || ''), null, { timeout: 15000 });
 // E5 abierta para la clase (sesión del viernes)
 const e5 = P.pg.locator('[data-p="sesion:E5:abrir"]'); if (await e5.count()) await e5.click(); await P.pg.waitForTimeout(800);
@@ -98,7 +98,7 @@ ok('Profesor: grupo, PIN y E5 abierta para la clase', !!G.codigo && (await P.pg.
 
 // ============================================================ ALUMNOS: entran y se siembra su estado con el E5 hecho (escrito por ellos mismos, reglas reales)
 const entra = async (num, pin, viewport) => { const W = await contexto('alumno' + num, viewport); await W.pg.goto(BASE + '#asig/proy2'); await loginAlumno(W.pg, G.codigo, num, pin); await W.pg.waitForSelector('#asig .as-tabs', { timeout: 30000 }); W.al = await W.pg.evaluate(() => window.PORTAL.escape.yo()); return W; };
-const A7 = await entra(7, '2580'); const A8 = await entra(8, '1357', { width: 390, height: 844 }); const A9 = await entra(9, '2468');
+const A7 = await entra(7, '258000'); const A8 = await entra(8, '135700', { width: 390, height: 844 }); const A9 = await entra(9, '246800');
 const imgs = await A7.pg.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d'); x.fillStyle = '#DE0714'; x.fillRect(0, 0, 96, 96); x.fillStyle = '#fff'; x.beginPath(); x.arc(48, 48, 26, 0, 7); x.fill(); const logo = c.toDataURL('image/png'); x.fillStyle = '#506C88'; x.fillRect(0, 0, 96, 96); x.fillStyle = '#fff'; x.fillRect(24, 24, 48, 48); return { logo, img: c.toDataURL('image/png') }; });
 const F7 = ficha(imgs.logo, imgs.img); const F9 = { ...ficha(imgs.logo, imgs.img), F1: { ...F7.F1, nombre: 'ReciclaPC', empresaRef: 'HP' }, F7: { ...F7.F7, ods: 12 } };
 // El nº 7 usa el modelo definitivo del E5 (spin v2); el nº 9, la ficha provisional: el adaptador lee los dos.
@@ -146,9 +146,9 @@ const s7 = await leer(`escape/${A7.al}`); const fin7 = s7.fields?.mini?.mapValue
 ok('H5: el informe queda guardado como evidencia (datos + fecha en la nube)', !!fin7?.informe && !!s7.fields?.evid?.mapValue?.fields?.E5?.mapValue?.fields?.fin_concl);
 // H6: guardián
 await md(pg, 'hllamar'); ok('H6: llamar al guardián pide el PIN', (await pg.locator('#finPin').count()) === 1);
-await pg.fill('#finPin', '1111'); await md(pg, 'hpin'); await pg.waitForTimeout(800);
+await pg.fill('#finPin', '111100'); await md(pg, 'hpin'); await pg.waitForTimeout(800);
 ok('H6: PIN incorrecto no abre', /PIN incorrecto/.test(await mtxt(pg)) && !(await leer(`escapeAbre/${A7.al}_H`)).fields);
-await pg.fill('#finPin', '4821'); await md(pg, 'hpin'); await pg.waitForSelector('#escModal .fin-fin', { timeout: 10000 });
+await pg.fill('#finPin', '482100'); await md(pg, 'hpin'); await pg.waitForSelector('#escModal .fin-fin', { timeout: 10000 });
 await foto(pg, 'final_H_4_terminada.png', '#escModal .esc-mcaja');
 ok('H6: con el PIN del profesor la actividad termina', /Actividad terminada/.test(await mtxt(pg)) && !!(await leer(`escapeAbre/${A7.al}_H`)).fields);
 await pg.keyboard.press('Escape');

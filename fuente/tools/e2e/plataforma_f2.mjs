@@ -30,7 +30,7 @@ export default async function ({ T, BASE, ok, shot, docREST, pegarJSON, guardarJ
   ok('publicar el examen después de editarlo (las soluciones se conservan)', /Ohm/.test(JSON.stringify(await docREST('claves/' + id))));
 
   // ---------------------------------------------------------------- alumno
-  const A = await T.alumno(T.GE, 3, '4321', { width: 1280, height: 860 }); T.A3 = A;
+  const A = await T.alumno(T.GE, 3, '432100', { width: 1280, height: 860 }); T.A3 = A;
   await A.pg.goto(BASE + '#trabajo/' + id);
   await A.pg.waitForSelector('[data-au=empezar]', { timeout: 20000 });
   ok('alumno: aviso de modo examen antes de empezar', /Modo examen/.test(await A.pg.textContent('#aula')));

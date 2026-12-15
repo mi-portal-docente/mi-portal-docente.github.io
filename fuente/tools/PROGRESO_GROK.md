@@ -91,6 +91,39 @@ se dice aquí.
   `escape_e5_test.mjs` 14/14, resto de escape OK; e2e `bash e2e/run_escape_rubrica.sh` 17/17.
 - Capturas: `/workspace/capturas-diseno/comparar_grok_f3_{cola_guardian,rubrica_convertida,evidencias}.png`.
 
+## Fase 4 · Seguridad — HECHA (las propuestas, sin activar)
+- **PIN nuevos de 6 a 8 cifras** (alumno: primera vez o tras reiniciarlo; guardián: al ponerlo o cambiarlo). Los de 4–5 cifras
+  ya guardados **siguen valiendo** para entrar y abrir puertas. Si un nº sin PIN intenta registrarse con 4 cifras, se le pide
+  uno de 6 y no se crea ni el PIN ni la sesión. (Las reglas solo ven la huella, así que el mínimo se aplica en el navegador.)
+  Los e2e antiguos usaban PIN nuevos de 4 cifras: se han pasado a 6 (p. ej. 4321 → 432100).
+- **Propuestas** (sin activar) en `PROPUESTA_SEGURIDAD.md`: App Check con reCAPTCHA Enterprise (coste y pasos), Cloud Function
+  con contador de intentos (plan Blaze) y confirmación por el profesor de las altas nuevas.
+- **Reglas** (commit aparte, NO desplegadas): límites de nº de entradas en `escape.evid` (≤ 100 campos por escena),
+  `escape.mini` (≤ 300 por minijuego), `escape.log` (≤ 40 claves y ≤ 20 por submapa) y en entregas `datos.respuestas` (≤ 300)
+  y `datos.comprobacion` (≤ 20 claves, ≤ 300 comprobaciones). Margen amplio sobre lo que escriben hoy los juegos (≤ 60).
+  Solo se miran al escribir el alumno; el profesor sigue calificando entregas antiguas. Las reglas no pueden medir bytes:
+  el tope real de bytes es el de Firestore (1 MiB por documento). Pruebas: `firebase/test/limites.test.mjs` (4), suite completa 197/197.
+- **innerHTML**: revisadas por patrón las ~400 asignaciones; los textos de alumno y profesor pasan por `esc()`. Corregido uno
+  (mensaje de error del guardado de trabajos, `entrega-ui.js`). E2E de inyección `bash e2e/run_seguridad.sh` (15 OK): nombre del
+  grupo, entrega (título, informe, respuestas, comprobación, comentario), escape (cola, detalle, rúbrica, avisos, evidencias,
+  vista del alumno) y portada del alumno: no se ejecuta ni se pinta HTML.
+- **npm audit** (`fuente/tools`): 5 avisos → 0 con `npm audit fix` (firebase 13.2.0 → 13.5.1, @grpc/grpc-js 1.9.16 → 1.14.7,
+  websocket-driver 0.7.5 → 0.8.3). grpc-js y websocket-driver son solo de Node (no entran en `js/portal-fb.js`: comprobado, 0
+  apariciones); lo que sí cambia en la web publicada es el SDK de Firebase del navegador (13.5.1). Probados con el SDK nuevo:
+  seguridad, rúbrica del escape y revisión de laboratorios (todo OK). En `fuente/tools/firebase` (solo herramientas de
+  pruebas/emuladores) `npm audit fix` dejó 14 avisos que solo se quitan bajando firebase-tools a la 14 (`--force`): no se ha hecho.
+- **Historial de git** (342 commits, todas las ramas; sin copiar valores):
+  - `js/firebase-config.js` (commit 9000173): clave de API web de Firebase. Es pública por diseño (va en la web); no es un
+    secreto, pero conviene restringirla al dominio del portal en Google Cloud → Credenciales. No se ha tocado el archivo.
+  - Nombre completo del profesor: `LEEME.txt` (0fb32c0 y otros), `src/asig.js`, `src/subjects.js`, `src/lms/vistas-biblio.js`
+    (40a981c, 5b9a12e, 7b48a47, b0165d4), `datos/superprofe/eee.json` (3baacb3), PDF de `materiales/eee/sa1`. Es intencionado
+    (sale en la web como profesor de la asignatura).
+  - `fuente/tools/e2e/contraste_oscuro.mjs` (commit d663e9c): un texto con forma de código de grupo junto a «2º CFGB» en una
+    maqueta. En esta rama se cambia por el código de prueba; si era un código real, reiniciarlo en el panel (el historial lo conserva).
+  - Falsos positivos revisados: `apiKey: 'demo-key'` de los e2e, teléfonos 600… y correos `.example` del juego, correos de
+    autores de librerías en `vendor/`. No hay claves privadas, tokens de GitHub, JWT, DNI ni correos de alumnos.
+- Pruebas: `seguridad_test.mjs` 2/2, `e2e/run_seguridad.sh` 15/15, reglas 197/197.
+
 ## Cómo se compila y se prueba
 
 * Compilar: `cd fuente/tools && npm ci && npm run build` (salida en `js/` de la raíz).

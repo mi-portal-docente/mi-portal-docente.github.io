@@ -391,7 +391,8 @@ export function sospecha(reg, texto) {
 }
 
 // ---------------------------------------------------------------- PIN del profesor
-export const pinValido = (p) => /^[0-9]{4,8}$/.test(String(p || ''));
+export const pinValido = (p) => /^[0-9]{4,8}$/.test(String(p || '')); // para ENTRAR: el PIN ya puesto puede tener 4 cifras
+export const pinNuevoValido = (p) => /^[0-9]{6,8}$/.test(String(p || '')); // para PONER uno nuevo: 6 a 8 cifras
 
 // ---------------------------------------------------------------- resumen para imprimir o entregar (alumno y profesor)
 const f2 = (n) => Number(n).toFixed(2).replace('.', ',');

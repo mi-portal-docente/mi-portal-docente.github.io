@@ -59,7 +59,7 @@ export default async function ({ T, BASE, ok, shot, docREST, pegarJSON, guardarJ
   await pg.goto(BASE + '#trabajo/' + id); await pg.waitForSelector('.avi-sol', { timeout: 15000 });
   ok('el profesor ve la solución en la página del elemento', /w4/.test(await pg.textContent('.avi-sol')));
   // ------------------------------------------------------------- alumno
-  const A = T.A3 || await T.alumno(T.GE, 3, '4321', { width: 1280, height: 860 }); T.A3 = A;
+  const A = T.A3 || await T.alumno(T.GE, 3, '432100', { width: 1280, height: 860 }); T.A3 = A;
   await A.pg.goto(BASE + '#trabajo/' + id);
   await A.pg.waitForSelector('.avi-abrir', { timeout: 20000 });
   ok('el alumno no ve la solución', !(await A.pg.$('.avi-sol')));

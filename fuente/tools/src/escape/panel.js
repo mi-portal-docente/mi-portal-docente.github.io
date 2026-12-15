@@ -50,7 +50,7 @@ export class PanelEscape {
     const c = this.el?.querySelector('#escpPin'); if (!c) return; const hay = modo === 'cambiar' ? false : await this.F.hayPin();
     if (hay === 'sinReglas') { c.innerHTML = `<p class="esc-banda mal">${ic('triangle-exclamation-point')} Las reglas del escape room aún no están desplegadas en Firebase: no se puede poner el PIN, ni guardar en la nube, ni abrir puertas. Despliega <code>fuente/tools/firebase/firestore.rules</code> (ver LEEME.txt).</p>`; return; }
     if (hay) { c.innerHTML = `<div class="escp-cab"><h3>${ic('key')} PIN del guardián</h3><span class="esc-est ok">${ic('circle-check')} Puesto. No se guarda en ningún sitio: solo su huella.</span><button type="button" class="esc-b" data-p="cambiarPin">Cambiar el PIN</button></div>`; return; }
-    c.innerHTML = `<h3>${ic('key')} ${modo === 'cambiar' ? 'Nuevo PIN del guardián' : 'Pon tu PIN de guardián'}</h3><p class="esc-muted">Lo escribes tú en el móvil o el ordenador del alumno para abrirle la puerta. De 4 a 8 cifras. Al cambiarlo, el anterior deja de valer.</p>
+    c.innerHTML = `<h3>${ic('key')} ${modo === 'cambiar' ? 'Nuevo PIN del guardián' : 'Pon tu PIN de guardián'}</h3><p class="esc-muted">Lo escribes tú en el móvil o el ordenador del alumno para abrirle la puerta. De 6 a 8 cifras. Al cambiarlo, el anterior deja de valer.</p>
       <div class="escp-pin"><input id="escpP1" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" placeholder="PIN"><input id="escpP2" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" placeholder="Repite el PIN"><button type="button" class="esc-b pri" data-p="fijarPin">Guardar PIN</button>${modo === 'cambiar' ? '<button type="button" class="esc-b" data-p="noCambiar">Cancelar</button>' : ''}</div><p class="esc-msg" id="escpPinMsg"></p>`;
   }
   escuchar() {
@@ -138,7 +138,7 @@ export class PanelEscape {
       if (k === 'noCambiar') return this.pinCaja();
       if (k === 'fijarPin') {
         const a = this.el.querySelector('#escpP1').value, c = this.el.querySelector('#escpP2').value; const m = this.el.querySelector('#escpPinMsg');
-        if (!M.pinValido(a)) { m.textContent = 'El PIN tiene que tener de 4 a 8 cifras.'; return; }
+        if (!M.pinNuevoValido(a)) { m.textContent = 'El PIN nuevo tiene que tener de 6 a 8 cifras.'; return; }
         if (a !== c) { m.textContent = 'Los dos PIN no coinciden.'; return; }
         await F.fijarPin(a); return this.pinCaja();
       }

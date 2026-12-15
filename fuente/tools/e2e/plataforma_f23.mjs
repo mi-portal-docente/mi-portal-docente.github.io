@@ -47,7 +47,7 @@ export default async function ({ T, BASE, ok, docREST, pegarJSON, guardarJSON, R
   ok('F23 · «Cerrar la prueba» vuelve a la ficha', !(await pg.$('#dvPruebaOn')));
 
   // ---- Alumno del mismo código (2º CFGB: EEE + Proyecto): Proyecto › Tareas › tablero
-  const A = await T.alumno(T.GE, 5, '4321', { width: 1366, height: 820 });
+  const A = await T.alumno(T.GE, 5, '432100', { width: 1366, height: 820 });
   await A.pg.goto(BASE + '#asig/proy2/tareas');
   const enLista = await A.pg.waitForSelector(`a.cl-it[data-item="${id}"]`, { timeout: 20000 }).then(() => true).catch(() => false);
   ok('F23 · alumno: la tarea aparece en Proyecto › Tareas', enLista, enLista ? '' : (await A.pg.evaluate(() => document.body.innerText)).slice(0, 400).replace(/\n+/g, ' | '));
