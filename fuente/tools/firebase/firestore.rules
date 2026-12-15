@@ -1024,13 +1024,61 @@ service cloud.firestore {
       allow read: if esProfesor();
     }
 
+    // ---------------------------------------------------------------
+    //  historial/{auto} (grok-mejoras-dic · fase 5): solo crece. Nadie lo cambia ni lo borra (tampoco el profesor
+    //  desde el portal). Lo lee solo el profesor.
+    //   · tipo 'entrega' (alumno): cada entrega/re-entrega de laboratorio con lo enviado en ese intento; solo para
+    //     una entrega suya que ya existe, con la hora del servidor.
+    //   · tipo 'nota' (profesor): nota anterior y nueva; la nueva tiene que ser la que hay ahora en la entrega o nota.
+    // ---------------------------------------------------------------
+    match /historial/{id} {
+      allow read: if esProfesor();
+      allow update, delete: if false;
+      allow create: if histNotaOk(request.resource.data) || histEntregaOk(request.resource.data);
+      function notaONula(n) { return n == null || (esNumero(n) && n >= 0 && n <= 10); }
+      function histNotaOk(d) {
+        return esProfesor()
+          && d.keys().hasOnly(['tipo', 'col', 'ref', 'al', 'grupo', 'numero', 'antes', 'nota', 'practica', 'item', 'por', 'fecha'])
+          && d.keys().hasAll(['tipo', 'col', 'ref', 'al', 'grupo', 'numero', 'antes', 'nota', 'fecha'])
+          && d.tipo == 'nota' && d.col in ['entregas', 'notas'] && d.ref is string && d.ref.size() <= 200
+          && d.al is string && d.al.size() <= 120 && d.grupo is string && d.numero is int
+          && notaONula(d.antes) && notaONula(d.nota)
+          && exists(/databases/$(database)/documents/$(d.col)/$(d.ref))
+          && get(/databases/$(database)/documents/$(d.col)/$(d.ref)).data.get('nota', null) == d.nota
+          && d.fecha == request.time;
+      }
+      function histEntregaOk(d) {
+        let s = miSesion();
+        return sesionValida()
+          && d.keys().hasOnly(['tipo', 'col', 'ref', 'al', 'grupo', 'numero', 'practica', 'lab', 'titulo', 'datos', 'fecha'])
+          && d.tipo == 'entrega' && d.col == 'entregas'
+          && d.al == idAlumno(s) && d.grupo == s.grupo && d.numero == s.numero
+          && d.practica is string && d.practica.size() <= 20 && d.ref == d.al + '_' + d.practica
+          && exists(/databases/$(database)/documents/entregas/$(d.ref))
+          && get(/databases/$(database)/documents/entregas/$(d.ref)).data.get('al', '') == d.al
+          && d.lab in ['circuitos', 'esp32', 'vivienda'] && textoCorto(d.titulo, 120)
+          && d.datos is map && d.datos.keys().hasOnly(['montaje', 'respuestas', 'comprobacion', 'aciertos', 'informe', 'materiales'])
+          && (!('montaje' in d.datos) || textoCorto(d.datos.montaje, 200000))
+          && (!('respuestas' in d.datos) || (d.datos.respuestas is map && d.datos.respuestas.size() <= 300))
+          && (!('comprobacion' in d.datos) || (d.datos.comprobacion is map && d.datos.comprobacion.size() <= 20
+                && cabe(d.datos.comprobacion.get('items', []), 300)))
+          && (!('aciertos' in d.datos) || textoCorto(d.datos.aciertos, 200))
+          && (!('materiales' in d.datos) || textoCorto(d.datos.materiales, 20000))
+          && d.fecha == request.time;
+      }
+    }
+
     match /versiones/{id} {
       allow read: if esProfesor();
       allow delete: if borrarEvidencia();
       allow create, update: if alumnoOk() && versionOk(request.resource.data)
-        && id == request.resource.data.trabajo + '_v' + string(request.resource.data.n % 5)
-        // Una versión solo se sustituye por otra más nueva (no se puede reescribir el historial).
-        && (resource == null || request.resource.data.n > resource.data.n);
+        && (
+          // Hueco antiguo (n módulo 5): una versión solo se sustituye por otra más nueva.
+          (id == request.resource.data.trabajo + '_v' + string(request.resource.data.n % 5)
+            && (resource == null || request.resource.data.n > resource.data.n))
+          // grok-mejoras-dic · fase 5: cada versión en su propio documento (_vN); se crea una vez y no se cambia.
+          || (id == request.resource.data.trabajo + '_v' + string(request.resource.data.n) && resource == null)
+        );
       function versionOk(d) {
         let s = miSesion();
         let it = get(ruta('items', d.item)).data;
