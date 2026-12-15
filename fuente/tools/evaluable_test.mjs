@@ -51,10 +51,12 @@ test('marcar y desmarcar solo cambia la lista de la asignatura (sin duplicados, 
   assert.deepEqual(L1, ['itT1', 'lab:c13']);
   assert.deepEqual(listaConMarca(conf, 'eee', 'lab:c13', false), ['lab:c13']);
   assert.deepEqual(listaConMarca(conf, 'eee', 'lab:c13', true), ['+lab:c13']);
-  assert.deepEqual(listaConMarca({ asig: { 'noeval:eee': ['+lab:c13'] } }, 'eee', 'lab:c13', false), ['lab:c13']);
+  assert.deepEqual(listaConMarca({ asig: { 'noeval:eee': ['+lab:c13'] } }, 'eee', 'lab:c13', false), [], 'volver a «No se evalúa» = lo de por defecto');
+  assert.deepEqual(listaConMarca({ asig: { 'noeval:eee': ['lab:c13'] } }, 'eee', 'lab:c13', false), ['lab:c13'], 'la marca explícita de antes se conserva');
+  assert.deepEqual(listaConMarca({ asig: { 'noeval:eee': [] } }, 'eee', 'lab:n1', false), ['lab:n1']);
   assert.deepEqual(listaConMarca({ asig: { 'noeval:eee': ['lab:n1'] } }, 'eee', 'lab:n1', true), []);
   assert.deepEqual(listaConMarca({ asig: { 'noeval:eee': ['+lab:c13'] } }, 'eee', 'lab:c13', true), ['+lab:c13']);
-  assert.deepEqual(listaConMarca({ asig: { 'noeval:eee': ['+lab:a2'] } }, 'eee', 'lab:a2', false), ['lab:a2']);
+  assert.deepEqual(listaConMarca({ asig: { 'noeval:eee': ['+lab:a2'] } }, 'eee', 'lab:a2', false), []);
   assert.deepEqual(listaConMarca(conf, 'eee', '', false), ['lab:c13']);
   assert.equal(JSON.stringify(conf), copia);
   assert.deepEqual(parcheEval('eee', L1), { asig: { 'noeval:eee': ['itT1', 'lab:c13'] } });
@@ -118,4 +120,22 @@ test('«% de prácticas realizadas»: guiadas + autónomas por laboratorio, sin 
   assert.equal(V.circ.pct, 0); assert.equal(V.viv.pct, 0); assert.equal(V.esp.pct, 0); assert.equal(V.esp.total, 0);
   // la evaluación (nN, v7–v9) no cuenta en el %
   assert.equal(pctLabs([{ practica: 'n1', datos: { comprobacion: { ok: true } } }, { practica: 'v7', datos: {} }], 0).circ.hechas, 0);
+});
+
+test('nombres claros del cuaderno: tipo + nombre corto + tema o laboratorio, sin ids internos', async () => {
+  const N = await import('./src/lms/nombres-calif.js');
+  assert.deepEqual(N.metaItem({ titulo: 'Test tema 1 · Magnitudes' }, 'test', 1), { tipo: 'Test', corto: 'Magnitudes' });
+  assert.deepEqual(N.metaItem({ titulo: 'Examen tema 1' }, 'examenes', 1), { tipo: 'Examen', corto: 'Examen tema 1' });
+  assert.deepEqual(N.metaItem({ titulo: 'Tarea: Ley de Ohm' }, 'tareas', null), { tipo: 'Tarea', corto: 'Ley de Ohm' });
+  assert.deepEqual(N.metaItem({ titulo: 'La resistencia' }, 'clase', 2), { tipo: 'Ejercicio', corto: 'La resistencia' });
+  const cat = { practicas: [{ id: 'c13', n: 13, titulo: 'Divisor de tensión' }], proyectos: [{ id: 'p3', n: 3, titulo: 'Semáforo' }] };
+  assert.equal(N.metaLab('c13', cat).tipo, 'Práctica guiada'); assert.equal(N.metaLab('c13', cat).corto, 'Práctica 13: Divisor de tensión');
+  assert.equal(N.metaLab('a13', cat).tipo, 'Práctica autónoma');
+  assert.equal(N.metaLab('n2', cat).tipo, 'Evaluación'); assert.match(N.metaLab('n2', cat).corto, /^Nivel 2: /);
+  assert.equal(N.metaLab('v8', cat).fam, 'viv'); assert.match(N.metaLab('v8', cat).corto, /^Nivel 2: /);
+  assert.equal(N.metaLab('p3', cat).corto, 'Proyecto 3: Semáforo');
+  for (const id of ['v1', 'v2', 'v4', 'v5', 'v6']) assert.ok(!/^v\d$/.test(N.metaLab(id, cat).corto), id);
+  assert.equal(N.nombreCompleto({ grupo: { titulo: 'Tema 1' }, tipo: 'Test', corto: 'Magnitudes' }), 'Tema 1 · Test · Magnitudes');
+  assert.equal(N.nombreCompleto({ grupo: { titulo: 'Tema 1' }, tipo: 'Media', corto: '' }), 'Tema 1 · Media');
+  assert.ok(N.ORD_LAB.pct < N.ORD_LAB.eval && N.ORD_LAB.eval < N.ORD_LAB.guiada);
 });

@@ -2114,3 +2114,11 @@ html body #asig .ap-card.lc-con { padding-right: 100px; }
 .ap-labs-no-l { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
 .ap-labs-no-l li { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; border-top: 1px solid rgba(0,0,0,.06); padding-top: 6px; }
 .ap-labs-no-l .ap-eval .ic { width: 16px; height: 16px; }
+
+/* ---- cuaderno: cabeceras con tipo + nombre corto, columnas de media, barra de exportación ---- */
+.ap-tabla-calif th.ap-col .ap-ctipo { font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; color: #DE0714; font-weight: 700; line-height: 1.2; }
+.ap-tabla-calif th.ap-media-h .ap-ctipo { color: #374151; }
+.ap-tabla-calif th.ap-media-h, .ap-tabla-calif td.ap-media { background: rgba(222,7,20,.05); }
+.ap-tabla-calif td.ap-media { text-align: center; font-variant-numeric: tabular-nums; }
+.pn-bar .btn.on[data-ap="medias"] { border-color: #DE0714; color: #DE0714; }
+@media print { .ap-tabla-calif th.ap-col .ap-ctipo { color: #444; } }

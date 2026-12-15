@@ -77,6 +77,25 @@ export default async function ({ T, BASE, ok, docREST, REST, owner }) {
   if (ANTES) { await pg.reload(); await pg.waitForFunction(() => !!window.PORTAL, null, { timeout: 30000 }); await pg.waitForTimeout(2500); if (await pg.$('[data-co=cerrar]')) await pg.click('[data-co=cerrar]'); }
   await pg.setViewportSize({ width: 1440, height: 900 }); await abrir();
   await shot('vista_escritorio'); await shotCabecera('selector_escritorio');
+  // Cuaderno COMPLETO (todas las columnas a la vez): ventana muy ancha y tabla sin scroll interno
+  const shotFull = async (n) => {
+    await pg.setViewportSize({ width: 3200, height: 1100 }); await pg.waitForTimeout(500);
+    await pg.evaluate(() => { const w = document.querySelector('#apTablaW'); w.dataset.sty = w.getAttribute('style') || ''; w.style.overflow = 'visible'; w.style.maxWidth = 'none'; w.scrollIntoView({ block: 'start' }); });
+    await pg.waitForTimeout(400);
+    const r = await pg.evaluate(() => { const w = document.querySelector('#apTablaW').getBoundingClientRect(); return { x: Math.max(0, w.left - 10), y: Math.max(0, w.top - 70), width: Math.min(innerWidth - Math.max(0, w.left - 10), w.width + 20), height: Math.min(1090 - Math.max(0, w.top - 70), w.height + 130) }; });
+    await pg.screenshot({ path: `${CAP}evaluable_${FASE}_${n}.png`, clip: r });
+    await pg.evaluate(() => { const w = document.querySelector('#apTablaW'); w.setAttribute('style', w.dataset.sty || ''); });
+    await pg.setViewportSize({ width: 1440, height: 900 }); await pg.waitForTimeout(300);
+  };
+  const irLab = async (ruta, sel) => { await pg.evaluate((r) => { location.hash = r; }, ruta); await pg.waitForSelector(sel, { timeout: 60000 }); await pg.waitForTimeout(500); };
+  await shotFull('cuaderno_completo');
+  if (ANTES) {
+    await irLab('#eee/circuitos', '.cx-card'); await shot('lab_circuitos');
+    await irLab('#eee/esp32', '.cards .card'); await shot('lab_esp32');
+    await pg.setViewportSize({ width: 390, height: 844 }); await pg.waitForTimeout(400); await shot('lab_esp32_movil');
+    await irLab('#eee/circuitos', '.cx-card'); await shot('lab_circuitos_movil');
+    await pg.setViewportSize({ width: 1440, height: 900 }); await abrir();
+  }
   if (ANTES) {
     await pg.click(`td[data-celda="evExam1"][data-n="2"]`).catch(() => { }); await pg.waitForTimeout(800); await shot('alumno_escritorio');
     await pg.setViewportSize({ width: 390, height: 844 }); await abrir();
@@ -90,27 +109,63 @@ export default async function ({ T, BASE, ok, docREST, REST, owner }) {
   // ---- por defecto: en el aula todo cuenta; en el laboratorio SOLO la práctica evaluable (n1 y v7). Guiadas y autónomas: % realizadas
   const colsT = () => pg.$$eval('#apTablaW th[data-col]', (L) => L.map((x) => x.dataset.col));
   const estado = (k) => pg.getAttribute(`th[data-col="${k}"] [data-ap=evalToggle]`, 'aria-pressed');
-  const textoCelda = (k, n) => pg.$eval(`td[data-celda="${k}"][data-n="${n}"]`, (e) => e.textContent.replace(/\s+/g, ' ').trim());
+  const textoCelda = (k, n) => pg.$eval(k.startsWith('pct:') ? `td[data-pct="${k.slice(4)}"][data-n="${n}"]` : `td[data-celda="${k}"][data-n="${n}"]`, (e) => e.textContent.replace(/\s+/g, ' ').trim());
   const listaCfg = async () => ((await docREST('config/secciones')).fields?.asig?.mapValue?.fields?.['noeval:eee']?.arrayValue?.values || []).map((v) => v.stringValue);
   const esperarCols = (fn, arg) => pg.waitForFunction(fn, arg, { timeout: 15000 });
   const C0 = await colsT();
-  ok('F27 · por defecto las columnas del aula «Cuentan» y se ven tests, tareas, exámenes y la evaluación (n1, v7)', ['evTest1', 'evTarea1', 'evExam1', 'lab:n1', 'lab:v7'].every((k) => C0.includes(k)) && (await pg.$$eval('[data-ap=evalToggle]', (L) => L.every((b) => b.getAttribute('aria-pressed') === 'true'))), C0.join(','));
+  ok('F27 · por defecto las columnas del aula «Cuentan» y se ven tests, tareas, exámenes y la evaluación (n1, v7)', ['evTest1', 'evTarea1', 'evExam1', 'lab:n1', 'lab:v7'].every((k) => C0.includes(k)) && (await pg.$$eval('#apTablaW [data-ap=evalToggle]', (L) => L.every((b) => b.getAttribute('aria-pressed') === 'true'))), C0.join(','));
   ok('F27 · por defecto NO hay columna de nota de las prácticas guiadas ni autónomas (c13, a2, registro v6)', !C0.includes('lab:c13') && !C0.includes('lab:a2') && !C0.includes('lab:v6'), C0.join(','));
   ok('F27 · en su lugar, un «% de prácticas realizadas» por laboratorio (circuitos y vivienda)', C0.includes('pct:circ') && C0.includes('pct:viv'), C0.join(','));
   // % esperado de circuitos: c13 hecha = 1; a2 hecha = guiada c2 + autónoma = 2; total = 2 × nº de prácticas (11)
   let pctOk = true, detPct = [];
   for (let n = 1; n <= 8; n++) {
-    const h = ((n % 4 !== 0) ? 1 : 0) + (((n + 1) % 4 !== 0) ? 2 : 0); const esp = Math.round(100 * h / 22);
+    const h = ((n % 4 !== 0) ? 1 : 0) + (((n + 1) % 4 !== 0) ? 2 : 0); const esp = Math.round(100 * h / 58);
     const t = await textoCelda('pct:circ', n); if (!new RegExp('^' + esp + ' ?%').test(t)) { pctOk = false; detPct.push(`${n}:${t}≠${esp}`); }
   }
   ok('F27 · el % de circuitos de cada nº = (guiadas + autónomas hechas) / (2 × prácticas)', pctOk, detPct.join(' '));
   const tv1 = await textoCelda('pct:viv', 1), tv3 = await textoCelda('pct:viv', 3);
-  ok('F27 · el % de vivienda sale del registro (nº 1: 3 de 58 → 5 %) y es 0 % sin registro', /^5 ?%/.test(tv1) && /^0 ?%/.test(tv3), tv1 + ' · ' + tv3);
+  ok('F27 · el % de vivienda sale del registro (nº 1: 3 de 22 → 14 %) y es 0 % sin registro', /^14 ?%/.test(tv1) && /^0 ?%/.test(tv3), tv1 + ' · ' + tv3);
   ok('F27 · la evaluación v7 conserva su nota', /7,5/.test(await textoCelda('lab:v7', 1)), await textoCelda('lab:v7', 1));
   const sinNota = await pg.$$eval('.ap-labs-no-l li[data-col]', (L) => L.map((x) => x.dataset.col).sort());
   ok('F27 · bajo la tabla, la lista «Prácticas de laboratorio sin nota» lista las que no se evalúan', ['lab:a2', 'lab:c13', 'lab:v6'].every((k) => sinNota.includes(k)), sinNota.join(','));
   ok('F27 · vista «Todo el trabajo» activa por defecto', /on/.test(await pg.getAttribute('[data-ap=vistaEval][data-v=todo]', 'class')));
   await shotCabecera('selector_escritorio'); await shot('vista_escritorio');
+
+  // ---- nombres claros, grupos por tema/laboratorio, medias y exportación de lo que se ve
+  const cab = await pg.$$eval('#apTablaW th.ap-col', (L) => L.map((x) => ({ k: x.dataset.col, tipo: x.querySelector('.ap-ctipo')?.textContent || '', corto: x.querySelector('.ap-cth')?.textContent || '', tip: x.dataset.nombre })));
+  ok('F27 · cada columna lleva tipo + nombre corto y su nombre completo en el tooltip (sin ids internos)', cab.every((c) => c.tipo && (c.corto || /^med:/.test(c.k)) && c.tip && !/^(lab:|pct:)/.test(c.corto) && !/^[cavnp]\d+$/i.test(c.corto) && !/\blab:/.test(c.tip)), JSON.stringify(cab.slice(0, 3)));
+  const cTest = cab.find((c) => c.k === 'evTest1');
+  ok('F27 · «Test tema 1 · Magnitudes» se muestra como Test + «Magnitudes», con el tooltip «Tema 1 · Test · Magnitudes»', cTest?.tipo === 'Test' && cTest?.corto === 'Magnitudes' && cTest?.tip === 'Tema 1 · Test · Magnitudes', JSON.stringify(cTest));
+  const cN1 = cab.find((c) => c.k === 'lab:n1'), cV7 = cab.find((c) => c.k === 'lab:v7'), cPc = cab.find((c) => c.k === 'pct:circ');
+  ok('F27 · laboratorio: «Evaluación · Nivel 1: …» y «% realizado» con nombre claro y laboratorio en el tooltip', cN1?.tipo === 'Evaluación' && /^Nivel 1: /.test(cN1.corto) && /^Circuitos · laboratorio · Evaluación · Nivel 1/.test(cN1.tip) && cV7?.tipo === 'Evaluación' && /^Vivienda · laboratorio/.test(cV7.tip) && cPc?.tipo === '% realizado' && /^Circuitos · laboratorio/.test(cPc.tip), JSON.stringify([cN1, cV7, cPc]));
+  const grupos0 = await pg.$$eval('#apTablaW th.ap-g', (L) => L.map((x) => x.textContent.trim()));
+  const dbgHead = grupos0.length ? '' : await pg.$eval('#apTablaW thead', (h) => h.innerHTML.slice(0, 400)).catch((e) => String(e));
+  ok('F27 · las columnas van agrupadas: Tema 1, Tema 2, Tema 3… y después un grupo por laboratorio (Circuitos, Vivienda)', ['Tema 1', 'Tema 2', 'Tema 3'].every((t) => grupos0.includes(t)) && grupos0.indexOf('Circuitos · laboratorio') > grupos0.indexOf('Tema 3') && grupos0.indexOf('Vivienda · laboratorio') > grupos0.indexOf('Circuitos · laboratorio'), JSON.stringify(grupos0) + dbgHead);
+  const mediaOk = await pg.evaluate(() => {
+    const ths = [...document.querySelectorAll('#apTablaW th.ap-col')]; const i = ths.findIndex((t) => t.dataset.col === 'med:tema-1'); if (i < 0) return 'sin columna de media del tema 1';
+    const fuentes = ths.slice(0, i).map((t) => t.dataset.col); let malos = [];
+    for (let n = 1; n <= 8; n++) {
+      const v = fuentes.map((k) => document.querySelector(`td[data-celda="${k}"][data-n="${n}"]`)?.textContent.trim()).filter((x) => /^\d+([.,]\d+)?$/.test(x || '')).map((x) => parseFloat(x.replace(',', '.')));
+      const m = document.querySelector(`td[data-media="tema-1"][data-n="${n}"]`)?.textContent.trim();
+      const esp = v.length ? Math.round(100 * v.reduce((a, b) => a + b, 0) / v.length) / 100 : null;
+      if ((esp === null) !== (!/\d/.test(m || ''))) malos.push(n + ':' + m + '≠' + esp); else if (esp !== null && Math.abs(parseFloat(m.replace(',', '.')) - esp) > 0.006) malos.push(n + ':' + m + '≠' + esp);
+    }
+    return malos.length ? malos.join(' ') : 'ok';
+  });
+  ok('F27 · la columna «Media» del tema 1 es la media de las notas de sus actividades que cuentan (por nº de lista)', mediaOk === 'ok', mediaOk);
+  // exportación: el CSV tiene EXACTAMENTE las columnas que se ven, en el mismo orden y con los mismos nombres
+  const leerCsv = (t) => { const R = []; let f = [], c = '', q = false; for (let i = 0; i < t.length; i++) { const ch = t[i]; if (q) { if (ch === '"' && t[i + 1] === '"') { c += '"'; i++; } else if (ch === '"') q = false; else c += ch; } else if (ch === '"') q = true; else if (ch === ';') { f.push(c); c = ''; } else if (ch === '\n') { f.push(c.replace(/\r$/, '')); R.push(f); f = []; c = ''; } else c += ch; } if (c || f.length) { f.push(c); R.push(f); } return R; };
+  const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 15000 }), pg.click('[data-ap=csvNotas]')]);
+  const csvTxt = (await import('node:fs')).readFileSync(await dl.path(), 'utf8').replace(/^\ufeff/, '');
+  const R = leerCsv(csvTxt); const tips = await pg.$$eval('#apTablaW th.ap-col', (L) => L.map((x) => x.dataset.nombre));
+  ok('F27 · el CSV de la tabla repite las columnas visibles, en el mismo orden y con el mismo nombre completo', R[0][0] === 'Nº' && JSON.stringify(R[0].slice(1)) === JSON.stringify(tips) && R.length >= 9 && R.every((f) => f.length === R[0].length), `filas con otra anchura: ${R.map((f, i) => (f.length === R[0].length ? '' : i + ':' + f.length)).filter(Boolean).join(',')} · ${R[0].length} cols · ${R.length} filas · ${R[0].slice(1).map((x, i) => (x === tips[i] ? '' : i + ':' + x + '≠' + tips[i])).filter(Boolean).slice(0, 2).join(' ')}`);
+  const iN1 = R[0].findIndex((x) => /Evaluación · Nivel 1/.test(x)); const iP = R[0].findIndex((x) => /^Circuitos · laboratorio · % realizado/.test(x));
+  ok('F27 · el CSV lleva el % realizado con «%» y las notas con coma decimal (sin ids internos en la cabecera)', iP > 0 && /^\d+ %$/.test(R[1][iP]) && iN1 > 0 && !R[0].some((x) => /(^|\W)(lab:|pct:|med:)/.test(x)), R[0].join(' | ').slice(0, 300));
+  ok('F27 · botones «Copiar», «Imprimir» y «Medias» junto a la exportación', !!(await pg.$('[data-ap=copiarNotas]')) && !!(await pg.$('[data-ap=imprimirNotas]')) && !!(await pg.$('[data-ap=medias]')));
+  await pg.click('[data-ap=medias]'); await pg.waitForFunction(() => !document.querySelector('#apTablaW th[data-col^="med:"]'), null, { timeout: 8000 });
+  ok('F27 · «Medias» apagado quita las columnas de media (solo presentación)', true);
+  await pg.click('[data-ap=medias]'); await pg.waitForSelector('#apTablaW th[data-col^="med:"]', { timeout: 8000 });
+  await pg.waitForTimeout(300);
 
   // ---- «Se evalúa» desde el cuaderno (lista «sin nota»): la columna vuelve con la MISMA nota
   await pg.evaluate(() => { document.querySelector('.ap-labs-no')?.setAttribute('open', ''); });
@@ -172,7 +227,7 @@ export default async function ({ T, BASE, ok, docREST, REST, owner }) {
   // la entrega de una práctica sin nota sigue abriéndose desde el listado (nada se pierde)
   await pg.click('#apTablaW [data-ap=verAlumno][data-n="2"]'); await pg.waitForSelector('#apDetalle .ap-al-cat', { timeout: 10000 });
   await pg.click('#apDetalle .ap-al-f[data-celda="lab:c13"]'); await pg.waitForTimeout(600);
-  ok('F27 · la entrega de c13 (que no se evalúa) sigue pudiéndose abrir y ver', /c13|13/.test(await pg.textContent('#apDetalle')));
+  { const tx = await pg.textContent('#apDetalle'); ok('F27 · la entrega de c13 (que no se evalúa) sigue pudiéndose abrir y ver', /c13|13/.test(tx), tx.replace(/\s+/g, ' ').slice(0, 200)); }
 
   // ---- móvil
   await pg.click('[data-ap=vistaEval][data-v=evaluable]'); await pg.waitForTimeout(400);
@@ -186,7 +241,6 @@ export default async function ({ T, BASE, ok, docREST, REST, owner }) {
   await pg.setViewportSize({ width: 1440, height: 900 });
 
   // ---- el icono «Se evalúa / No se evalúa» junto al candado en cada laboratorio (vista del profesor)
-  const irLab = async (ruta, sel) => { await pg.evaluate((r) => { location.hash = r; }, ruta); await pg.waitForSelector(sel, { timeout: 60000 }); await pg.waitForTimeout(500); };
   await irLab('#eee/circuitos', '[data-lceval]');
   const ev = (k) => `[data-lceval="${k}"]`;
   const pr = (sel) => pg.getAttribute(sel, 'aria-pressed');

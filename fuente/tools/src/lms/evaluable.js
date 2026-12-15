@@ -52,8 +52,8 @@ export function noCuentanEfectivo(conf, asig, cols) {
 export function listaConMarca(conf, asig, k, cuentaVal) {
   const S = new Set(listaCruda(conf, asig));
   if (!idValido(k)) return [...S].sort();
-  S.delete(k); S.delete(MARCA_SI + k);
-  if (cuentaVal) { if (!cuentaPorDefecto(k)) S.add(MARCA_SI + k); } else S.add(k);
+  const habia = S.has(k); S.delete(k); S.delete(MARCA_SI + k);
+  if (cuentaVal) { if (!cuentaPorDefecto(k)) S.add(MARCA_SI + k); } else if (cuentaPorDefecto(k) || habia) S.add(k);
   return [...S].sort().slice(0, MAX_NO_CUENTAN);
 }
 /** Parche para setDoc(config/secciones, parche, { merge: true }): solo toca la clave de esta asignatura. */
