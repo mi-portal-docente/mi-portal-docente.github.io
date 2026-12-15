@@ -13,6 +13,7 @@ import { PRACTICES, RA_SHORT, TEMAS } from './practices.js';
 import { solutionModel, stepDone, runChecks, makePart, erroresGuiado } from './guide.js';
 import { RA } from '../common.js';
 import { ic } from '../ui/iconos.js';
+import { evaluaHTML } from '../ui/candados-labs.js';
 import { TIPOS_AVERIA, leerMontaje } from '../lms/motores/averia.js';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -128,6 +129,7 @@ export class CircuitLab {
     // cambios en directo: el profesor abre o cierra (alumno) / llegan los grupos (profesor)
     window.addEventListener('portal-apartados', () => { this.refrescarHome(); if (this.solo) { this.renderSide(); this.evalGuide(true); } });
     window.addEventListener('portal-aula', () => { if (portal()?.rol === 'profesor') this.refrescarHome(); });
+    window.addEventListener('portal-evalua', () => { if (portal()?.rol === 'profesor') this.refrescarHome(); });
     this.host.addEventListener('pointerdown', (e) => { const c = e.target.closest('[data-add]'); if (c && this.isEditor() && !this.readOnly) this.catalogDown(e, c); });
   }
   isEditor() { return this.host.querySelector('.cx').classList.contains('is-editor') && getComputedStyle(this.host).display !== 'none'; }
@@ -260,7 +262,7 @@ export class CircuitLab {
         const nOp = C ? oportunidadesMax(C.g.apartados, e.id) : (alumno ? oportunidadesMax(window.PORTAL_SESION?.apartados, e.id, portal()?.alId?.()) : 1);
         const notaEv = ent?.nota ?? notaAutoLab(ent)?.nota ?? r?.nota; const badge = !ab ? `<span class="cx-badge">${ic('lock')} Cerrado</span>` : pc ? `<span class="cx-badge" title="Cerrado para ${esc(C.g.nombre)}">Cerrado</span>` : ent?.nota != null ? `<span class="cx-badge ok">Nota ${esc(String(ent.nota).replace('.', ','))}</span>` : notaEv != null ? `<span class="cx-badge ${r?.ok ? 'ok' : ''}">Enviado · ${fNota(notaEv)}</span>` : '';
         return `<${tag} class="cx-card cx-evcard ${ab ? '' : 'locked'} ${pc ? 'cerrada' : ''}" ${ab ? `href="#eee/circuitos/${e.id}"` : 'aria-disabled="true"'}>
-        <div class="cx-card-h"><span class="cx-num">N${e.nivel}</span><span class="cx-ic">${ic('clipboard-check')}</span>${badge}${this.candadoHTML(e.id, 'Nivel ' + e.nivel)}</div>
+        <div class="cx-card-h"><span class="cx-num">N${e.nivel}</span><span class="cx-ic">${ic('clipboard-check')}</span>${badge}${this.candadoHTML(e.id, 'Nivel ' + e.nivel)}${evaluaHTML('eee', 'lab:' + e.id, 'Nivel ' + e.nivel)}</div>
         <h3>Nivel ${e.nivel} · ${esc(e.title)}</h3><div class="cx-sub">${esc(e.sub)}</div>
         <div class="cx-meta"><span>${e.circuitos.length} circuitos</span><span>⏱ ${esc(e.duration)}</span><span>Prácticas ${e.circuitos.map(c => practicaDe(c).n).join(', ')}</span>${nOp > 1 ? `<span>${nOp} oportunidades</span>` : ''}</div>${this.guiadoPermitido(e.id) && !C ? `<div class="cx-meta"><span>${ic('footprints')} Modo guiado disponible</span></div>` : ''}${this.evopHTML(e.id)}${this.evguiaHTML(e.id)}</${tag}>`; }).join('')}</div>`;
   }
@@ -523,7 +525,7 @@ export class CircuitLab {
       ${bloq ? `<p class="cx-bloq-aviso">${ic('lock')} Tu profesor va desbloqueando las prácticas una a una. Las que tienen candado se abrirán más adelante.</p>` : ''}
       ${TEMAS.map(T => `<h3 class="cx-tema"><span>Tema ${T.tema}</span> ${esc(T.title)}</h3>
       <div class="cx-cards">${PRACTICES.filter(p => p.tema === T.tema).map(p => { const ab = abierta(p.id); const tag = ab ? 'a' : 'div'; const pc = C && !this.candadoAbierto(C.g, p.id); return `<${tag} class="cx-card ${guiadaHecha(p.id) ? 'done' : ''} ${ab ? '' : 'locked'} ${pc ? 'cerrada' : ''}" ${ab ? `href="#eee/circuitos/${p.id}"` : 'aria-disabled="true"'}>
-        <div class="cx-card-h"><span class="cx-num">${p.n}</span><span class="cx-ic">${p.icon}</span>${!ab ? `<span class="cx-badge">${ic('lock')} Bloqueada</span>` : pc ? `<span class="cx-badge" title="Cerrada para ${esc(C.g.nombre)}">Cerrada</span>` : !guiadaHecha(p.id) && started(p.id) ? '<span class="cx-badge">En curso</span>' : ''}${this.candadoHTML(p.id, 'Práctica ' + p.n)}</div>
+        <div class="cx-card-h"><span class="cx-num">${p.n}</span><span class="cx-ic">${p.icon}</span>${!ab ? `<span class="cx-badge">${ic('lock')} Bloqueada</span>` : pc ? `<span class="cx-badge" title="Cerrada para ${esc(C.g.nombre)}">Cerrada</span>` : !guiadaHecha(p.id) && started(p.id) ? '<span class="cx-badge">En curso</span>' : ''}${this.candadoHTML(p.id, 'Práctica ' + p.n)}${evaluaHTML('eee', `lab:${p.id},lab:${idAutonoma(p.id)}`, 'Práctica ' + p.n, 'Vale para la guiada y la autónoma.')}</div>
         <h3>${esc(p.title)}</h3><div class="cx-sub">${esc(p.sub)}</div>
         <div class="cx-meta"><span>${esc(p.level)}</span><span>⏱ ${esc(p.duration)}</span><span>${Object.keys(p.ra).map(r => 'RA' + r).join(' · ')}</span>${p.cuaderno ? `<span title="Apartados del cuaderno de prácticas">Cuaderno ${esc(p.cuaderno)}</span>` : ''}</div>${ab && guiadaHecha(p.id) ? `<div class="cx-lvl">${`<span class="cx-badge ok">${ic('check')} Guiada completada</span>`}${autoHecha(p.id) ? `<span class="cx-badge ok">${ic('check')} Autónoma completada</span>` : '<span class="cx-badge">Autónoma pendiente</span>'}</div>` : ''}</${tag}>`; }).join('')}</div>`).join('')}
       <h3 class="cx-tema"><span>Por tu cuenta</span> Modo libre y averías</h3>
