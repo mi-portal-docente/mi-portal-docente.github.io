@@ -95,8 +95,9 @@ export default async function ({ T, BASE, ok, docREST, REST, owner }) {
   };
   const shotLab = async (n) => {
     if (!ANTES) await pg.waitForFunction(() => !document.querySelector('#lcToast.on'), null, { timeout: 9000 }).catch(() => { });
-    const h = await pg.$('.cx-cards, .cards'); if (h) await h.scrollIntoViewIfNeeded(); await pg.evaluate(() => window.scrollBy(0, -80)); await pg.waitForTimeout(500);
-    if (pg.viewportSize().width < 500 && h) await h.screenshot({ path: `${CAP}evaluable_${FASE}_${n}.png` }); else await shot(n);
+    const box = await pg.evaluate(() => { const e = document.querySelector('.cx-cards, .cards'); if (!e) return null; e.scrollIntoView({ block: 'start' }); window.scrollBy(0, -80); const r = e.getBoundingClientRect(); const y = Math.max(0, r.top - 30); return { x: 0, y, width: innerWidth, height: Math.max(100, Math.min(innerHeight - y, r.height + 40)) }; });
+    await pg.waitForTimeout(500);
+    if (pg.viewportSize().width < 500) await pg.screenshot({ path: `${CAP}evaluable_${FASE}_${n}.png`, fullPage: true }); else await shot(n);
     await pg.evaluate(() => window.scrollTo(0, 0));
   };
   const irLab = async (ruta, sel) => { await pg.evaluate((r) => { location.hash = r; }, ruta); await pg.waitForSelector(sel, { timeout: 60000 }); await pg.waitForTimeout(500); };
