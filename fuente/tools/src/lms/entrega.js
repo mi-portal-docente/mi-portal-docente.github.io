@@ -24,10 +24,12 @@ export const anulable = (estado) => estado === 'entregado';
 /** ¿Cuenta como entrega para el profesor? (los borradores no se corrigen) */
 export const cuentaComoEntrega = (tr) => !!tr && tr.estado !== 'borrador' && tr.estado !== 'en_curso';
 
-/** Hueco de la versión n (1, 2, 3…) en la colección versiones: se guardan las 5 últimas. */
+/** Hueco ANTIGUO de la versión n (n módulo 5): se usaba hasta grok-mejoras-dic y es el respaldo si las reglas nuevas no están. */
 export const idVersion = (idTrabajo, n) => `${idTrabajo}_v${n % MAX_VERSIONES}`;
-/** Versiones ordenadas de la más reciente a la más antigua (máx. 5). */
-export const ordenarVersiones = (L) => [...(L || [])].sort((a, b) => (b.n || 0) - (a.n || 0)).slice(0, MAX_VERSIONES);
+/** Fase 5: cada versión en su propio documento (no se pisa ninguna). Para n < 5 coincide con el hueco antiguo. */
+export const idVersionTodas = (idTrabajo, n) => `${idTrabajo}_v${n}`;
+/** Versiones ordenadas de la más reciente a la más antigua (todas; sin repetir número). */
+export const ordenarVersiones = (L) => { const v = new Map(); for (const x of L || []) if (!v.has(x.n)) v.set(x.n, x); return [...v.values()].sort((a, b) => (b.n || 0) - (a.n || 0)); };
 
 /** Hora «hh:mm» para el indicador «Guardado hh:mm». */
 export const horaCorta = (t) => new Date(t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });

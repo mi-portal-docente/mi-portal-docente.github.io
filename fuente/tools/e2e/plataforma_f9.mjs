@@ -65,6 +65,7 @@ export default async function ({ T, BASE, ok, shot, docREST, pegarJSON, guardarJ
   await pg.waitForSelector(`td[data-celda="${id}"][data-n="6"].e-entregado`, { timeout: 15000 });
   await pg.click(`td[data-celda="${id}"][data-n="6"]`); await pg.waitForSelector('#apDevForm', { timeout: 15000 });
   await pg.click('.ap-vers summary'); await pg.waitForFunction(() => document.querySelectorAll('#apVers .ap-ver').length === 2, null, { timeout: 15000 });
+  if (process.env.SHOTS_VERS) { await pg.addStyleTag({ content: '.pn-code,.gate-code,[data-codigo]{background:#1d1d1f!important;color:transparent!important}' }); await pg.evaluate(() => document.querySelector('.ap-vers')?.scrollIntoView({ block: 'center' })); await pg.waitForTimeout(800); await pg.screenshot({ path: process.env.SHOTS_VERS }); } // capturas grok-mejoras-dic fase 5
   ok('profesor: estado «Entregado», 2.ª entrega y las 2 versiones con fecha', /Entregado/.test(await pg.textContent('.ap-est')) && /2\.ª entrega/.test(await pg.textContent('#apVers')));
   await pg.fill('#apDevForm [name=c]', 'Falta explicar cómo mediste la resistencia (sin alimentar el circuito).');
   await pg.click('#apDevForm button[type=submit]');

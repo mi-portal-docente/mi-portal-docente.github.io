@@ -7,7 +7,7 @@ import { notaAlumnoHTML } from './rubrica-ui.js';
 import { esc } from './util.js';
 import { ic } from './ico.js';
 import { leeEnlaces, urlSegura, idTrabajo, fmtNota } from '../lms/modelo.js';
-import { estadoTrabajo, editable, anulable, ESTADOS_TRABAJO, idVersion, horaCorta, elegirBorrador } from '../lms/entrega.js';
+import { estadoTrabajo, editable, anulable, ESTADOS_TRABAJO, idVersion, idVersionTodas, horaCorta, elegirBorrador } from '../lms/entrega.js';
 import { limpiarDoc, contarPalabras } from '../lms/doc-html.js';
 import { rellenarImagenes } from './doc-editor.js';
 import { modeloHTML, subirModelo, quitarModelo, CON_MODELO } from './modelo3d-ui.js';
@@ -118,7 +118,8 @@ export function montarEntrega(nodo, it, ctx) {
       // Copia para el historial (solo la ve el profesor). Si falla, la entrega ya está hecha.
       const ver = { trabajo: tid, item: it.id, curso: it.curso, asig: it.asig, al, grupo: ses.grupo, numero: ses.numero, n, texto: v.texto, enlaces: v.enlaces, fecha: serverTimestamp() };
       if (v.doc != null) ver.doc = v.doc;
-      setDoc(doc(db, 'versiones', idVersion(tid, n)), ver).catch(() => { });
+      // Fase 5: todas las versiones (id _vN). Si las reglas nuevas aún no están desplegadas, se usa el hueco antiguo (N módulo 5).
+      setDoc(doc(db, 'versiones', idVersionTodas(tid, n)), ver).catch(() => (idVersionTodas(tid, n) === idVersion(tid, n) ? null : setDoc(doc(db, 'versiones', idVersion(tid, n)), ver))).catch(() => { });
       pintar(); const m = nodo.querySelector('#enMsg'); if (m) { m.innerHTML = ic('circle-check') + ' Entregado'; m.className = 'au-msg ok'; }
     } catch (e) {
       btn.disabled = false; if (e?.code === 'permission-denied') S.sucio = true; // sin red: la entrega queda en cola y no se pisa con un borrador

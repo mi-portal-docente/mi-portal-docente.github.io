@@ -124,6 +124,25 @@ se dice aquí.
     autores de librerías en `vendor/`. No hay claves privadas, tokens de GitHub, JWT, DNI ni correos de alumnos.
 - Pruebas: `seguridad_test.mjs` 2/2, `e2e/run_seguridad.sh` 15/15, reglas 197/197.
 
+## Fase 5 · Evidencias (historial que solo crece) — HECHA (necesita desplegar reglas)
+- Colección nueva `historial/{auto}` (`src/lms/historial.js`, `src/portal/historial-fb.js`). Nadie la cambia ni la borra
+  desde el portal; solo el profesor la lee.
+  - `tipo: 'entrega'`: el alumno anota cada entrega y re-entrega de laboratorio con lo enviado en ESE intento. En la
+    Evaluación de circuitos va el montaje del intento aunque la entrega conserve el mejor (`circ/lab.js` pasa `intento`).
+  - `tipo: 'nota'`: nota anterior, nota nueva y fecha del servidor, en entregas de laboratorio (panel) y en notas de
+    trabajos/exámenes (cuaderno del aula). Se detecta en los `onSnapshot` del panel con las escrituras pendientes de este
+    ordenador: no se ha tocado el código que guarda las notas (lo lleva la rama calificacion-laboratorios).
+  - Compatible: si las reglas no están desplegadas, entregas y notas funcionan igual (comprobado con las reglas de main) y
+    solo se pierde la anotación.
+- Trabajos: todas las versiones (`versiones/{trabajo}_vN`), no solo 5. Si las reglas nuevas no están, se usa el hueco
+  antiguo (N módulo 5) como antes. Para N < 5 el id es el mismo. El panel muestra todas («Versiones entregadas»).
+- «Exportar todo» incluye `historial` (por grupo); las versiones ya iban.
+- Reglas (commit aparte, NO desplegadas): `historial` (crear con comprobaciones, sin update/delete) y `versiones` (id _vN, una vez).
+- Pruebas: `historial_test.mjs` 5/5, `firebase/test/historial.test.mjs` 4/4 (suite 201/201), e2e `bash e2e/run_historial.sh` 5/5
+  y con reglas de main `REGLAS_VIEJAS=1` (entregas y notas sin cambios, 0 anotaciones), plataforma f1+f9 33/33.
+- Captura: `/workspace/capturas-diseno/comparar_grok_f5_versiones.png`.
+- A mano: poner y cambiar una nota en el cuaderno del aula (trabajo) y ver la anotación en la copia «Exportar todo».
+
 ## Cómo se compila y se prueba
 
 * Compilar: `cd fuente/tools && npm ci && npm run build` (salida en `js/` de la raíz).
