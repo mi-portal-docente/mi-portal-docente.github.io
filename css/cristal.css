@@ -2096,3 +2096,21 @@ html body #asig .mt-ayuda { margin: 8px 0 6px; max-width: 70ch; }
 .vv-pe-ver summary { cursor: pointer; font-weight: 600; }
 .vv-pe-enun { margin-bottom: 10px; }
 @media (max-width: 600px) { .vv-hw .cx-htabs a { padding: 8px 6px; font-size: 13px; gap: 4px; } .vv-hw .cx-htabs a svg { display: none; } .vv-hw .cx-htabs .vv-t-x { display: none; } .vv-pesw button { padding: 7px 10px; } }
+
+/* ---- «Se evalúa / No se evalúa» junto al candado de cada práctica de laboratorio; y lista «sin nota» del cuaderno ---- */
+.cx-cand.lc-eval { margin-left: 6px; color: #DE0714; border-color: rgba(222,7,20,.45); background: rgba(222,7,20,.08); position: relative; }
+.cx-cand.lc-eval.no { color: #6b7280; border-color: var(--line); background: rgba(255,255,255,.85); }
+.cx-cand.lc-eval.no::after { content: ""; position: absolute; left: 9px; right: 9px; top: 50%; height: 2px; background: currentColor; border-radius: 2px; transform: rotate(-35deg); }
+.cx-cand.lc-eval:focus-visible { outline: 2px solid #DE0714; outline-offset: 2px; }
+.cx-cand.lc-eval:hover { border-color: #DE0714; }
+.lc-con > .lc-eval { position: absolute; top: 12px; right: 58px; margin: 0; z-index: 2; }
+.lc-con h3, .lc-con > div > b { padding-right: 98px; }
+html body #asig .ap-card.lc-con { padding-right: 100px; }
+.ap-c.ap-pct { text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; color: #4b5563; }
+.ap-c.ap-pct b { font-weight: 700; color: #1f2937; }
+.ap-labs-no { margin-top: 14px; border: 1px solid var(--glass-borde, rgba(0,0,0,.1)); border-radius: var(--r-lg, 28px); background: var(--glass, rgba(255,255,255,.7)); padding: 10px 16px; }
+.ap-labs-no > summary { cursor: pointer; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.ap-labs-no > summary .ic { width: 18px; height: 18px; color: #DE0714; }
+.ap-labs-no-l { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.ap-labs-no-l li { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; border-top: 1px solid rgba(0,0,0,.06); padding-top: 6px; }
+.ap-labs-no-l .ap-eval .ic { width: 16px; height: 16px; }

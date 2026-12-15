@@ -3,7 +3,7 @@ import { CircuitLab } from './circ/lab.js';
 import { ViviendaLab } from './viv/lab.js';
 import { PRACTICES } from './circ/practices.js';
 import { sinTokens } from './circ/guiadas.js';
-import { claveLab, claveAct, claveProy, abiertoParaMi, aviso as avisoCandado, AVISO_CERRADO, barraGrupoHTML, candadoHTML, cerradoParaGrupo, enlazar as enlazarCandados } from './ui/candados-labs.js';
+import { claveLab, claveAct, claveProy, abiertoParaMi, aviso as avisoCandado, AVISO_CERRADO, barraGrupoHTML, candadoHTML, evaluaHTML, cerradoParaGrupo, enlazar as enlazarCandados } from './ui/candados-labs.js';
 import { Viewer, WIRE_CSS } from './scene.js';
 import { LESSONS } from './lessons.js';
 import { MODULO, RA, SOFTWARE_STEPS, LIBS, TOOLS_BASE, SAFETY_BASE, BOARD_GUIDE, WIRE_TYPES, BOARD_URL } from './common.js';
@@ -473,7 +473,7 @@ const TAB_NAMES = [['pasos', 'Paso a paso'], ['ficha', 'Ficha'], ['material', 'M
 function proyectoCardHTML(L) {
   const k = claveProy(L.n); const cuerpo = `<span class="num">${L.n}</span><div><b>${esc(L.title)}</b><div class="muted small">${esc(L.level)} · ${esc(L.duration)}</div><div class="small">${esc(L.short)}</div></div>`;
   if (!abiertoParaMi(k)) return `<div class="card cerrada" role="button" tabindex="0" data-lccerrado aria-disabled="true" aria-label="Proyecto ${L.n}: cerrado, lo abrirá tu profesor">${cuerpo}<span class="lc-cerr">${ic('lock')} Cerrado</span></div>`;
-  const cand = portal()?.esProfesor ? candadoHTML('eee', k, `Proyecto ${L.n}`) : '';
+  const cand = portal()?.esProfesor ? candadoHTML('eee', k, `Proyecto ${L.n}`) + evaluaHTML('eee', 'lab:p' + L.n, `Proyecto ${L.n}`) : '';
   return `<a class="card${cand ? ' lc-con' : ''}" href="#p${L.n}">${cuerpo}${cand}${cand && cerradoParaGrupo('eee', k) ? `<span class="lc-cerr">${ic('lock')} Cerrado</span>` : ''}</a>`;
 }
 function stripHTML() {
@@ -798,6 +798,7 @@ else {
   };
   enlazarCandados(repintarCandados);
   window.addEventListener('portal-apartados', repintarCandados);
+  window.addEventListener('portal-evalua', repintarCandados);
   document.addEventListener('keydown', (e) => { const c = e.target.closest?.('[data-lccerrado]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); avisoCandado(AVISO_CERRADO, 4000); } });
   // Estética: iconos de línea en lugar de emoji, y cristal más ligero en ordenadores modestos (Chromebook).
   instalarIconos(document.body);

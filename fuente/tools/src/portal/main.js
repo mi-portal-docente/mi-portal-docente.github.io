@@ -4,6 +4,7 @@
 import { asignaturasEfectivas, bajasDe } from '../lms/matricula.js';
 import { onAuthStateChanged, signInAnonymously, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, signOut, deleteUser } from 'firebase/auth';
 import { doc, getDoc, setDoc, deleteDoc, updateDoc, onSnapshot, serverTimestamp, collection, query, where, writeBatch } from 'firebase/firestore';
+import { parcheEval } from '../lms/evaluable.js';
 import { iniciarFirebase } from './fb.js';
 import { crearEscapeFB } from './escape-fb.js';
 import { crearEscapeFinalFB } from './escape-final-fb.js';
@@ -127,6 +128,12 @@ const PORTAL = window.PORTAL = {
     },
     reglasV5() { return !!aula?.st.reglasV5; },
     configSecciones() { return aula?.st.secConf || null; },
+    // «Se evalúa / No se evalúa» de las prácticas de laboratorio (solo profesor). Guarda SOLO la lista de la asignatura
+    // en config/secciones (misma clave y mismas reglas que «Cuenta / No cuenta» del cuaderno): ningún dato del alumno.
+    async guardarEvaluable(asig, lista) {
+      if (rol !== 'profesor' || !aula) throw new Error('no-profesor');
+      await setDoc(doc(fb.db, 'config', 'secciones'), parcheEval(asig, lista), { merge: true });
+    },
     // Actividades de clase: el profesor las asigna como tarea (tipo «actividad» con enlace interno) y el
     // alumno entrega el resultado como texto; el cuaderno lo lee para proponer la nota.
     asignarActividad({ asig, titulo, texto, enlace, tituloEnlace, estado, categoria }) {
