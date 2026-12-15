@@ -1576,3 +1576,8 @@ html[data-theme="dark"] .pn-nav a.on {
 
 /* Medición de contraste: sin transiciones (si no, se pilla un color a medias) */
 html.medir-contraste, html.medir-contraste * { transition: none !important; animation: none !important; }
+/* Revisión del profesor: recalcular desde el montaje (grok-mejoras-dic, fase 2) */
+.cx-recalc { padding: 10px 14px; border-radius: 14px; margin: 8px 0; background: var(--verde-tint); }
+.cx-recalc.ko { background: var(--ambar-tint); }
+.vv-recalc.ko { background: var(--ambar-tint, #fff4dc); }
+.pn-pg-n.pn-pg-np { color: var(--rojo, #c0392b); font-weight: 700; } .pn-pg-n.pn-pg-sin { color: var(--gris, #6b7280); font-style: italic; font-size: .85em; } .pn-pg-n.pn-pg-auto { color: var(--gris, #6b7280); }

@@ -14,6 +14,7 @@ import { leerGuiadas, escribirGuiadas, sinTokens, leerEvaluaciones, escribirEval
 import { escribirOportunidades, escribirGuiado, guiadoActivo, entregaGuiada, copiarOportunidades, oportunidadesMax, esEvalCircuitos } from '../circ/oportunidades.js';
 import { VIV_TODAS as VIV_PR, VIV_EV, VIV_REGISTRO, progresoRegistro } from '../viv/indice.js';
 import { EVALS, idAutonoma } from '../circ/evaluaciones.js';
+import { notaManual, celdaNivel, textoIntentos } from '../lms/revision-lab.js';
 import { crearClase } from './clase-ui.js';
 import { leerUnion, conUnion, esTokenUnion } from '../lms/union.js';
 import { conBajas, bajasEn } from '../lms/matricula.js';
@@ -244,19 +245,18 @@ export function crearPanel({ db, PORTAL, email, aula }) {
     const R = new Map(), N = new Map();
     for (const e of st.entregas) if (e.grupo === g.id) {
       if (e.practica === VIV_REGISTRO) R.set(e.numero, progresoRegistro(e));
-      const ve = VIV_EV.find(x => x.entrega === e.practica); if (ve) { if (!N.has(e.numero)) N.set(e.numero, {}); N.get(e.numero)[ve.id] = e.nota != null ? e.nota : e.datos?.comprobacion?.nota; }
+      const ve = VIV_EV.find(x => x.entrega === e.practica); if (ve) { if (!N.has(e.numero)) N.set(e.numero, {}); N.get(e.numero)[ve.id] = e; }
     }
     const n = Math.max(g.alumnos || 0, ...R.keys(), ...N.keys());
-    const f = (x) => (x == null ? '—' : String(x).replace('.', ','));
     const bajaE = bajasEn(g.apartados, 'eee');
     const filas = Array.from({ length: n }, (_, i) => i + 1).filter(num => !bajaE.has(num) || R.has(num) || N.has(num)).map(num => {
       const m = R.get(num) || {}; let tg = 0, ta = 0;
       const celdas = VIV_PR.map(p => { const a = !!m[p.id]?.autonoma, gu = a || !!m[p.id]?.guiada; tg += gu; ta += a;
         return `<td class="pn-pg-c" title="Nº ${pad(num)} · Práctica ${p.n}: ${esc(p.title)} — guiada ${gu ? 'completada' : 'pendiente'}, autónoma ${a ? 'completada' : 'pendiente'}"><i class="g ${gu ? 'on' : ''}"></i><i class="a ${a ? 'on' : ''}"></i></td>`; }).join('');
-      const notas = VIV_EV.map(e => `<td class="c pn-pg-n" title="Nº ${pad(num)} · Nivel ${e.nivel}: ${esc(e.title)}">${f(N.get(num)?.[e.id])}</td>`).join('');
+      const notas = VIV_EV.map(e => { const c = celdaNivel(N.get(num)?.[e.id]); return `<td class="c pn-pg-n pn-pg-${c.k}" title="Nº ${pad(num)} · Nivel ${e.nivel}: ${esc(e.title)} — ${esc(c.title)}">${esc(c.t)}</td>`; }).join('');
       return `<tr><th>${pad(num)}</th>${celdas}<td class="pn-pg-t">${tg} · ${ta}</td>${notas}</tr>`; }).join('');
     return `<section class="pn-progreso pn-progviv" aria-label="Progreso en Vivienda de ${esc(g.nombre)}">
-      <p class="pn-small"><i class="pn-pg-k g on"></i> Guiada completada · <i class="pn-pg-k a on"></i> Autónoma completada (se guardan solas en el registro del alumno al pulsar «Comprobar» con todo bien). N1–N3: nota de cada nivel de la evaluación de vivienda (la automática o la tuya si la cambiaste en «Entregas»).</p>
+      <p class="pn-small"><i class="pn-pg-k g on"></i> Guiada completada · <i class="pn-pg-k a on"></i> Autónoma completada (se guardan solas en el registro del alumno al pulsar «Comprobar» con todo bien). N1–N3: nota de cada nivel de la evaluación de vivienda (la tuya si la pusiste en «Entregas»; si no, la automática). <b>sin nota</b> = entregado y sin calificar · <b>NP</b> = no presentado (cuenta como 0).</p>
       <div class="pn-pg-wrap"><table class="pn-pg"><thead><tr><th>Nº</th>${VIV_PR.map(p => `<th title="${esc(p.title)}">${p.n}</th>`).join('')}<th title="Guiadas · autónomas">G · A</th>${VIV_EV.map(e => `<th title="${esc(e.title)}">N${e.nivel}</th>`).join('')}</tr></thead><tbody>${filas || `<tr><td colspan="${VIV_PR.length + 5}">Sin alumnos.</td></tr>`}</tbody></table></div></section>`;
   }
   // ------------------------------------------------------------ Seguimiento · Progreso de laboratorios
@@ -598,7 +598,9 @@ export function crearPanel({ db, PORTAL, email, aula }) {
     if (!e) { D.innerHTML = '<p class="pn-small">Elige una entrega de la lista para verla y ponerle nota.</p>'; return; }
     const d = e.datos || {}; let h = `<h3>${esc(nombreGrupo(e.grupo))} · nº ${pad(e.numero)}</h3><div class="pn-small">${esc(tituloPractica(e.practica, e.titulo))}<br>Entregada ${fFecha(e.fecha)}${e.tipo === 'circuitos' && esEvalCircuitos(e.practica) && entregaGuiada(e) ? ' · <span class="pn-guiado" title="El intento que cuenta se hizo con el modo guiado">guiado</span>' : ''}</div>`;
     if (e.tipo === 'circuitos' || e.tipo === 'vivienda') {
-      h += `<div class="pn-acts"><button class="btn primary" data-pn="revisar">🔍 Ver el montaje en el ${e.tipo === 'vivienda' ? 'tablero 3D' : 'simulador'}</button></div>`;
+      const esEval = EVALS.some(x => x.id === e.practica) || VIV_EV.some(x => x.entrega === e.practica);
+      h += `<div class="pn-acts"><button class="btn primary" data-pn="revisar">🔍 Ver el montaje en el ${e.tipo === 'vivienda' ? 'tablero 3D' : 'simulador'}</button>${esEval ? `<button class="btn" data-pn="recalcular" title="Vuelve a corregir el montaje guardado y compara con la nota recibida. No guarda nada.">${lucide('refresh-cw')} Recalcular desde el montaje</button>` : ''}</div>`;
+      const ti = textoIntentos(e); if (ti) h += `<p class="pn-small"><b>Intentos:</b> ${esc(ti)}. Cuenta el de mejor nota; su montaje es el que se guarda.</p>`;
       const c = d.comprobacion; if (c) h += `<h4>${c.ok ? '✅ Comprobación correcta' : '❌ Comprobación con fallos'}</h4><ul class="pn-items">${(c.items || []).map(it => `<li class="${it.ok ? 'ok' : 'ko'}">${it.ok ? '✔' : '✖'} ${esc(it.t)}</li>`).join('')}</ul>`;
       if (e.tipo === 'vivienda') { let mt = null; try { mt = JSON.parse(d.materiales || 'null'); } catch (er) { mt = null; } if (mt) h += `<h4>Materiales (Trabajo 3) · ${esc(String(mt.total ?? '').replace('.', ','))} €</h4><ul class="pn-items">${(mt.filas || []).slice(0, 40).map(x => `<li>${esc(x.c)}: ${esc(String(x.n).replace('.', ','))} ${esc(x.u)}</li>`).join('')}</ul>`; }
       const r = d.respuestas || {}; const ks = Object.keys(r);
@@ -607,16 +609,15 @@ export function crearPanel({ db, PORTAL, email, aula }) {
       const inf = d.informe || {};
       h += `<h4>✅ Proyecto marcado como hecho</h4>` + [['Mediciones', inf.mediciones], ['Problemas y soluciones', inf.problemas], ['Reto y conclusiones', inf.conclusiones]].map(([t, v]) => `<div class="pn-inf"><b>${t}</b><div>${v ? esc(v).replace(/\n/g, '<br>') : '<span class="pn-small">—</span>'}</div></div>`).join('');
     }
-    h += `<h4>Calificación</h4><form id="pnNotaForm" class="pn-form">${e.nota == null && typeof d.comprobacion?.nota === 'number' ? `<p class="pn-small">Nota automática al enviar: <b>${esc(String(d.comprobacion.nota).replace('.', ','))}</b> (propuesta; guárdala o cámbiala).</p>` : ''}<label class="pn-f">Nota (0–10)<input name="nota" type="number" min="0" max="10" step="0.25" value="${e.nota != null ? esc(e.nota) : typeof d.comprobacion?.nota === 'number' ? esc(d.comprobacion.nota) : ''}"></label>
+    h += `<h4>Calificación</h4><form id="pnNotaForm" class="pn-form">${e.nota == null && typeof d.comprobacion?.nota === 'number' ? `<p class="pn-small">Nota automática al enviar: <b>${esc(String(d.comprobacion.nota).replace('.', ','))}</b> (propuesta; guárdala o cámbiala).</p>` : ''}<label class="pn-f">Nota (0–10, dos decimales)<input name="nota" type="number" min="0" max="10" step="0.01" inputmode="decimal" value="${e.nota != null ? esc(e.nota) : typeof d.comprobacion?.nota === 'number' ? esc(d.comprobacion.nota) : ''}"></label>
       <label class="pn-f">Comentario para el alumno<textarea name="comentario" maxlength="1000" rows="3">${esc(e.comentario || '')}</textarea></label>
       <div class="pn-acts"><button class="btn primary" type="submit">💾 Guardar nota</button><span class="pn-msg" id="pnNotaMsg"></span></div></form>`;
     D.innerHTML = h;
   }
   function calificar(id, nota, comentario) { return updateDoc(doc(db, 'entregas', id), { nota, comentario: String(comentario || '').slice(0, 1000), notaFecha: serverTimestamp() }); }
   async function guardarNota(f) {
-    const msg = $('#pnNotaMsg'); const raw = String(new FormData(f).get('nota') || '').trim().replace(',', '.');
-    const nota = raw === '' ? null : Math.round(+raw * 100) / 100;
-    if (nota != null && !(nota >= 0 && nota <= 10)) { msg.textContent = 'La nota va de 0 a 10.'; msg.className = 'pn-msg ko'; return; }
+    const msg = $('#pnNotaMsg'); const nota = notaManual(new FormData(f).get('nota')); // vacío = sin nota (nunca 0)
+    if (Number.isNaN(nota)) { msg.textContent = 'La nota va de 0 a 10.'; msg.className = 'pn-msg ko'; return; }
     msg.textContent = 'Guardando…'; msg.className = 'pn-msg';
     try { await calificar(st.abierta, nota, new FormData(f).get('comentario')); msg.textContent = '✔ Guardado'; msg.className = 'pn-msg ok'; }
     catch (e) { msg.textContent = '❌ No se ha podido guardar.'; msg.className = 'pn-msg ko'; }
@@ -665,9 +666,9 @@ export function crearPanel({ db, PORTAL, email, aula }) {
     }
     if (acc === 'csv') exportarCSV();
     if (acc === 'migrar') { b.disabled = true; await migrarEntregas(true); }
-    if (acc === 'revisar') {
+    if (acc === 'revisar' || acc === 'recalcular') {
       const e = st.entregas.find(x => x.id === st.abierta); if (!e) return;
-      PORTAL.revision = { id: e.id, practica: e.practica, montaje: e.datos?.montaje, respuestas: e.datos?.respuestas || {}, comprobacion: e.datos?.comprobacion, nota: e.nota, comentario: e.comentario, fecha: e.fecha, quien: `${nombreGrupo(e.grupo)} · nº ${pad(e.numero)}` };
+      PORTAL.revision = { id: e.id, practica: e.practica, montaje: e.datos?.montaje, respuestas: e.datos?.respuestas || {}, comprobacion: e.datos?.comprobacion, nota: e.nota, comentario: e.comentario, fecha: e.fecha, quien: `${nombreGrupo(e.grupo)} · nº ${pad(e.numero)}`, recalcular: acc === 'recalcular' };
       PORTAL.revision.materiales = e.datos?.materiales || null;
       location.hash = e.tipo === 'vivienda' ? '#eee/vivienda/revision' : '#eee/circuitos/revision';
     }
