@@ -79,10 +79,10 @@ export default async function ({ T, BASE, ok, docREST, REST, owner }) {
   await shot('vista_escritorio'); await shotCabecera('selector_escritorio');
   // Cuaderno COMPLETO (todas las columnas a la vez): ventana muy ancha y tabla sin scroll interno
   const shotFull = async (n) => {
-    await pg.setViewportSize({ width: 3200, height: 1100 }); await pg.waitForTimeout(500);
+    await pg.setViewportSize({ width: 4600, height: 1100 }); await pg.waitForTimeout(500);
     await pg.evaluate(() => { const w = document.querySelector('#apTablaW'); w.dataset.sty = w.getAttribute('style') || ''; w.style.overflow = 'visible'; w.style.maxWidth = 'none'; w.scrollIntoView({ block: 'start' }); });
     await pg.waitForTimeout(400);
-    const r = await pg.evaluate(() => { const w = document.querySelector('#apTablaW').getBoundingClientRect(); return { x: Math.max(0, w.left - 10), y: Math.max(0, w.top - 70), width: Math.min(innerWidth - Math.max(0, w.left - 10), w.width + 20), height: Math.min(1090 - Math.max(0, w.top - 70), w.height + 130) }; });
+    const r = await pg.evaluate(() => { const w = document.querySelector('#apTablaW table').getBoundingClientRect(); return { x: Math.max(0, w.left - 10), y: Math.max(0, w.top - 60), width: Math.min(innerWidth - Math.max(0, w.left - 10), w.width + 20), height: Math.min(1090 - Math.max(0, w.top - 60), w.height + 80) }; });
     await pg.screenshot({ path: `${CAP}evaluable_${FASE}_${n}.png`, clip: r });
     await pg.evaluate(() => { const w = document.querySelector('#apTablaW'); w.setAttribute('style', w.dataset.sty || ''); });
     await pg.setViewportSize({ width: 1440, height: 900 }); await pg.waitForTimeout(300);
@@ -227,7 +227,7 @@ export default async function ({ T, BASE, ok, docREST, REST, owner }) {
   // la entrega de una práctica sin nota sigue abriéndose desde el listado (nada se pierde)
   await pg.click('#apTablaW [data-ap=verAlumno][data-n="2"]'); await pg.waitForSelector('#apDetalle .ap-al-cat', { timeout: 10000 });
   await pg.click('#apDetalle .ap-al-f[data-celda="lab:c13"]'); await pg.waitForTimeout(600);
-  { const tx = await pg.textContent('#apDetalle'); ok('F27 · la entrega de c13 (que no se evalúa) sigue pudiéndose abrir y ver', /c13|13/.test(tx), tx.replace(/\s+/g, ' ').slice(0, 200)); }
+  { const tx = await pg.textContent('#apDetalle'); ok('F27 · la entrega de c13 (que no se evalúa) sigue pudiéndose abrir y ver', /LED protegido/.test(tx), tx.replace(/\s+/g, ' ').slice(0, 200)); }
 
   // ---- móvil
   await pg.click('[data-ap=vistaEval][data-v=evaluable]'); await pg.waitForTimeout(400);
@@ -246,7 +246,7 @@ export default async function ({ T, BASE, ok, docREST, REST, owner }) {
   const pr = (sel) => pg.getAttribute(sel, 'aria-pressed');
   ok('F27 · circuitos (guiadas): junto a cada candado hay un icono «Se evalúa» y por defecto está en «No se evalúa»', (await pg.$$('.cx-card-h .cx-cand[data-lock] + .lc-eval')).length >= 10 && (await pr(ev('lab:c13,lab:a13'))) === 'false');
   await pg.click('.cx-htabs a[href="#eee/circuitos/evaluacion"]'); await pg.waitForSelector(ev('lab:n1'), { timeout: 20000 });
-  ok('F27 · circuitos (evaluación): el nivel evaluable viene en «Se evalúa» por defecto', (await pr(ev('lab:n1'))) === 'true' && (await pg.$$('.cx-card-h .cx-cand[data-lock] + .lc-eval')).length === 3);
+  ok('F27 · circuitos (evaluación): el nivel evaluable viene en «Se evalúa» por defecto', (await pr(ev('lab:n1'))) === 'true' && (await pg.$$('.cx-card-h .cx-cand[data-lock] + .lc-eval')).length === (await pg.$$('.cx-evcard')).length, String((await pg.$$('.cx-card-h .cx-cand[data-lock] + .lc-eval')).length) + ' / ' + (await pr(ev('lab:n1'))));
   const aria = await pg.getAttribute(ev('lab:n1'), 'aria-label');
   ok('F27 · el icono lleva texto accesible (aria-label y title)', /se evalúa/i.test(aria) && !!(await pg.getAttribute(ev('lab:n1'), 'title')));
   await pg.click(ev('lab:n1')); await pg.waitForSelector(ev('lab:n1') + '[aria-pressed="false"]', { timeout: 15000 });

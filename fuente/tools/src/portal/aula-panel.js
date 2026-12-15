@@ -592,7 +592,7 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
   const nombreFichero = (g, asig, ext) => `notas-${nombreArchivo(g.nombre).replace(/ /g, '_')}-${asig}-${new Date().toISOString().slice(0, 10)}.${ext}`;
   function exportarCSV() {
     const g = grupoSel(); const asig = A.gAsig; const T = tablaPlana(g, asig); const filasCsv = [T.cab, ...T.filas];
-    const url = URL.createObjectURL(new Blob(['\ufeff' + csv(filasCsv)], { type: 'text/csv;charset=utf-8' })); const a = document.createElement('a');
+    const url = URL.createObjectURL(new Blob([csv(filasCsv)], { type: 'text/csv;charset=utf-8' })); const a = document.createElement('a');
     a.href = url; a.download = nombreFichero(g, asig, 'csv'); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
   }
   async function copiarNotas() {
