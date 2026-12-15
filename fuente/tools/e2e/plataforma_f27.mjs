@@ -79,27 +79,40 @@ export default async function ({ T, BASE, ok, docREST, REST, owner }) {
   await shot('vista_escritorio'); await shotCabecera('selector_escritorio');
   // Cuaderno COMPLETO (todas las columnas a la vez): ventana muy ancha y tabla sin scroll interno
   const shotFull = async (n) => {
-    await pg.setViewportSize({ width: 4600, height: 1100 }); await pg.waitForTimeout(500);
-    await pg.evaluate(() => { const w = document.querySelector('#apTablaW'); w.dataset.sty = w.getAttribute('style') || ''; w.style.overflow = 'visible'; w.style.maxWidth = 'none'; w.scrollIntoView({ block: 'start' }); });
+    // copia de la tabla en una capa libre (sin el recorte del contenedor) para verla entera de una vez
+    await pg.setViewportSize({ width: 4800, height: 1100 }); await pg.waitForTimeout(500);
+    const r = await pg.evaluate(() => {
+      const w = document.querySelector('#apTablaW'); const c = w.cloneNode(true); c.id = 'apTablaClon';
+      c.style.cssText = 'position:absolute;left:0;top:0;z-index:99999;background:#fff;width:max-content;max-width:none;overflow:visible;padding:8px';
+      const cont = document.createElement('div'); cont.id = 'apClonCont'; cont.className = w.parentElement.className; cont.style.cssText = 'position:absolute;left:0;top:0;z-index:99999;background:#fff;width:max-content;max-width:none;overflow:visible';
+      cont.appendChild(c); document.body.appendChild(cont); window.scrollTo(0, 0);
+      const b = c.querySelector('table').getBoundingClientRect(); return { x: 0, y: 0, width: Math.ceil(b.width + 20), height: Math.ceil(b.height + 20) };
+    });
     await pg.waitForTimeout(400);
-    const r = await pg.evaluate(() => { const w = document.querySelector('#apTablaW table').getBoundingClientRect(); return { x: Math.max(0, w.left - 10), y: Math.max(0, w.top - 60), width: Math.min(innerWidth - Math.max(0, w.left - 10), w.width + 20), height: Math.min(1090 - Math.max(0, w.top - 60), w.height + 80) }; });
     await pg.screenshot({ path: `${CAP}evaluable_${FASE}_${n}.png`, clip: r });
-    await pg.evaluate(() => { const w = document.querySelector('#apTablaW'); w.setAttribute('style', w.dataset.sty || ''); });
+    await pg.evaluate(() => document.querySelector('#apClonCont')?.remove());
     await pg.setViewportSize({ width: 1440, height: 900 }); await pg.waitForTimeout(300);
+  };
+  const shotLab = async (n) => {
+    if (!ANTES) await pg.waitForFunction(() => !document.querySelector('#lcToast.on'), null, { timeout: 9000 }).catch(() => { });
+    const h = await pg.$('.cx-cards, .cards'); if (h) await h.scrollIntoViewIfNeeded(); await pg.evaluate(() => window.scrollBy(0, -80)); await pg.waitForTimeout(500);
+    if (pg.viewportSize().width < 500 && h) await h.screenshot({ path: `${CAP}evaluable_${FASE}_${n}.png` }); else await shot(n);
+    await pg.evaluate(() => window.scrollTo(0, 0));
   };
   const irLab = async (ruta, sel) => { await pg.evaluate((r) => { location.hash = r; }, ruta); await pg.waitForSelector(sel, { timeout: 60000 }); await pg.waitForTimeout(500); };
   await shotFull('cuaderno_completo');
+  if (!ANTES) { await pg.setViewportSize({ width: 390, height: 844 }); await abrir(); await shot('vista_movil_base'); await shotCabecera('selector_movil_base'); await pg.setViewportSize({ width: 1440, height: 900 }); await abrir(); }
   if (ANTES) {
-    await irLab('#eee/circuitos', '.cx-card'); await shot('lab_circuitos');
-    await irLab('#eee/esp32', '.cards .card'); await shot('lab_esp32');
-    await pg.setViewportSize({ width: 390, height: 844 }); await pg.waitForTimeout(400); await shot('lab_esp32_movil');
-    await irLab('#eee/circuitos', '.cx-card'); await shot('lab_circuitos_movil');
+    await irLab('#eee/circuitos', '.cx-card'); await shotLab('lab_circuitos');
+    await irLab('#eee/esp32', '.cards .card'); await shotLab('lab_esp32');
+    await pg.setViewportSize({ width: 390, height: 844 }); await pg.waitForTimeout(400); await shotLab('lab_esp32_movil');
+    await irLab('#eee/circuitos', '.cx-card'); await shotLab('lab_circuitos_movil');
     await pg.setViewportSize({ width: 1440, height: 900 }); await abrir();
   }
   if (ANTES) {
     await pg.click(`td[data-celda="evExam1"][data-n="2"]`).catch(() => { }); await pg.waitForTimeout(800); await shot('alumno_escritorio');
     await pg.setViewportSize({ width: 390, height: 844 }); await abrir();
-    await shot('vista_movil'); await shotCabecera('selector_movil');
+    await shot('vista_movil'); await shotCabecera('selector_movil'); await shot('vista_movil_base'); await shotCabecera('selector_movil_base');
     await pg.evaluate(() => { const w = document.querySelector('#apTablaW'); if (w) { w.scrollIntoView({ block: 'start' }); window.scrollBy(0, -120); w.scrollLeft = 400; } }); await pg.waitForTimeout(400); await shot('alumno_movil');
     await pg.setViewportSize({ width: 1440, height: 900 });
     ok('F27 antes · capturas de main hechas', true);
@@ -262,10 +275,10 @@ export default async function ({ T, BASE, ok, docREST, REST, owner }) {
   ok('F27 · vivienda (evaluación): los tres niveles vienen en «Se evalúa»', (await pg.$$('[data-lceval^="lab:v"][aria-pressed="true"]')).length >= 3);
   await irLab('#eee/esp32', '.cards .card');
   ok('F27 · ESP32: cada proyecto lleva su icono «Se evalúa» junto al candado, por defecto «No se evalúa»', (await pg.$$('.card .lc-eval')).length >= 3 && (await pg.$$eval('.card .lc-eval', (L) => L.every((b) => b.getAttribute('aria-pressed') === 'false'))));
-  await shot('lab_esp32');
-  await pg.setViewportSize({ width: 390, height: 844 }); await pg.waitForTimeout(400); await shot('lab_esp32_movil'); await pg.setViewportSize({ width: 1440, height: 900 });
-  await irLab('#eee/circuitos', '[data-lceval]'); await shot('lab_circuitos');
-  await pg.setViewportSize({ width: 390, height: 844 }); await pg.waitForTimeout(400); await shot('lab_circuitos_movil'); await pg.setViewportSize({ width: 1440, height: 900 });
+  await shotLab('lab_esp32');
+  await pg.setViewportSize({ width: 390, height: 844 }); await pg.waitForTimeout(400); await shotLab('lab_esp32_movil'); await pg.setViewportSize({ width: 1440, height: 900 });
+  await irLab('#eee/circuitos', '[data-lceval]'); await shotLab('lab_circuitos');
+  await pg.setViewportSize({ width: 390, height: 844 }); await pg.waitForTimeout(400); await shotLab('lab_circuitos_movil'); await pg.setViewportSize({ width: 1440, height: 900 });
   // dejar la lista como al empezar las comprobaciones finales: quitar +lab:c13/a13 y la marca del aula
   await abrir();
   const lst = await listaCfg(); ok('F27 · el cuaderno recoge la marca hecha desde el laboratorio (c13 y a13 vuelven a tener columna)', (await colsT()).includes('lab:c13'), JSON.stringify(lst));
