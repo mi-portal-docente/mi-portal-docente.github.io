@@ -68,18 +68,44 @@ test('la lista de requisitos es fija (sale de la solución) y no depende de lo q
 test('el montaje de partida no da puntos aunque ya cumpla muchas normas', () => {
   for (const mt of TODOS) { const p = notaMontaje(mt, modeloExamen(mt)).partes; assert.equal(p.rebt.gan, 0); assert.equal(p.conexiones.gan, 0); assert.ok(p.rebt.total > p.rebt.porHacer, mt.de); }
 });
-test('falta 1 cable: entre 6 y 9 en los 5 montajes de montar (cualquier cable)', () => {
+test('falta 1 cable: entre 6 y 9 (exactamente 7) en los 5 montajes de montar (cualquier cable)', () => {
   for (const mt of TODOS.filter((x) => !x.averia)) for (const id of aCuerdas(mt)) {
     const n = corregirMontaje(mt, sinCable(modeloSolucion(practica(mt.de)), id)).score * 10;
     assert.ok(n >= 6 && n <= 9, `${mt.de} sin ${id}: ${n.toFixed(2)}`);
   }
 });
-test('avería: reparar uno de los dos fallos da la mitad; un cable de menos en lo que ya estaba resta', () => {
+test('avería: reparar uno de los dos fallos da un 7; con un cable de menos en lo que ya estaba, entre 6 y 9 o menos', () => {
   const mt = TODOS.find((x) => x.averia); const s = modeloSolucion(practica(mt.de));
   const soloTierra = structuredClone(s); soloTierra.cables.find((c) => c.id === 'r2').color = 'azul';
-  assert.equal(corregirMontaje(mt, soloTierra).score, 0.5);
-  assert.equal(corregirMontaje(mt, sinCable(s, 'epe')).score, 0.5);
-  const n = corregirMontaje(mt, sinCable(s, 'mPE')).score; assert.ok(n >= 0.6 && n <= 0.9, String(n));
+  assert.equal(corregirMontaje(mt, soloTierra).score, 0.7);
+  assert.equal(corregirMontaje(mt, sinCable(s, 'epe')).score, 0.7);
+  const dos = sinCable(soloTierra, 'mPE'); assert.ok(corregirMontaje(mt, dos).score <= NOTA_EXAMEN_TABLERO.topeVariosFallos / 10);
+});
+// Decisión del profesor (16/12/2026): los 3 casos en los 6 montajes (18 casos). «Un fallo» = le falta un solo arreglo:
+// en la avería, haber reparado uno de los dos fallos; en los de montar, la solución con un cable de menos o con un color mal.
+import { NOTA_EXAMEN_TABLERO } from './src/viv/evaluacion.js';
+const unFallo = (mt) => {
+  const s = modeloSolucion(practica(mt.de));
+  if (mt.averia) { const x = structuredClone(s); x.cables.find((c) => c.id === 'r2').color = 'azul'; return x; }
+  return sinCable(s, aCuerdas(mt)[0]);
+};
+test('la nota está en una constante: 0, 7 (entre 6 y 9) y 10', () => {
+  const N = NOTA_EXAMEN_TABLERO; assert.equal(N.completo, 10); assert.equal(N.unFallo, 7); assert.equal(N.nada, 0);
+  assert.ok(N.unFallo >= N.minUnFallo && N.unFallo <= N.maxUnFallo && N.minUnFallo === 6 && N.maxUnFallo === 9);
+  assert.ok(N.topeVariosFallos <= N.minUnFallo, 'con dos fallos o más, nunca más que con uno');
+  assert.ok(Object.isFrozen(N));
+});
+for (const mt of EVALS_VIV.flatMap((ev) => ev.montajes)) {
+  test(`${mt.de}: sin arreglar nada = 0`, () => assert.equal(corregirMontaje(mt, modeloExamen(mt)).score * 10, 0));
+  test(`${mt.de}: un solo fallo = 7`, () => { const R = corregirMontaje(mt, unFallo(mt)); assert.equal(R.score * 10, 7); assert.equal(R.caso, 'unFallo'); });
+  test(`${mt.de}: todo bien = 10`, () => { const R = corregirMontaje(mt, modeloSolucion(practica(mt.de))); assert.equal(R.score * 10, 10); assert.equal(R.caso, 'completo'); });
+}
+test('un solo fallo de cualquier tipo en los de montar = 7 (cualquier cable de menos, o un color cambiado)', () => {
+  for (const mt of TODOS.filter((x) => !x.averia)) {
+    const s = modeloSolucion(practica(mt.de));
+    for (const id of aCuerdas(mt)) assert.equal(corregirMontaje(mt, sinCable(s, id)).score * 10, 7, `${mt.de} sin ${id}`);
+    const x = structuredClone(s); const c = x.cables.find((w) => w.color === 'azul'); if (c) { c.color = 'marron'; const R = corregirMontaje(mt, x); if (!R.ok) assert.equal(R.score * 10, 7, `${mt.de} color`); }
+  }
 });
 test('más fallos, nunca más nota (quitando cables uno a uno y cambiando colores)', () => {
   let semilla = 7; const azar = () => (semilla = (semilla * 1103515245 + 12345) % 2147483648) / 2147483648;

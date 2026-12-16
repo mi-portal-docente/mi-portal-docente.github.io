@@ -2,7 +2,7 @@
 // Cada nivel tiene varios montajes de examen del tablero, sin pasos ni pistas. La nota es la media de los montajes; cada
 // montaje se puntúa con una lista FIJA de requisitos (sacada de la solución, igual para todos) repartida en tres partes:
 // conexiones, posiciones de los mandos y normas (REBT). Lo que ya cumple el montaje de partida no da puntos; si el alumno lo
-// estropea, resta. Los pesos están en PESOS_EXAMEN_TABLERO. Las notas ya guardadas no se recalculan.
+// estropea, resta. Las notas (10, 7 con un solo fallo, 0) y los pesos están en NOTA_EXAMEN_TABLERO. Las notas ya guardadas no se recalculan.
 // Cada nivel se entrega en su propio documento (v7, v8, v9: ids que las reglas de Firestore ya admiten).
 import { practica, modeloInicial, modeloSolucion, comprobarPractica, proyDe } from './practicas.js';
 import { conexionesMontaje, posicionesMontaje } from './proyectos.js';
@@ -30,18 +30,19 @@ export function modeloExamen(mt) {
   const m = modeloSolucion(Pr); const r = m.cables.find((c) => c.id === 'r2'); if (r) r.color = 'azul';
   m.cables = m.cables.filter((c) => c.id !== 'epe'); m.examen = true; return sanear(m);
 }
-// Pesos de la nota de cada montaje del examen del tablero (suman 1). PROPUESTA para que la decida el profesor:
-// · conexiones 0,6: es el trabajo que se ve y se cuenta unión a unión; con un cable de menos, la nota no se hunde.
-// · posiciones 0,1: que la lámpara o el enchufe hagan lo que deben en cada posición de los mandos. Pesa poco porque es
-//   casi todo o nada (sin el cable de la fase no se enciende nada) y ya lo recogen en parte las conexiones.
-// · rebt 0,3: colores, secciones, calibres, interruptor en la fase, tierra, tubos, pelado y apriete.
-// Si una parte no tiene nada que hacer, su peso se reparte entre las otras y, si el alumno la estropea, resta en proporción.
-// En la avería (vp6) el trabajo son los fallos del REBT que hay que reparar: cada uno vale lo mismo, y las conexiones y
-// las posiciones (que ya estaban bien de partida) solo restan si el alumno las estropea.
-export const PESOS_EXAMEN_TABLERO = { conexiones: 0.6, posiciones: 0.1, rebt: 0.3 };
-// Si falta alguna unión de la solución, la nota del montaje no pasa de 9 (aunque el simulador no note la falta, como el
-// puente de neutro al C2 o la tierra del bornero a la barra).
-export const TOPE_SI_FALTA_UNION = 0.9;
+// Nota de cada montaje del examen del tablero (decisión del profesor, 16/12/2026). Todo en esta constante:
+// · completo: funciona y cumple el REBT → 10.
+// · unFallo: le falta UN solo arreglo para estar bien (un cable que falta o sobra, un cable con el color, la sección o
+//   las puntas mal, o una pieza sin atornillar) → 7. En la avería (vp6), reparar uno de los dos fallos es esto mismo.
+//   Nunca baja de minUnFallo ni pasa de maxUnFallo.
+// · con dos fallos o más: la parte proporcional (pesos por conexiones, posiciones y REBT; lo que ya cumplía el montaje
+//   de partida no da puntos) y como mucho topeVariosFallos, para que más fallos nunca den más nota. Sin arreglar nada → 0.
+export const NOTA_EXAMEN_TABLERO = Object.freeze({
+  completo: 10, unFallo: 7, minUnFallo: 6, maxUnFallo: 9, topeVariosFallos: 6, nada: 0,
+  pesos: Object.freeze({ conexiones: 0.6, posiciones: 0.1, rebt: 0.3 }),
+});
+// Se mantienen por compatibilidad (los pesos solo cuentan con dos fallos o más).
+export const PESOS_EXAMEN_TABLERO = NOTA_EXAMEN_TABLERO.pesos;
 const claveItems = (items) => { const n = {}; return items.filter((x) => x.k !== 'funciona').map((x) => { const k = x.k || ('t:' + String(x.t).split(':')[0]); n[k] = (n[k] || 0) + 1; return { key: `${k}#${n[k]}`, ok: !!x.ok, t: x.t }; }); };
 const _req = new Map();
 // Requisitos fijos de un montaje (los de la solución) y lo que ya cumple el de partida. Se calcula una vez por montaje.
@@ -78,16 +79,43 @@ export function notaMontaje(mt, m, opts = {}, pesos = PESOS_EXAMEN_TABLERO) {
     else { d.valor = null; if (d.per) resta += w * Math.min(1, d.per / (d.total || 1)); }
   }
   let score = peso ? Math.max(0, suma / peso - resta) : 0;
-  if (c.hechas.some((x) => !x)) score = Math.min(score, TOPE_SI_FALTA_UNION);
   return { score, partes };
 }
-export function corregirMontaje(mt, m, opts = {}) {
+// Arreglos sueltos que se prueban para saber si al montaje le falta UN solo arreglo: añadir un cable de la solución,
+// quitar un cable del alumno, poner a un cable el color, la sección y las puntas de la solución, o atornillar una pieza.
+const mismoPar = (c, d) => (c.a.p === d.a.p && c.a.t === d.a.t && c.b.p === d.b.p && c.b.t === d.b.t) || (c.a.p === d.b.p && c.a.t === d.b.t && c.b.p === d.a.p && c.b.t === d.a.t);
+function* arreglosSueltos(m, sol) {
+  const cs = m.cables || []; let n = 0;
+  for (const s of sol.cables) {
+    const k = cs.findIndex((c) => mismoPar(c, s));
+    if (k < 0) { const x = structuredClone(m); x.cables.push({ ...structuredClone(s), id: 'arr' + n++ }); yield x; continue; }
+    const c = cs[k]; const al = c.a.p === s.a.p && c.a.t === s.a.t;
+    const ea = al ? s.ea : s.eb, eb = al ? s.eb : s.ea;
+    if (c.color !== s.color || c.sec !== s.sec || JSON.stringify(c.ea) !== JSON.stringify(ea) || JSON.stringify(c.eb) !== JSON.stringify(eb)) {
+      const x = structuredClone(m); Object.assign(x.cables[k], { color: s.color, sec: s.sec, ea: structuredClone(ea), eb: structuredClone(eb) }); yield x;
+    }
+  }
+  for (let k = 0; k < cs.length; k++) { const x = structuredClone(m); x.cables.splice(k, 1); yield x; }
+  for (let k = 0; k < (m.parts || []).length; k++) if ('fijado' in m.parts[k] && !m.parts[k].fijado) { const x = structuredClone(m); x.parts[k].fijado = true; yield x; }
+}
+// Bien del todo: funciona, cumple el REBT y están todas las uniones de la solución (el simulador no nota algunas que faltan,
+// como el puente de neutro al C2 o la tierra del bornero a la barra).
+function estaBien(Pr, m, opts) { return comprobarPractica(Pr, m, opts).ok && conexionesMontaje(proyDe(Pr), m).hechas.every(Boolean); }
+export function aUnArreglo(mt, m, opts = {}) {
+  const Pr = practica(mt.de), sol = modeloSolucion(Pr);
+  for (const x of arreglosSueltos(m, sol)) if (estaBien(Pr, x, opts)) return true;
+  return false;
+}
+export function corregirMontaje(mt, m, opts = {}, nota = NOTA_EXAMEN_TABLERO) {
   const Pr = practica(mt.de); const mm = m || modeloExamen(mt); const R = comprobarPractica(Pr, mm, opts);
   const n = R.items.length, bien = R.items.filter((x) => x.ok).length;
   const funciona = !!R.items[0]?.ok && !R.items.some((x) => !x.ok && /^No funciona|sin fase|no le llegan/i.test(x.t));
-  // Nota proporcional (notaMontaje): 1 solo si están todas las uniones, funciona y cumple las normas.
-  const N = notaMontaje(mt, mm, opts); const score = R.ok ? N.score : Math.min(N.score, 0.99);
-  return { ok: R.ok, funciona, items: R.items.map((x) => ({ t: x.t, ok: !!x.ok })), bien, n, score, partes: N.partes };
+  const N = notaMontaje(mt, mm, opts, nota.pesos);
+  let score, caso;
+  if (R.ok && estaBien(Pr, mm, opts)) { score = nota.completo / 10; caso = 'completo'; }
+  else if (aUnArreglo(mt, mm, opts)) { score = Math.max(nota.minUnFallo, Math.min(nota.maxUnFallo, nota.unFallo)) / 10; caso = 'unFallo'; }
+  else { score = Math.min(N.score, nota.topeVariosFallos / 10); caso = 'variosFallos'; }
+  return { ok: R.ok, funciona, items: R.items.map((x) => ({ t: x.t, ok: !!x.ok })), bien, n, score, caso, partes: N.partes };
 }
 export function corregirNivelViv(ev, modelos, opts = {}) {
   const montajes = ev.montajes.map((mt, k) => ({ titulo: practica(mt.de).title, ...corregirMontaje(mt, modelos?.[k], opts) }));
