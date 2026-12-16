@@ -179,6 +179,14 @@ se dice aquí.
   otro grupo; en orden de fecha); plataforma f14 (exportar y limpiar) y f9 en verde. La limpieza sigue sin borrar el historial.
 * Probar a mano: Panel › Ajustes › «Exportar todo (JSON)» y buscar `colecciones.historial`.
 
+### 3a · App Check (anti-robots) — HECHA, APAGADO hasta que el profesor ponga la clave
+* `js/app-check-config.js` (nuevo, aparte de `firebase-config.js`, que no se toca): `{ proveedor: 'enterprise', claveSitio: '' }`.
+  `index.html` lo carga justo después de `firebase-config.js`.
+* `src/lms/appcheck.js` (`configAppCheck`, puro) decide: sin clave válida, con emuladores o con proyecto `demo-…` → apagado.
+  `src/portal/fb.js` inicia App Check (reCAPTCHA Enterprise o v3) antes de Auth y Firestore; si falla, sigue sin él.
+* Cómo activarlo, en LEEME.txt (apartado «APP CHECK»). Ojo: «Aplicar» en la consola solo después de publicar la web con la clave.
+* Pruebas: `appcheck_test.mjs` 4/4; el resto del portal no cambia (las e2e usan emuladores, donde nunca se activa).
+
 ---
 
 ## Cómo se compila y se prueba
