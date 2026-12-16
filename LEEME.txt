@@ -291,3 +291,11 @@ CONFIRMAR LAS ALTAS NUEVAS DEL ALUMNADO (rama grok-mejoras-dic, 16/12/2026)
 - Quien ya estaba dado de alta (tenía PIN) entra exactamente igual: no hay migración ni hay que confirmar a nadie.
 - Lo comprueba el servidor (reglas): mientras está pendiente no puede leer ni entregar nada. Necesita desplegar las reglas.
 
+CÓDIGOS PARA DESBLOQUEAR LA «PRUEBA SIN ELEMENTOS EXTERNOS» (rama grok-mejoras-dic, 16/12/2026)
+- Los códigos nuevos tienen 6 cifras y dejan de valer 2 minutos después del cierre del examen (lo comprueba el servidor).
+- Transición: un código antiguo de 4 cifras que ya estuviera puesto sigue valiendo hasta que un alumno lo use o pulses
+  «Otro código»; a partir de ahí el siguiente ya tiene 6. Los exámenes abiertos no se rompen.
+- Si cambias la hora de cierre de un examen, abre su panel en directo: el código se actualiza con el cierre nuevo.
+- Despliega las reglas junto con la web. Si la web nueva se publica antes, el panel sigue dando códigos de 4 cifras
+  (sin caducidad) hasta que estén las reglas nuevas.
+

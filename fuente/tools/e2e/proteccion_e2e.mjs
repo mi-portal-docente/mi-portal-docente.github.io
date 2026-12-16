@@ -121,6 +121,18 @@ try {
   await A.pg.fill('.pb-capa input', '4821'); await A.pg.click('.pb-capa button');
   await A.pg.waitForSelector('.pb-capa', { state: 'detached', timeout: 15000 });
   ok('P4 · con el código del profesor se desbloquea', (await leer('pruebas/itemE01x_gE_7')).bloqueado === false);
+  if (!process.env.ANTES) {
+    // segunda vuelta: códigos de 6 cifras que caducan al cerrar el examen («hasta» guardado con el código)
+    await poner('codigosPrueba/itemE01x', { codigo: '482105', fecha: 2, hasta: Date.now() - 5 * 60e3 });
+    await A.pg.waitForTimeout(800); await A.pg.evaluate(() => document.fullscreenElement ? document.exitFullscreen() : window.dispatchEvent(new Event('blur')));
+    await A.pg.waitForSelector('.pb-capa', { timeout: 15000 }); await A.pg.waitForTimeout(1200);
+    await A.pg.fill('.pb-capa input', '482105'); await A.pg.click('.pb-capa button'); await A.pg.waitForTimeout(2500);
+    ok('6 cifras · con el examen ya cerrado el código no desbloquea', !!(await A.pg.$('.pb-capa')) && (await leer('pruebas/itemE01x_gE_7')).bloqueado === true);
+    await poner('codigosPrueba/itemE01x', { codigo: '482105', fecha: 3, hasta: Date.now() + 3600e3 });
+    await A.pg.fill('.pb-capa input', '482105'); await A.pg.click('.pb-capa button');
+    await A.pg.waitForSelector('.pb-capa', { state: 'detached', timeout: 15000 });
+    ok('6 cifras · examen abierto: desbloquea', (await leer('pruebas/itemE01x_gE_7')).bloqueado === false);
+  }
   await A.pg.click('#auExamen button[type=submit]');
   await A.pg.waitForFunction(() => /entregado/i.test(document.body.textContent), null, { timeout: 20000 });
   const tx = await leer('trabajos/itemE01x_gE_7');
@@ -139,9 +151,17 @@ try {
   await P.pg.goto(BASE + '#trabajo/itemE01x');
   await P.pg.waitForSelector('#auPruebaProfe .pb-cod b', { timeout: 20000 });
   await P.pg.waitForFunction(() => /nº 07/.test(document.querySelector('#auPruebaProfe')?.textContent || ''), null, { timeout: 15000 });
+  await P.pg.waitForFunction(() => /\d{4}/.test(document.querySelector('#auPruebaProfe .pb-cod b')?.textContent || ''), null, { timeout: 15000 }).catch(() => { });
   const pp = await P.pg.textContent('#auPruebaProfe');
-  ok('P4 · panel del profesor: código, alumno y nº de bloqueos', /\d{4}/.test(await P.pg.textContent('#auPruebaProfe .pb-cod b')) && /nº 07/.test(pp) && /En marcha/.test(pp));
+  ok('P4 · panel del profesor: código, alumno y nº de bloqueos', /\d{4}/.test(await P.pg.textContent('#auPruebaProfe .pb-cod b')) && /nº 07/.test(pp) && /En marcha/.test(pp), pp.replace(/\s+/g, ' ').slice(0, 300));
   await P.pg.screenshot({ path: SHOTS + 'p4_panel_profesor.png', fullPage: true });
+  await P.pg.locator('#auPruebaProfe').screenshot({ path: SHOTS + 'codigo_prueba_panel.png' }).catch(() => { });
+  if (!process.env.ANTES) {
+    await P.pg.click('#auPruebaProfe [data-pb=nuevo]'); await P.pg.waitForFunction(() => /^\d{6}$/.test(document.querySelector('#auPruebaProfe .pb-cod b')?.textContent || ''), null, { timeout: 15000 }).catch(() => { });
+    const cp = await leer('codigosPrueba/itemE01x');
+    ok('«Otro código» → 6 cifras y guarda el cierre del examen', /^\d{6}$/.test(cp?.codigo || '') && Number(cp?.hasta) > Date.now(), JSON.stringify(cp));
+    await P.pg.locator('#auPruebaProfe').screenshot({ path: SHOTS + 'codigo_prueba_panel_nuevo.png' }).catch(() => { });
+  }
   // corrección: la pregunta con datos por alumno se corrige con SUS datos
   await P.pg.goto(BASE + '#panel/notas');
   await P.pg.waitForSelector('[data-ap-f=gGrupo]', { timeout: 20000 });
@@ -164,7 +184,7 @@ try {
   ok('P3 · JSON: enlace con fecha, copia con huella (sin bytes), sin nombres', a7 && a7.trabajo.enlaces[0].fecha > 0 && a7.copias[0].hash === h && !('data' in a7.copias[0]) && !/"nombre":\s*"(?!cartel)/.test(JSON.stringify(a7)));
   const [dlE] = await Promise.all([P.pg.waitForEvent('download'), (async () => { await P.pg.click('[data-item="itemE01x"] details.cl-mas summary'); await P.pg.click('[data-item="itemE01x"] [data-cl=evidencias]'); })()]);
   const EE = JSON.parse(readFileSync(await dlE.path(), 'utf8')); const e7 = EE.alumnos.find((x) => x.al === 'gE_7');
-  ok('P3 · examen: respuestas, datos de su pregunta, salidas y bloqueos', e7 && e7.trabajo.respuestas.q1 === 1 && e7.datosExamen.q2.R === vals.R && e7.prueba.nBloqueos === 1 && e7.incidencias.length >= 3);
+  ok('P3 · examen: respuestas, datos de su pregunta, salidas y bloqueos', e7 && e7.trabajo.respuestas.q1 === 1 && e7.datosExamen.q2.R === vals.R && e7.prueba.nBloqueos === (process.env.ANTES ? 1 : 2) && e7.incidencias.length >= 3);
   // visor
   await P.pg.goto(BASE + '#panel/ajustes');
   await P.pg.waitForSelector('[data-ap=visorEvidencias]', { timeout: 20000 });

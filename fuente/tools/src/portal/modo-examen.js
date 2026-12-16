@@ -4,11 +4,12 @@
 // P4 · «Prueba sin elementos externos» (it.sinExternos): además
 //  · al salir de la pestaña, de la ventana o de la pantalla completa la prueba SE BLOQUEA
 //    (pruebas/{item_grupo_nº}.bloqueado = true; el servidor no deja guardar ni entregar mientras tanto);
-//  · solo sigue con el código de 4 cifras que da el profesor (lo comprueba el servidor) o si la
+//  · solo sigue con el código de 6 cifras (o uno antiguo de 4) que da el profesor (lo comprueba el servidor) o si la
 //    desbloquea él desde su panel;
 //  · no se puede pegar, arrastrar texto ni abrir el menú contextual.
 // Nada de esto pone nota ni anula nada: el profesor decide.
 import { doc, setDoc, getDoc, updateDoc, onSnapshot, serverTimestamp, arrayUnion } from 'firebase/firestore';
+import { formatoCodigoAlumno, finExamen, caducado } from '../lms/codigo-prueba.js';
 import { idTrabajo } from '../lms/modelo.js';
 import { esc } from './util.js';
 
@@ -63,13 +64,13 @@ export function crearModoExamen({ db, ses, uid }) {
   }
   async function desbloquear(f) {
     const cod = String(f.querySelector('input').value || '').trim(); const msg = f.querySelector('.pb-msg');
-    if (!/^\d{4}$/.test(cod)) { msg.textContent = 'Escribe las 4 cifras que te da el profesor.'; return; }
+    if (!formatoCodigoAlumno(cod)) { msg.textContent = 'Escribe el código de 6 cifras que te da el profesor.'; return; }
     pedirPantalla(); // dentro del clic: el navegador solo deja volver a pantalla completa con un gesto del alumno
     msg.textContent = 'Comprobando…';
     try {
       await updateDoc(doc(db, 'pruebas', idP()), { bloqueado: false, codigo: cod, fecha: serverTimestamp() });
       M.cola.push({ t: M.desde || Date.now(), tipo: 'desbloqueo', dur: M.desde ? Math.max(1, Math.round((Date.now() - M.desde) / 1000)) : null }); enviar();
-    } catch (e) { msg.textContent = e?.code === 'permission-denied' ? 'Código incorrecto. Pídeselo a tu profesor.' : 'Sin conexión. Vuelve a intentarlo.'; }
+    } catch (e) { msg.textContent = e?.code !== 'permission-denied' ? 'Sin conexión. Vuelve a intentarlo.' : caducado(finExamen(M.it)) ? 'El examen ha terminado: el código ya no sirve.' : 'Código incorrecto. Pídeselo a tu profesor.'; }
   }
   function ponerCapa() {
     const bloq = M.activo && M.bloqueo && M.prueba?.bloqueado;
@@ -79,7 +80,7 @@ export function crearModoExamen({ db, ses, uid }) {
     if (!M.capa) {
       M.capa = document.createElement('div'); M.capa.className = 'pb-capa'; M.capa.setAttribute('role', 'alertdialog'); M.capa.setAttribute('aria-modal', 'true');
       M.capa.innerHTML = `<form class="pb-caja" onsubmit="return false"><h2>Prueba bloqueada</h2><p>Has salido de la pantalla de la prueba. Queda anotado. Avisa a tu profesor: para seguir necesitas su código.</p>
-        <input inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Código del profesor"><br><button type="submit">Desbloquear y seguir</button><div class="pb-msg" role="status"></div>
+        <input inputmode="numeric" maxlength="8" autocomplete="off" aria-label="Código del profesor"><br><button type="submit">Desbloquear y seguir</button><div class="pb-msg" role="status"></div>
         <p class="pb-n" style="margin-top:10px;font-size:.85rem;color:#c7c7cc"></p></form>`;
       M.capa.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); desbloquear(e.currentTarget); });
     }

@@ -203,6 +203,17 @@ se dice aquí.
 * Capturas: `comparar_grok_r2_altas_panel.png`, `comparar_grok_r2_altas_panel_movil.png`, `comparar_grok_r2_altas_puerta_movil.png`.
 * Probar a mano: encender el interruptor, entrar desde otro navegador con un nº nuevo, confirmar y rechazar.
 
+## Segunda vuelta · 4. Códigos de desbloqueo de 6 cifras que caducan
+
+- Reglas (6f080d4): `codigosPrueba` solo admite `codigo` de 6 a 8 cifras y un `hasta` opcional (fin del examen, ms);
+  el desbloqueo exige `request.time <= hasta + 2 min`. Los de 4 cifras ya guardados siguen valiendo hasta que se usan.
+  `hasta` va en el propio documento del código (otra lectura de `examenes/` superaba el límite de accesos de las reglas).
+- Cliente: `src/lms/codigo-prueba.js` (funciones puras + `codigo_prueba_test.mjs`, 3/3). `prueba-profe.js` genera 6 cifras,
+  guarda `hasta`, reescribe `hasta` si cambió el cierre, avisa de código antiguo y de examen terminado; si las reglas
+  viejas rechazan la escritura, vuelve a 4 cifras sin `hasta`. `modo-examen.js` acepta 4 o 6-8 cifras (maxlength 8).
+- Pruebas: reglas 211/211; `e2e/run_proteccion.sh` 27/27 (código antiguo 4821, 6 cifras con examen cerrado → no,
+  abierto → sí, «Otro código» → 6 cifras con `hasta`). Captura: capturas-diseno/comparar_grok_r2_codigo_examen_panel.png.
+
 ---
 
 ## Cómo se compila y se prueba
