@@ -3,6 +3,7 @@
 // los comentarios con una consulta de grupo y las imágenes / modelos solo de los trabajos que los usan.
 import { collection, collectionGroup, doc, getDoc, getDocs, query, where, documentId, writeBatch, setDoc, deleteDoc, Timestamp } from 'firebase/firestore';
 import { confirmar, pedirTexto } from './dialogo.js';
+import { ordenarDocsHistorial } from '../lms/historial.js';
 import { FORMATO_COPIA, COLECCIONES_CURSO, COLECCIONES_EXTRA, aJSON, trozos, imagenesDe, nombreCopia, resumenCopia, alumnadoCopia, confirmacionOk } from '../lms/copia.js';
 
 async function porCampo(db, col, campo, valores) {
@@ -12,16 +13,24 @@ async function porCampo(db, col, campo, valores) {
 }
 // Evidencias extra (ver COLECCIONES_EXTRA): por grupo del curso o por elemento. escapeProf no tiene grupo: se lee
 // por el id de cada alumno que aparece en «escape». Cada colección por separado y sin lanzar error.
-async function leerExtra(db, grupos, items, aviso) {
+async function leerExtra(db, grupos, items, aviso, fallidas = []) {
   const out = {};
   for (const c of COLECCIONES_EXTRA) {
     const valores = c.por === 'grupo' ? grupos : items;
     if (!valores.length) { out[c.col] = []; continue; }
     aviso(`Leyendo ${c.col}…`);
-    out[c.col] = await porCampo(db, c.col, c.por === 'grupo' ? 'grupo' : 'item', valores).catch(() => []);
+    out[c.col] = await porCampo(db, c.col, c.por === 'grupo' ? 'grupo' : 'item', valores).catch(() => { fallidas.push(c.col); return []; });
   }
+  // Historial completo: además de lo de los grupos del curso, lo que cuelga de sus elementos (cambios de nota de trabajos y
+  // exámenes) aunque el grupo ya no sea del curso. Sin repetir y del más antiguo al más reciente.
+  if (items.length) {
+    const vistos = new Set((out.historial || []).map((d) => d.id));
+    const mas = await porCampo(db, 'historial', 'item', items).catch(() => { fallidas.push('historial'); return []; });
+    out.historial = [...(out.historial || []), ...mas.filter((d) => !vistos.has(d.id))];
+  }
+  out.historial = ordenarDocsHistorial(out.historial || []);
   const als = [...new Set((out.escape || []).map((d) => d.id))];
-  out.escapeProf = als.length ? await porCampo(db, 'escapeProf', documentId(), als).catch(() => []) : [];
+  out.escapeProf = als.length ? await porCampo(db, 'escapeProf', documentId(), als).catch(() => { fallidas.push('escapeProf'); return []; }) : [];
   return out;
 }
 // Lee todo el curso. Devuelve { copia (JSON), refs (para borrar) }.
@@ -57,9 +66,10 @@ export async function leerCurso(db, curso, aviso = () => { }) {
   // Evidencias que no van ligadas a un elemento del curso (laboratorios, escape, pruebas, despachos): se leen por grupo
   // o por elemento y entran en la copia, pero NO en «refs», así que la limpieza no las borra. Si una lectura falla,
   // la copia sigue sin ella (nunca se interrumpe la exportación).
-  const extra = await leerExtra(db, G ? G.docs.map((d) => d.id) : [], items, aviso);
+  const fallidas = []; const extra = await leerExtra(db, G ? G.docs.map((d) => d.id) : [], items, aviso, fallidas);
   const copia = { formato: FORMATO_COPIA, fecha: new Date().toISOString(), curso: { ...aJSON(curso), id: cid },
     grupos: G ? G.docs.map((d) => ({ id: d.id, ...aJSON(d.data()) })) : [], colecciones: {}, subcolecciones: {} };
+  if (fallidas.length) copia.noLeidas = [...new Set(fallidas)]; // para que se vea si la copia salió incompleta (p. ej., reglas sin desplegar)
   for (const [col, L] of Object.entries(docs)) { copia.colecciones[col] = L.map((d) => ({ id: d.id, ...aJSON(d.data()) })); L.forEach((d) => refs.push({ col, ref: d.ref })); }
   for (const [col, L] of Object.entries(extra)) { if (L.length) copia.colecciones[col] = L.map((d) => ({ id: d.id, ...aJSON(d.data()) })); }
   for (const [s, L] of Object.entries(sub)) { copia.subcolecciones[s] = L.map((d) => ({ trabajo: d.ref.parent.parent.id, id: d.id, ...aJSON(d.data()) })); L.forEach((d) => refs.push({ col: s, ref: d.ref })); }

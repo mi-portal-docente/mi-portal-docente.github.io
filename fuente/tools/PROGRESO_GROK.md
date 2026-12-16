@@ -170,6 +170,15 @@ se dice aquí.
   tampoco se prueba como arreglo suelto.
 * Probar a mano: «Práctica de examen» del tablero, dejar un cable sin poner → nota orientativa 7.
 
+### 2 · Historial completo en «Exportar todo» — HECHA (sin borrado y sin pantalla nueva, como decidió el profesor)
+* `curso-datos.js`: además del historial de los grupos del curso, lee el de sus elementos (cambios de nota de trabajos y
+  exámenes aunque el grupo ya no sea del curso), sin repetir, y lo ordena del más antiguo al más reciente (`ordenarDocsHistorial`).
+* Si una lectura falla (por ejemplo, reglas del historial sin desplegar), la copia lleva `noLeidas: ["historial", …]` en vez de
+  salir incompleta sin avisar (campo nuevo y opcional; las copias de antes se siguen leyendo igual).
+* Pruebas: `historial_test` 6/6; `run_historial` 8/8 (exporta 49 entradas: 2 entregas, 2 notas y 45 sembradas; ninguna de
+  otro grupo; en orden de fecha); plataforma f14 (exportar y limpiar) y f9 en verde. La limpieza sigue sin borrar el historial.
+* Probar a mano: Panel › Ajustes › «Exportar todo (JSON)» y buscar `colecciones.historial`.
+
 ---
 
 ## Cómo se compila y se prueba

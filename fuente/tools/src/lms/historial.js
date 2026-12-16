@@ -41,6 +41,8 @@ export function cambiosDeNota(col, previo, cambios) {
 /** Ordena el historial de un alumno o de una entrega (más antiguo primero). fecha: Timestamp, Date o ms. */
 const ms = (f) => (f?.toMillis ? f.toMillis() : f instanceof Date ? f.getTime() : typeof f === 'number' ? f : f?.seconds ? f.seconds * 1000 : 0);
 export const ordenarHistorial = (L) => [...(L || [])].sort((a, b) => ms(a.fecha) - ms(b.fecha));
+/** Lo mismo con documentos de Firestore (d.data().fecha), para «Exportar todo». */
+export const ordenarDocsHistorial = (L) => [...(L || [])].sort((a, b) => ms(a.data()?.fecha) - ms(b.data()?.fecha));
 
 /** Texto corto de una entrada para el profesor: «Entrega 2 · 4/5 circuitos» o «Nota 5 → 7,25». */
 const f2 = (n) => (n == null ? 'sin nota' : String(n).replace('.', ','));

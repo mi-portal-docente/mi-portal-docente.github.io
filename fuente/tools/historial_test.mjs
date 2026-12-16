@@ -37,3 +37,9 @@ test('versiones: todas (no solo 5); para n < 5 el id es el mismo hueco de antes'
   assert.equal(V.length, 9); assert.deepEqual(V.map((v) => v.n).slice(0, 3), [9, 8, 7]);
 });
 test('«Exportar todo» incluye el historial', () => { assert.ok(COLECCIONES_EXTRA.some((c) => c.col === 'historial' && c.por === 'grupo')); });
+import { ordenarDocsHistorial } from './src/lms/historial.js';
+test('«Exportar todo»: el historial va del más antiguo al más reciente y no pierde ninguno', () => {
+  const D = (id, s) => ({ id, data: () => ({ fecha: s == null ? null : { seconds: s } }) });
+  const L = [D('c', 30), D('a', 10), D('x', null), D('b', 20)];
+  const R = ordenarDocsHistorial(L); assert.deepEqual(R.map((d) => d.id), ['x', 'a', 'b', 'c']); assert.equal(L[0].id, 'c', 'no cambia la lista original');
+});
