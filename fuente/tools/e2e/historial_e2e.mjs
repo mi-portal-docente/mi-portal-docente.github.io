@@ -32,7 +32,7 @@ async function loginGoogle(pg, email) {
 async function loginAlumno(pg, codigo, numero, pin) { await gate(pg); await pg.fill('#gate-code', codigo); await pg.selectOption('#gate-num', String(numero)); await pg.fill('#gate-pin', pin); await pg.click('#gate-alumno .gate-go'); }
 const tachar = (pg) => pg.addStyleTag({ content: '.pn-code,.gate-code,[data-codigo]{background:#1d1d1f!important;color:transparent!important;border-radius:4px}' }).catch(() => { });
 const sh = async (pg, n) => { if (!SHOTS) return; await tachar(pg); await pg.waitForTimeout(1200); await pg.screenshot({ path: `${SHOTS}/${n}.png` }); };
-const V = (v) => v === null || v === undefined ? { nullValue: null } : typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v })
+const V = (v) => v instanceof Date ? { timestampValue: v.toISOString() } : v === null || v === undefined ? { nullValue: null } : typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v })
   : typeof v === 'string' ? { stringValue: v } : Array.isArray(v) ? { arrayValue: { values: v.map(V) } } : { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, V(x)])) } };
 const poner = async (ruta, obj) => { const r = await fetch(`${REST}/${ruta}`, { method: 'PATCH', headers: { ...owner.headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: V(obj).mapValue.fields }) }); if (!r.ok) throw new Error('semilla ' + ruta + ' ' + r.status); };
 const listar = async (col) => { const L = []; let tok = ''; do { const j = await (await fetch(`${REST}/${col}?pageSize=300${tok ? '&pageToken=' + tok : ''}`, owner)).json(); (j.documents || []).forEach((d) => L.push(d)); tok = j.nextPageToken || ''; } while (tok); return L; };
@@ -72,6 +72,18 @@ try {
   if (!VIEJAS) ok('cambios de nota: anterior → nueva, uno por cambio (guardar igual no repite)', H.length === 2 && H.some((h) => h.antes === null && h.nota === 6.5) && H.some((h) => h.antes === 6.5 && h.nota === 8.25), JSON.stringify(H.map((h) => [h.antes, h.nota])));
   if (!VIEJAS) ok('con fecha del servidor y referencia a la entrega', H.every((h) => !!h.fecha && h.ref === `${G.id}_3_n2` && h.al === `${G.id}_3`));
   const e = campos((await leer(`entregas/${G.id}_3_n2`)).fields); ok('la entrega sigue igual que siempre (nota 8,25, mejor montaje)', e.nota === 8.25 && e.datos.montaje === '{"intento":1}');
+  // ---- «Exportar todo»: el historial completo (más de una página de consulta, en orden) y nada de otros grupos
+  if (!VIEJAS) {
+    for (let i = 0; i < 45; i++) await poner(`historial/semilla${String(i).padStart(2, '0')}`, { tipo: 'nota', col: 'entregas', ref: `${G.id}_5_n1`, al: `${G.id}_5`, grupo: G.id, numero: 5, antes: i, nota: i + 1, fecha: new Date(Date.UTC(2026, 0, 1, 0, 44 - i)) });
+    await poner('historial/otroGrupo', { tipo: 'nota', col: 'entregas', ref: 'zz_1_n1', al: 'zz_1', grupo: 'zz', numero: 1, antes: 1, nota: 2 });
+    const total = (await hist()).filter((h) => h.grupo === G.id).length;
+    await P.pg.goto(BASE + '#panel/ajustes'); await P.pg.waitForSelector('[data-ap=exportarCurso]', { timeout: 20000 });
+    const [dl] = await Promise.all([P.pg.waitForEvent('download', { timeout: 60000 }), P.pg.click('[data-ap=exportarCurso]')]);
+    const cp = JSON.parse((await import('node:fs')).readFileSync(await dl.path(), 'utf8')); const HX = cp.colecciones.historial || [];
+    ok('«Exportar todo» lleva el historial completo del grupo (entregas, notas y 45 más)', HX.length === total && total === 4 + 45, `${HX.length}/${total}`);
+    ok('sin entradas de otros grupos y sin avisos de lectura', !HX.some((h) => h.grupo === 'zz') && !cp.noLeidas, JSON.stringify(cp.noLeidas || ''));
+    const sem = HX.filter((h) => /^semilla/.test(h.id)).map((h) => h.id); ok('en orden de fecha (del más antiguo al más reciente)', sem.join() === [...sem].sort().reverse().join(), sem.slice(0, 3).join());
+  }
 } catch (e) { console.log('FAIL excepción: ' + (e?.stack || e)); fallos++; }
 await b.close();
 if (errores.length) { console.log('Errores de consola:\n' + errores.slice(0, 10).join('\n')); fallos += errores.length; }
