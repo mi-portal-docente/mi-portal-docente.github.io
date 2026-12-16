@@ -152,6 +152,26 @@ se dice aquí.
 
 ---
 
+## Segunda vuelta (decisiones del profesor, 16/12/2026)
+
+### 1 · Nota del examen del tablero — HECHA (sustituye los pesos de la fase 1)
+* Constante única `NOTA_EXAMEN_TABLERO` en `src/viv/evaluacion.js`: `completo 10 · unFallo 7 · minUnFallo 6 · maxUnFallo 9 ·
+  topeVariosFallos 6 · nada 0` y los pesos de la parte proporcional (`pesos`).
+* **Todo bien** (funciona, cumple el REBT y están todas las uniones de la solución) → **10**.
+* **Un solo fallo** → **7**. «Un fallo» = le falta un solo arreglo: se prueba añadir un cable de la solución, quitar un cable,
+  poner a un cable el color/sección/puntas de la solución o atornillar una pieza; si con uno de ellos queda bien, es un fallo.
+  En la avería (vp6) es haber reparado uno de los dos fallos.
+* **Dos fallos o más** → la parte proporcional de la fase 1 (lo que ya cumplía el montaje de partida no da puntos), como mucho 6.
+  **Sin arreglar nada → 0** (la avería de partida tiene los dos fallos y no ha ganado nada).
+* Las notas guardadas no cambian (solo se calcula al entregar o al pulsar «Recalcular» en el panel, que no guarda).
+* Pruebas: `viv_eval_test.mjs` 33/33, con los **18 casos** (0, 1 y 2 arreglos en los 6 montajes) y además: cualquier cable de
+  menos = 7, color cambiado = 7, más fallos nunca más nota.
+* Duda: con los viajeros cruzados y un cable de menos puede no detectarse como «un fallo» (queda en ≤ 6). Un tubo que falta
+  tampoco se prueba como arreglo suelto.
+* Probar a mano: «Práctica de examen» del tablero, dejar un cable sin poner → nota orientativa 7.
+
+---
+
 ## Cómo se compila y se prueba
 
 * Compilar: `cd fuente/tools && npm ci && npm run build` (salida en `js/` de la raíz).
