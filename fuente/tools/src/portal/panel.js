@@ -243,10 +243,10 @@ export function crearPanel({ db, PORTAL, email, aula }) {
       const m = E.get(num); let tg = 0, ta = 0;
       const celdas = PRACTICES.map(p => { const a = okDe(m, idAutonoma(p.id)), gu = a || okDe(m, p.id); tg += gu; ta += a;
         return `<td class="pn-pg-c" title="Nº ${pad(num)} · Práctica ${p.n}: ${esc(p.title)} — guiada ${gu ? 'completada' : 'pendiente'}, autónoma ${a ? 'completada' : 'pendiente'}"><i class="g ${gu ? 'on' : ''}"></i><i class="a ${a ? 'on' : ''}"></i></td>`; }).join('');
-      return `<tr><th>${pad(num)}</th>${celdas}<td class="pn-pg-t">${tg} · ${ta}</td></tr>`; }).join('');
+      return `<tr><th>${pad(num)}</th>${celdas}<td class="pn-pg-t">${tg} · ${ta}</td><td class="pn-pg-p" title="% de prácticas realizadas (guiadas y autónomas)">${Math.round(100 * (tg + ta) / (2 * PRACTICES.length))} %</td></tr>`; }).join('');
     return `<section class="pn-progreso" aria-label="Progreso en Circuitos de ${esc(g.nombre)}">
       <p class="pn-small"><i class="pn-pg-k g on"></i> Guiada completada (la entregó con «Comprobar circuito» en verde o hizo la autónoma) · <i class="pn-pg-k a on"></i> Autónoma completada (la montó sola y salió bien). Pasa el ratón por una celda para ver la práctica.</p>
-      <div class="pn-pg-wrap"><table class="pn-pg"><thead><tr><th>Nº</th>${PRACTICES.map(p => `<th title="${esc(p.title)}">${p.n}</th>`).join('')}<th title="Guiadas · autónomas">G · A</th></tr></thead><tbody>${filas || `<tr><td colspan="${PRACTICES.length + 2}">Sin alumnos.</td></tr>`}</tbody></table></div></section>`;
+      <div class="pn-pg-wrap"><table class="pn-pg"><thead><tr><th>Nº</th>${PRACTICES.map(p => `<th title="${esc(p.title)}">${p.n}</th>`).join('')}<th title="Guiadas · autónomas">G · A</th><th title="% de prácticas realizadas (guiadas y autónomas)">%</th></tr></thead><tbody>${filas || `<tr><td colspan="${PRACTICES.length + 3}">Sin alumnos.</td></tr>`}</tbody></table></div></section>`;
   }
   // Progreso en Vivienda: lo mismo que «Progreso en Circuitos» con el registro de cada alumno (entrega v6, que se
   // envía sola al completar una guiada o una autónoma) y la nota de cada nivel de la evaluación (v7, v8, v9).
@@ -263,10 +263,10 @@ export function crearPanel({ db, PORTAL, email, aula }) {
       const celdas = VIV_PR.map(p => { const a = !!m[p.id]?.autonoma, gu = a || !!m[p.id]?.guiada; tg += gu; ta += a;
         return `<td class="pn-pg-c" title="Nº ${pad(num)} · Práctica ${p.n}: ${esc(p.title)} — guiada ${gu ? 'completada' : 'pendiente'}, autónoma ${a ? 'completada' : 'pendiente'}"><i class="g ${gu ? 'on' : ''}"></i><i class="a ${a ? 'on' : ''}"></i></td>`; }).join('');
       const notas = VIV_EV.map(e => { const c = celdaNivel(N.get(num)?.[e.id]); return `<td class="c pn-pg-n pn-pg-${c.k}" title="Nº ${pad(num)} · Nivel ${e.nivel}: ${esc(e.title)} — ${esc(c.title)}">${esc(c.t)}</td>`; }).join('');
-      return `<tr><th>${pad(num)}</th>${celdas}<td class="pn-pg-t">${tg} · ${ta}</td>${notas}</tr>`; }).join('');
+      return `<tr><th>${pad(num)}</th>${celdas}<td class="pn-pg-t">${tg} · ${ta}</td><td class="pn-pg-p" title="% de prácticas realizadas (guiadas y autónomas)">${Math.round(100 * (tg + ta) / (2 * VIV_PR.length))} %</td>${notas}</tr>`; }).join('');
     return `<section class="pn-progreso pn-progviv" aria-label="Progreso en Vivienda de ${esc(g.nombre)}">
       <p class="pn-small"><i class="pn-pg-k g on"></i> Guiada completada · <i class="pn-pg-k a on"></i> Autónoma completada (se guardan solas en el registro del alumno al pulsar «Comprobar» con todo bien). N1–N3: nota de cada nivel de la evaluación de vivienda (la tuya si la pusiste en «Entregas»; si no, la automática). <b>sin nota</b> = entregado y sin calificar · <b>NP</b> = no presentado (cuenta como 0).</p>
-      <div class="pn-pg-wrap"><table class="pn-pg"><thead><tr><th>Nº</th>${VIV_PR.map(p => `<th title="${esc(p.title)}">${p.n}</th>`).join('')}<th title="Guiadas · autónomas">G · A</th>${VIV_EV.map(e => `<th title="${esc(e.title)}">N${e.nivel}</th>`).join('')}</tr></thead><tbody>${filas || `<tr><td colspan="${VIV_PR.length + 5}">Sin alumnos.</td></tr>`}</tbody></table></div></section>`;
+      <div class="pn-pg-wrap"><table class="pn-pg"><thead><tr><th>Nº</th>${VIV_PR.map(p => `<th title="${esc(p.title)}">${p.n}</th>`).join('')}<th title="Guiadas · autónomas">G · A</th><th title="% de prácticas realizadas (guiadas y autónomas)">%</th>${VIV_EV.map(e => `<th title="${esc(e.title)}">N${e.nivel}</th>`).join('')}</tr></thead><tbody>${filas || `<tr><td colspan="${VIV_PR.length + 6}">Sin alumnos.</td></tr>`}</tbody></table></div></section>`;
   }
   // ------------------------------------------------------------ Seguimiento · Progreso de laboratorios
   // Antes vivía en «Grupos y códigos»: prácticas guiadas (desbloqueo), progreso en Circuitos y en Vivienda. Ahora, además,

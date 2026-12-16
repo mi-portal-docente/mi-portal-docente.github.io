@@ -7,6 +7,7 @@ import { sanear, varianteMarcas } from './modelo.js';
 import { conReserva } from './practicas.js';
 import { planoSVG } from './proyectos.js';
 import { ic } from '../ui/iconos.js';
+import { evaluaHTML } from '../ui/candados-labs.js';
 import { leeViv, guardaViv } from './almacen.js';
 
 const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -22,7 +23,7 @@ const M = {
   candadoEvHTML(ev) {
     const C = this.grupoCandPr(); if (!C) return ''; const ab = vivEvAbierta(C.g.apartados, ev.id);
     const t = `Nivel ${ev.nivel} · ${ab ? 'abierto' : 'cerrado'} para ${C.g.nombre}. Pulsa para ${ab ? 'cerrarlo' : 'abrirlo'}.`;
-    return `<button type="button" class="cx-cand ${ab ? 'ab' : 'ce'}" data-evlock="${esc(ev.id)}" aria-pressed="${!ab}" aria-label="${esc(t)}" title="${esc(t)}">${ic(ab ? 'lock-open' : 'lock')}</button>`;
+    return `<button type="button" class="cx-cand ${ab ? 'ab' : 'ce'}" data-evlock="${esc(ev.id)}" aria-pressed="${!ab}" aria-label="${esc(t)}" title="${esc(t)}">${ic(ab ? 'lock-open' : 'lock')}</button>` + evaluaHTML('eee', 'lab:' + ev.entrega, `Nivel ${ev.nivel}`);
   },
   evalPrHTML() {
     const C = this.grupoCandPr(); const cerr = EVALS_VIV.filter((e) => !abiertaEv(e.id)).length;
