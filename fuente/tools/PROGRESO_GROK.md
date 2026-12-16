@@ -187,6 +187,22 @@ se dice aquí.
 * Cómo activarlo, en LEEME.txt (apartado «APP CHECK»). Ojo: «Aplicar» en la consola solo después de publicar la web con la clave.
 * Pruebas: `appcheck_test.mjs` 4/4; el resto del portal no cambia (las e2e usan emuladores, donde nunca se activa).
 
+### 3c · Confirmación de altas nuevas — HECHA (reglas en 991af90, sin desplegar)
+* Interruptor «Confirmar las altas nuevas» (Panel › Usuarios y conectados › Altas nuevas) → `config/altas.confirmar`.
+  **Apagado por defecto**: hasta que el profesor lo enciende, todo sigue como siempre (y las demás pruebas e2e no cambian).
+* Encendido: el alta nueva (primer PIN de un nº, o tras reiniciarlo) se crea con `pendiente: true`. Las reglas lo tratan
+  como un bloqueo (`sesionOk` → `!altaPendiente`): no lee ni entrega nada. El alumno espera en la puerta («Alta pendiente»,
+  con «Cancelar») y entra solo cuando el profesor confirma; si recarga, sigue esperando.
+* Lista simple en el panel: grupo, nº, hace cuánto, dispositivo, «Confirmar» / «Rechazar» y «Confirmar todas». La pestaña
+  muestra «N altas». Rechazar = borra el PIN pendiente y cierra sus sesiones.
+* Alumnado ya dado de alta: sus `pines` no tienen el campo → no cambia nada (sin migración).
+* Compatible en los dos órdenes de despliegue: el portal prueba primero el alta como siempre y, si las reglas la piden
+  pendiente, la repite con `pendiente: true`.
+* Pruebas: `firebase/test/altas.test.mjs` 8/8 (reglas 209/209); `e2e/run_altas.sh` 15/15 (incluye 390 px y teclado);
+  `run_seguridad` sigue en verde.
+* Capturas: `comparar_grok_r2_altas_panel.png`, `comparar_grok_r2_altas_panel_movil.png`, `comparar_grok_r2_altas_puerta_movil.png`.
+* Probar a mano: encender el interruptor, entrar desde otro navegador con un nº nuevo, confirmar y rechazar.
+
 ---
 
 ## Cómo se compila y se prueba
