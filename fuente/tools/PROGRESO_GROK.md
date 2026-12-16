@@ -214,6 +214,17 @@ se dice aquí.
 - Pruebas: reglas 211/211; `e2e/run_proteccion.sh` 27/27 (código antiguo 4821, 6 cifras con examen cerrado → no,
   abierto → sí, «Otro código» → 6 cifras con `hasta`). Captura: capturas-diseno/comparar_grok_r2_codigo_examen_panel.png.
 
+## Segunda vuelta · 6. Integración con calificacion-laboratorios (rama grok-integracion-dic)
+
+- Merge d4924f4 = grok-mejoras-dic (3171826) + calificacion-laboratorios (f71ae97). Nada en main, sin desplegar reglas.
+- Choques: `src/portal/panel.js` (tabla de progreso de Vivienda): se quedan las notas por nivel con estado
+  (`celdaNivel`: «sin nota», NP…) de grok-mejoras-dic y la columna «%» de prácticas realizadas de calificacion-laboratorios
+  (cabecera y `colspan` + 6). `js/app.js` y `js/portal-fb.js`: no se tocan a mano, se recompilan con `npm run build`.
+  `circ/lab.js`, `aula-panel.js`, `viv/lab.js`, `portal/main.js`: se unieron solos (cambios en zonas distintas).
+- Pruebas: npm test (28 + 14) OK; reglas 211/211; run_calif 48/48; altas, protección 27/27, historial y seguridad OK.
+  Plataforma completa 449/459: los fallos (F11, F17, F18, F20, F21, F22) ya fallan igual en grok-mejoras-dic
+  (F11, F20, F21, F22) o en calificacion-laboratorios (F17, F18); ninguno nuevo.
+
 ---
 
 ## Cómo se compila y se prueba
