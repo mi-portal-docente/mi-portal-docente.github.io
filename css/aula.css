@@ -556,3 +556,25 @@ html[data-theme="dark"] .ap-resp li.med { background: rgba(255,159,10,.16); }
 html[data-theme="dark"] .ap-al-cat, html[data-theme="dark"] .ap-eval-info, html[data-theme="dark"] .ap-eval { background: rgba(28,28,30,.72); border-color: rgba(255,255,255,.12); color: #e5e5ea; }
 html[data-theme="dark"] .ap-al-cat > summary, html[data-theme="dark"] .ap-al-v { color: #e5e5ea; }
 @media (max-width: 600px) { .ap-veval { margin-left: 0; } .ap-al-num { width: 44px; height: 44px; font-size: 19px; border-radius: 15px; } }
+
+/* Panel derecho del cuaderno (16/12): las mismas opciones que la tabla central, con el formato de la derecha */
+#apDetalle .ap-der-bar { display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 18px; background: rgba(255,255,255,.55); border: 1px solid rgba(255,255,255,.7); }
+#apDetalle .ap-der-nav { display: flex; align-items: center; justify-content: center; gap: 8px; }
+#apDetalle .ap-der-nav .btn { min-width: 36px; min-height: 36px; justify-content: center; }
+#apDetalle .ap-der-sel { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: #506C88; }
+#apDetalle .ap-der-sel select { min-height: 36px; border-radius: 12px; padding: 4px 10px; font-weight: 700; }
+#apDetalle .ap-der-tabs, #apDetalle .ap-der-acc { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+#apDetalle .ap-der-acc .btn { min-height: 32px; }
+#apDetalle .ap-der-acc .btn.on { background: #506C88; color: #fff; border-color: #506C88; }
+#apDetalle .ap-al-g { padding: 6px 8px 2px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #506C88; }
+#apDetalle .ap-al-li.con-opc { padding-bottom: 4px; border-bottom: 1px solid rgba(80,108,136,.12); }
+#apDetalle .ap-al-acts { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 8px 4px; }
+#apDetalle .ap-al-acts .btn { min-height: 28px; padding: 2px 8px; }
+#apDetalle .ap-al-ev { margin-top: 0; min-height: 28px; font-size: 12px; cursor: pointer; }
+#apDetalle .ap-al-ev:focus-visible, #apDetalle .ap-al-acts .btn:focus-visible, #apDetalle .ap-der-bar .btn:focus-visible, #apDetalle .ap-der-sel select:focus-visible { outline: 2px solid #DE0714; outline-offset: 2px; }
+#apDetalle .ap-al-fm { cursor: default; }
+#apDetalle .ap-al-vacio { padding: 4px 8px 8px; }
+#apDetalle .ap-der-labs .ap-labs-no { margin-top: 0; }
+#apDetalle .ap-der-volver { margin: 0 0 8px; }
+html[data-theme="dark"] #apDetalle .ap-der-bar { background: rgba(28,28,30,.72); border-color: rgba(255,255,255,.12); }
+@media (max-width: 600px) { #apDetalle .ap-al-bt { display: none; } #apDetalle .ap-al-acts .btn { min-width: 32px; justify-content: center; } }

@@ -33,7 +33,7 @@ import { despachoLecturaHTML } from './despacho-ui.js';
 import { exportarCurso, limpiarCurso } from './curso-datos.js';
 import { totalCopia } from '../lms/copia.js';
 import { seccionDe } from '../lms/secciones.js';
-import { ordenarColumnasCalif, enriquecerCelda, htmlTablaCalif } from './cuaderno-tabla.js';
+import { ordenarColumnasCalif, enriquecerCelda, htmlTablaCalif, grupoDeColumna } from './cuaderno-tabla.js';
 import { noCuentan, noCuentanEfectivo, listaConMarca, parcheEval, filtrarVista, gruposDe as gruposCabecera, apilarPorCategoria } from '../lms/evaluable.js';
 import { pctLabs, LABS_PCT } from '../lms/pct-labs.js';
 import { metaLab, metaPct, metaItem, nombreCompleto, familiaLab } from '../lms/nombres-calif.js';
@@ -63,7 +63,7 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
   // «Todo el trabajo» (todo, como siempre) o «Evaluable» (solo lo que cuenta). Solo cambia lo que se ve.
   try { A.medias = localStorage.getItem('ap.medias') !== '0'; } catch (e) { A.medias = true; }
   try { A.vistaEval = localStorage.getItem('ap.vistaEval') === 'evaluable' ? 'evaluable' : 'todo'; } catch (e) { A.vistaEval = 'todo'; }
-  A.verAl = null; A.evalMsg = '';
+  A.verAl = null; A.evalMsg = ''; A.derCrit = false; try { A.derOpc = localStorage.getItem('ap.derOpc') === '1'; } catch (e) { A.derOpc = false; }
   const st = aula.st;
   const $ = (s) => A.el && A.el.querySelector(s);
   const cursos = () => [...st.cursos.values()].sort((a, b) => b.nombre.localeCompare(a.nombre));
@@ -314,22 +314,103 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
     if (A.cargaEx.has(id)) return A.cargaEx.get(id);
     const r = await aula.examen(id, { claves: true }); A.cargaEx.set(id, r); return r;
   }
-  // «Ver todo» de un alumno: listado apilado y plegable por categoría (en vez de la tabla ancha). Solo lectura.
+  // «Ver todo» de un alumno: listado apilado y plegable por categoría (en vez de la tabla ancha). Solo lectura de notas;
+  // las acciones de cada actividad son las mismas de la cabecera de la tabla central (misma configuración, nada se borra).
+  // Panel derecho (16/12): lleva las opciones de la tabla central: elegir nº de lista, Todo el trabajo / Evaluable,
+  // Por actividad / Por criterio, Medias, CSV / Copiar / Imprimir, acciones por actividad y la lista de laboratorios sin nota.
+  const NOMBRE_GRUPO = (c) => c.grupo?.titulo || grupoDeColumna(c, st.temas || new Map()).titulo;
+  function evalBotonDer(c) {
+    const si = !c._noeval; const lab = !!c.lab;
+    const txt = lab ? (si ? 'Se evalúa' : 'No se evalúa') : (si ? 'Cuenta' : 'No cuenta');
+    return `<button type="button" class="ap-eval ap-al-ev ${si ? 'si' : 'no'}" data-ap="evalToggle" data-col="${esc(c.k)}" aria-pressed="${si}" title="${esc(nombreCompleto(c))} · ${si ? (lab ? 'Se evalúa' : 'Cuenta para la evaluación') + '. Pulsa para que no cuente (no se borra nada).' : (lab ? 'No se evalúa' : 'No cuenta para la evaluación') + '. Pulsa para que cuente.'}">${ic(si ? 'circle-check' : 'circle-dashed')}<span class="ap-al-ev-t">${txt}</span></button>`;
+  }
+  function actsDer(c) {
+    if (c.pct || c.media) return '';
+    const dc = ` data-col="${esc(c.k)}"`;
+    let h = '';
+    if (!c.lab && c.it) {
+      if (c.it.tipo === 'examen') h += `<button type="button" class="btn tiny" data-ap="autocorregir"${dc} title="Corregir automáticamente las entregas sin nota de esta actividad">${ic('zap')}<span class="ap-al-bt">Corregir</span></button>`;
+      else {
+        h += `<button type="button" class="btn tiny" data-ap="corregir"${dc} title="Vista de corrección: un alumno cada vez, con la rúbrica por niveles">${ic('clipboard-check')}<span class="ap-al-bt">Corregir</span></button>`;
+        if (conResultado(c.it.tipo)) h += `<button type="button" class="btn tiny" data-ap="notasActividad"${dc} title="Poner como nota oficial (sin publicar) el resultado de la actividad a las entregas que aún no tienen nota del profesor">${ic('zap')}<span class="ap-al-bt">Poner notas</span></button>`;
+      }
+      const sinPub = [...A.notas.values()].filter((n) => n.item === c.k && !n.publicada && n.nota != null).length;
+      if (sinPub) h += `<button type="button" class="btn tiny" data-ap="publicarNotas"${dc} title="Publicar las notas de esta actividad a los alumnos">${ic('megaphone')}<span class="ap-al-bt">Publicar ${sinPub}</span></button>`;
+    }
+    return `<div class="ap-al-acts">${h}${evalBotonDer(c)}</div>`;
+  }
+  // Barra de opciones del panel derecho (las mismas de la barra de la tabla central).
+  function derBarraHTML(g, n) {
+    const N = filas(g); const i = n == null ? -1 : N.indexOf(n);
+    const prev = i > 0 ? N[i - 1] : null; const next = i >= 0 && i < N.length - 1 ? N[i + 1] : (i < 0 && N.length ? N[0] : null);
+    const nav = `<div class="ap-der-nav" role="group" aria-label="Nº de lista">
+      <button type="button" class="btn tiny" data-ap="verAlumno" data-n="${prev ?? ''}" ${prev == null ? 'disabled' : ''} title="Alumno anterior" aria-label="Alumno anterior">${ic('chevron-left')}</button>
+      <label class="ap-der-sel"><span>Nº</span> <select data-der="alumno" aria-label="Ver todo de un nº de lista"><option value=""${n == null ? ' selected' : ''}>Elige…</option>${N.map((x) => `<option value="${x}"${x === n ? ' selected' : ''}>${pad(x)}</option>`).join('')}</select></label>
+      <button type="button" class="btn tiny" data-ap="verAlumno" data-n="${next ?? ''}" ${next == null ? 'disabled' : ''} title="Alumno siguiente" aria-label="Alumno siguiente">${ic('chevron-right')}</button>
+    </div>`;
+    const tabs = `<div class="ap-der-tabs">
+      <span class="ap-vista" role="tablist" aria-label="Vista del alumno"><button type="button" role="tab" class="ap-vista-b ${A.derCrit ? '' : 'on'}" aria-selected="${!A.derCrit}" data-ap="derVista" data-v="actividad">${ic('table')} Por actividad</button><button type="button" role="tab" class="ap-vista-b ${A.derCrit ? 'on' : ''}" aria-selected="${!!A.derCrit}" data-ap="derVista" data-v="criterio">${ic('list-checks')} Por criterio</button></span>
+      <span class="ap-vista ap-veval" role="tablist" aria-label="Qué notas ver"><button type="button" role="tab" class="ap-vista-b ${A.vistaEval === 'evaluable' ? '' : 'on'}" aria-selected="${A.vistaEval !== 'evaluable'}" data-ap="vistaEval" data-v="todo">${ic('layers')} Todo el trabajo</button><button type="button" role="tab" class="ap-vista-b ${A.vistaEval === 'evaluable' ? 'on' : ''}" aria-selected="${A.vistaEval === 'evaluable'}" data-ap="vistaEval" data-v="evaluable">${ic('graduation-cap')} Evaluable</button></span>
+    </div>`;
+    const acc = `<div class="ap-der-acc">
+      <button type="button" class="btn tiny" data-ap="csvCriterios" title="Una fila por nº de lista, actividad y criterio. Sin nombres.">${ic('download')} Exportar CSV</button>
+      <button type="button" class="btn tiny" data-ap="csvNotas" title="La tabla del cuaderno, con los mismos nombres y el mismo orden">${ic('table')} CSV (tabla)</button>
+      <button type="button" class="btn tiny" data-ap="copiarNotas" title="Copia la tabla del cuaderno para pegarla en una hoja de cálculo">${ic('copy')} Copiar</button>
+      <button type="button" class="btn tiny" data-ap="imprimirNotas" title="Imprime la tabla del cuaderno">${ic('printer')} Imprimir</button>
+      <button type="button" class="btn tiny${A.medias ? ' on' : ''}" data-ap="medias" aria-pressed="${!!A.medias}" title="Media de cada grupo con 2 o más notas que cuentan. Solo informativa: no se guarda.">${ic('calculator')} Medias</button>
+      <button type="button" class="btn tiny${A.derOpc ? ' on' : ''}" data-ap="derOpc" aria-pressed="${!!A.derOpc}" title="Muestra en cada actividad «Corregir», «Poner notas», «Publicar» y «Cuenta / No cuenta»">${ic('settings')} Opciones</button>
+    </div>`;
+    return `<div class="ap-der-bar">${nav}${tabs}${acc}</div>`;
+  }
   function alumnoApiladoHTML(g, n) {
     const asig = asigGrupo(g); const { cols: cols0, ocultas } = colsCalif(g, asig); const cols = cols0.filter((c) => !c.media);
     // en «Todo el trabajo» también salen las prácticas de laboratorio que no se evalúan (para ver lo que ha hecho cada uno)
-    const cats = apilarPorCategoria(A.vistaEval === 'evaluable' ? cols : cols.concat(ocultas), (c) => enriquecerCelda({ ...celda(g, c, n), _n: n }));
+    const ver = A.vistaEval === 'evaluable' ? cols : cols.concat(ocultas);
+    const cats = apilarPorCategoria(ver, (c) => enriquecerCelda({ ...celda(g, c, n), _n: n }));
     const txtNota = (v) => (v.estado === 'pct' ? `${v.pct} %` : v.nota != null && (v.estado === 'nota' || v.auto) ? fmtNota(v.nota) : v.estado === 'entregado' ? 'Entregado' : v.estado === 'curso' ? 'Empezado' : v.estado === 'borrador' ? 'Borrador' : v.estado === 'devuelto' ? 'Devuelto' : '—');
-    const filasCat = (F) => F.map(({ c, v }) => `<li><button type="button" class="ap-al-f${c._noeval ? ' ap-noeval' : ''}" data-celda="${esc(c.k)}" data-n="${n}"><span class="ap-al-t">${esc(c.titulo || '')}</span>${c._noeval ? `<span class="ap-al-no">${c.lab ? 'No se evalúa' : 'No cuenta'}</span>` : ''}<b class="ap-al-v${v.nota != null && Number(v.nota) < 5 && (v.estado === 'nota' || v.auto) ? ' baja' : ''}${v.auto && v.estado !== 'nota' ? ' auto' : ''}">${esc(txtNota(v))}</b></button></li>`).join('');
+    const filasCat = (F) => {
+      let ult = null; let h = '';
+      for (const { c, v } of F) {
+        const gt = NOMBRE_GRUPO(c);
+        if (gt !== ult) { h += `<li class="ap-al-g" aria-hidden="true">${esc(gt)}</li>`; ult = gt; }
+        const nom = c.tipo ? `${c.tipo}${c.corto ? ' · ' + c.corto : ''}` : (c.titulo || '');
+        const pct = c.pct ? ' ap-al-pct' : '';
+        h += `<li class="ap-al-li${A.derOpc ? ' con-opc' : ''}"><button type="button" class="ap-al-f${c._noeval ? ' ap-noeval' : ''}" data-celda="${esc(c.k)}" data-n="${n}" title="${esc(nombreCompleto(c))}"><span class="ap-al-t">${esc(nom)}</span>${c._noeval ? `<span class="ap-al-no">${c.lab ? 'No se evalúa' : 'No cuenta'}</span>` : ''}<b class="ap-al-v${pct}${v.nota != null && Number(v.nota) < 5 && (v.estado === 'nota' || v.auto) ? ' baja' : ''}${v.auto && v.estado !== 'nota' ? ' auto' : ''}">${esc(txtNota(v))}</b></button>${A.derOpc ? actsDer(c) : ''}</li>`;
+      }
+      return h;
+    };
     const hechas = (F) => F.filter(({ v }) => (v.estado === 'pct' ? v.hechas > 0 : v.estado !== 'nada')).length;
-    const cuerpo = cats.length ? cats.map((k) => `<details class="ap-al-cat"${hechas(k.filas) ? " open" : ""}><summary>${ic(k.icono || 'list')}<span>${esc(k.titulo)}</span><small>${hechas(k.filas)}/${k.filas.length}</small>${ic('chevron-down')}</summary><ul>${filasCat(k.filas)}</ul></details>`).join('') : '<p class="pn-small">No hay actividades en esta vista.</p>';
-    return `<div class="ap-al"><div class="ap-al-h"><div class="ap-al-num">${pad(n)}</div><div><h3>${esc(g.nombre)} · nº ${pad(n)}</h3><div class="pn-small">${A.vistaEval === 'evaluable' ? 'Evaluable: solo lo que cuenta' : 'Todo el trabajo: todo lo hecho'}</div></div><button type="button" class="btn tiny" data-ap="cerrarAl" title="Cerrar">${ic('x')}</button></div>${cuerpo}</div>`;
+    const cuerpo = A.derCrit ? '<div id="apDerCrit"><p class="pn-small">Cargando…</p></div>'
+      : cats.length ? cats.map((k) => `<details class="ap-al-cat"${hechas(k.filas) ? ' open' : ''}><summary>${ic(k.icono || 'list')}<span>${esc(k.titulo)}</span><small>${hechas(k.filas)}/${k.filas.length}</small>${ic('chevron-down')}</summary><ul>${filasCat(k.filas)}</ul></details>`).join('') : '<p class="pn-small">No hay actividades en esta vista.</p>';
+    // Medias por grupo (informativas), como las columnas «Media» de la tabla central
+    let medias = '';
+    if (A.medias && !A.derCrit) {
+      const med = cols0.filter((c) => c.media);
+      if (med.length) medias = `<details class="ap-al-cat ap-al-med" open><summary>${ic('calculator')}<span>Medias por grupo</span><small>informativas</small>${ic('chevron-down')}</summary><ul>${med.map((c) => { const v = celda(g, c, n); return `<li class="ap-al-li"><div class="ap-al-f ap-al-fm"><span class="ap-al-t">${esc(c.grupo?.titulo || '')}</span><b class="ap-al-v">${v.n ? esc(fmtNota(v.nota)) : '—'}</b></div></li>`; }).join('')}</ul></details>`;
+    }
+    const ocult = A.vistaEval === 'evaluable' ? '' : ocultasHTML(g, asig);
+    return `<div class="ap-al">${derBarraHTML(g, n)}<div class="ap-al-h"><div class="ap-al-num">${pad(n)}</div><div><h3>${esc(g.nombre)} · nº ${pad(n)}</h3><div class="pn-small">${A.vistaEval === 'evaluable' ? 'Evaluable: solo lo que cuenta' : 'Todo el trabajo: todo lo hecho'}</div></div><button type="button" class="btn tiny" data-ap="cerrarAl" title="Cerrar">${ic('x')}</button></div>${cuerpo}${medias}${ocult ? `<div class="ap-der-labs">${ocult}</div>` : ''}</div>`;
   }
+  // Panel derecho sin alumno elegido: el selector de nº de lista y las mismas opciones.
+  function derInicioHTML(g) {
+    const asig = asigGrupo(g); const ocult = A.vistaEval === 'evaluable' ? '' : ocultasHTML(g, asig);
+    return `<div class="ap-al">${derBarraHTML(g, null)}<p class="pn-small">Elige un nº de lista aquí arriba, o una casilla del cuaderno, para ver todo lo del alumno con el formato de la derecha.</p>${ocult ? `<div class="ap-der-labs">${ocult}</div>` : ''}</div>`;
+  }
+  // «Por criterio» de un alumno: las notas de sus actividades agrupadas por criterio (sin medias).
+  async function pintarDerCrit(g, n) {
+    const W = $('#apDerCrit'); if (!W) return; const asig = asigGrupo(g); const tok = (A.derTok = (A.derTok || 0) + 1);
+    let reg; try { reg = await registrosCriterios(g, asig); } catch (e) { if (W.isConnected) W.innerHTML = '<p class="pn-small">No se han podido cargar las notas.</p>'; return; }
+    if (tok !== A.derTok || !W.isConnected) return;
+    const T = tablaPorCriterio(reg); const f = T.filas.get(n) || {};
+    const nom = (c) => c || 'Sin criterio';
+    W.innerHTML = T.criterios.length ? T.criterios.map((c) => { const L = f[c] || []; return `<details class="ap-al-cat"${L.length ? ' open' : ''}><summary>${ic('list-checks')}<span>${esc(nom(c))}</span><small>${L.length}</small>${ic('chevron-down')}</summary><ul>${L.length ? L.map((x) => `<li class="ap-al-li"><div class="ap-al-f ap-al-fm"><span class="ap-al-t">${esc(x.actividad)}</span><b class="ap-al-v${Number(x.nota) < 5 ? ' baja' : ''}">${esc(fmtNota(x.nota))}</b></div></li>`).join('') : '<li class="pn-small ap-al-vacio">Sin notas en este criterio.</li>'}</ul></details>`; }).join('') + '<p class="pn-small">Notas de cada actividad por criterio, sin medias: la calificación final la calcula QE.</p>' : '<p class="pn-vacio">Todavía no hay notas en este grupo y asignatura.</p>';
+  }
+  const volverAlHTML = (n) => `<div class="ap-der-volver"><button type="button" class="btn tiny" data-ap="volverAl">${ic('arrow-left')} Volver a todo lo del nº ${pad(n)}</button></div>`;
   function pintarDetalle() {
     const D = $('#apDetalle'); if (!D) return;
     const g = grupoSel(); const ab = A.abierta;
-    if (!ab && g && A.verAl != null) { D.innerHTML = alumnoApiladoHTML(g, A.verAl); return; }
-    if (!ab || !g) { D.innerHTML = '<p class="pn-small">Elige una casilla del cuaderno o un nº de lista para ver todo lo del alumno.</p>'; return; }
+    if (!ab && g && A.verAl != null) { D.innerHTML = alumnoApiladoHTML(g, A.verAl); if (A.derCrit) pintarDerCrit(g, A.verAl); return; }
+    if (!ab || !g) { D.innerHTML = g && A.listoG ? derInicioHTML(g) : '<p class="pn-small">Elige una casilla del cuaderno o un nº de lista para ver todo lo del alumno.</p>'; return; }
     const pinB = `<button class="btn small" data-ap="pinReset" title="Si el alumno ha olvidado su PIN">🔑 Reiniciar PIN del nº ${pad(ab.n)}</button>`;
     if (ab.k.startsWith('lab:')) {
       const prac = ab.k.slice(4);
@@ -340,11 +421,11 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
         extra = `<div class="pn-inf ap-ex"><b>Oportunidades:</b> ha usado ${R.usados} de ${R.max}${L.length ? `<ul class="pn-small">${L.map((x) => `<li>Intento ${esc(x.k)}: ${esc(x.a)}/${esc(x.t)} · nota ${esc(fmtNota(x.n))}${x.g ? ' · <span class="ap-gd">guiado</span>' : ''}${mj && mj.k === x.k && L.length > 1 ? ' · <b>la mejor (la que cuenta)</b>' : ''}</li>`).join('')}</ul>` : e ? '' : '<div class="pn-small">Todavía no ha entregado.</div>'}
         <div class="pn-acts"><button class="btn small" type="button" data-ap="masIntentoLab">${ic('rotate-ccw')} +1 oportunidad para el nº ${pad(ab.n)}</button></div></div>`;
       }
-      D.innerHTML = `<h3>${esc(g.nombre)} · nº ${pad(ab.n)}</h3><div class="pn-small">${esc(tituloPractica(prac))}</div>${extra}<p>Las prácticas del laboratorio (ESP32 y Circuitos) se califican en la pestaña <a href="#panel/entregas">📥 Entregas</a>.</p><div class="pn-acts">${pinB}</div>`; return;
+      D.innerHTML = volverAlHTML(ab.n) + `<h3>${esc(g.nombre)} · nº ${pad(ab.n)}</h3><div class="pn-small">${esc(tituloPractica(prac))}</div>${extra}<p>Las prácticas del laboratorio (ESP32 y Circuitos) se califican en la pestaña <a href="#panel/entregas">📥 Entregas</a>.</p><div class="pn-acts">${pinB}</div>`; return;
     }
     const it = st.items.get(ab.k); if (!it) { D.innerHTML = '<p class="pn-small">Este elemento ya no existe.</p>'; return; }
     const id = idTrabajo(it.id, g.id, ab.n); const tr = A.trabajos.get(id); const nt = A.notas.get(id);
-    let h = `<h3>${esc(g.nombre)} · nº ${pad(ab.n)}</h3><div class="pn-small">${TIPOS[it.tipo]?.icon || ''} ${esc(it.titulo)}</div>`;
+    let h = volverAlHTML(ab.n) + `<h3>${esc(g.nombre)} · nº ${pad(ab.n)}</h3><div class="pn-small">${TIPOS[it.tipo]?.icon || ''} ${esc(it.titulo)}</div>`;
     const escAl = esItemEscape(it) ? `${g.id}_${ab.n}` : null; const escS = escAl ? A.escape?.get(escAl) : null;
     if (!tr && escS && celdaEscape(escS)) h += detalleEscapeHTML(escS, A.escapePuertas?.get(escAl), ic);
     else if (!tr) h += '<p class="pn-small">Sin entrega. Puedes poner nota igualmente (p. ej., trabajo hecho en clase o en papel).</p>';
@@ -737,8 +818,11 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
       if (acc === 'csvExCrit' && A.anTC) { const url = URL.createObjectURL(new Blob([csv(csvAlumnoCriterio(A.anTC.T))], { type: 'text/csv;charset=utf-8' })); const x = document.createElement('a'); x.href = url; x.download = `criterios-${nombreArchivo(A.anTC.titulo).replace(/ /g, '_')}-${nombreArchivo(A.anTC.grupo).replace(/ /g, '_')}.csv`; document.body.appendChild(x); x.click(); x.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); }
       if (acc === 'csvCriterios') { b.disabled = true; try { await exportarCSVCriterios(); } finally { b.disabled = false; } }
       if (acc === 'vistaEval') { A.vistaEval = b.dataset.v === 'evaluable' ? 'evaluable' : 'todo'; try { localStorage.setItem('ap.vistaEval', A.vistaEval); } catch (e) { /* sin almacenamiento */ } A.abierta = null; pintar(true); return; }
-      if (acc === 'verAlumno') { A.verAl = +b.dataset.n; A.abierta = null; A.el.querySelectorAll('.ap-c.sel').forEach((x) => x.classList.remove('sel')); pintarDetalle(); $('#apDetalle')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); return; }
+      if (acc === 'verAlumno') { if (!b.dataset.n) return; A.verAl = +b.dataset.n; A.abierta = null; A.el.querySelectorAll('.ap-c.sel').forEach((x) => x.classList.remove('sel')); pintarDetalle(); $('#apDetalle')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); return; }
       if (acc === 'cerrarAl') { A.verAl = null; A.abierta = null; pintarDetalle(); return; }
+      if (acc === 'volverAl' && A.abierta) { A.verAl = A.abierta.n; A.abierta = null; A.el.querySelectorAll('.ap-c.sel').forEach((x) => x.classList.remove('sel')); pintarDetalle(); return; }
+      if (acc === 'derVista') { A.derCrit = b.dataset.v === 'criterio'; pintarDetalle(); return; }
+      if (acc === 'derOpc') { A.derOpc = !A.derOpc; try { localStorage.setItem('ap.derOpc', A.derOpc ? '1' : '0'); } catch (e) { /* sin almacenamiento */ } pintarDetalle(); return; }
       // Solo guarda la configuración (config/secciones · asig['noeval:<asig>']). No toca notas, entregas ni intentos.
       if (acc === 'evalToggle' && col) {
         const g = grupoSel(); const asig = asigGrupo(g); const si = b.getAttribute('aria-pressed') !== 'true';
@@ -802,6 +886,7 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
     if (t.dataset.apF === 'curso') { aula.elegirCurso(t.value); pintar(true); }
     if (t.dataset.apF === 'gGrupo') { A.gGrupo = t.value; A.abierta = null; A.anEx = ''; pintar(); }
     if (t.dataset.apF === 'gAsig') { A.gAsig = t.value; A.abierta = null; A.anEx = ''; pintar(); }
+    if (A.sub === 'notas' && t.dataset.der === 'alumno') { A.verAl = t.value ? +t.value : null; A.abierta = null; pintarDetalle(); $('#apDetalle [data-der="alumno"]')?.focus(); return; }
     if (t.dataset.apF === 'anEx') { A.anEx = t.value; pintar(); }
     if (A.sub === 'notas' && t.matches?.('#apDetalle .ap-qpts, #apDetalle .ap-qr')) puntosEscritos(t);
   }
