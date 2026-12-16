@@ -52,6 +52,7 @@ const ERR = {
   pin: 'Escribe tu PIN: de 4 a 8 cifras.',
   pinCorto: 'Es la primera vez que entras con este número: inventa un PIN de 6 a 8 cifras y apúntalo.',
   bloqueado: 'Este número de lista está de baja (bloqueado por el profesor). Habla con él para que lo dé de alta.',
+  altaRechazada: 'El profesor no ha confirmado el alta de este número. Habla con él antes de volver a intentarlo.',
   pinMal: 'Ese número de lista ya tiene otro PIN. Si lo has olvidado (o no eres tú), pide al profesor que lo reinicie.',
   red: 'No se puede conectar con el portal. Comprueba la conexión a Internet y vuelve a intentarlo.',
   limite: 'Demasiados intentos seguidos desde esta red. Espera unos minutos y vuelve a intentarlo.',
@@ -258,6 +259,7 @@ function gateHTML() {
           <p class="gate-pin-ayuda">¿Primera vez? Inventa un PIN de 6 a 8 cifras y apúntalo: con él verás tus tareas y notas desde cualquier ordenador.</p>
           <button type="submit" class="gate-go">Entrar</button>
           <p class="gate-err" id="gate-err-a" role="alert" hidden></p>
+          <div class="gate-espera" id="gate-espera" role="status" hidden><p><b>Alta pendiente.</b> Es la primera vez que entras con este número: el profesor tiene que confirmarlo. Espera aquí y entrarás en cuanto lo haga.</p><button type="button" class="gate-cancelar" id="gate-cancelar">Cancelar</button></div>
           <p class="gate-priv">No se pide tu nombre ni tu correo: el profesor solo ve tu grupo y tu número de lista. Tu PIN no se guarda: solo una huella cifrada.</p>
         </form>
         <div id="gate-profesor" class="gate-pane" hidden>
@@ -361,6 +363,7 @@ async function entrarComoAlumno() {
     const nuevo = await registrarPin(c.grupo, numero, h, pinNuevoValido(pin));
     if (nuevo === 'corto') { await deleteDoc(doc(db, 'sesiones', user.uid)).catch(() => { }); ocupado(false, btn); fallo('alumno', ERR.pinCorto); pinEl.value = ''; pinEl.focus(); return; }
     if (nuevo === null) { await deleteDoc(doc(db, 'sesiones', user.uid)).catch(() => { }); ocupado(false, btn); fallo('alumno', ERR.pinMal); pinEl.value = ''; return; }
+    if (nuevo === 'pendiente') { ocupado(false, btn); pinEl.value = ''; return esperarAlta(user, { codigo, grupo: c.grupo, numero }, c); }
     if (nuevo) { try { sessionStorage.setItem('portal.pinNuevo', '1'); } catch (er) { } }
     registrarAcceso(c.grupo, numero);
     entrarAlumno(user.uid, { codigo, grupo: c.grupo, numero }, c);
@@ -373,12 +376,32 @@ async function entrarComoAlumno() {
 }
 
 // true = PIN nuevo registrado · false = ya estaba y coincide · null = no coincide · 'corto' = es nuevo y no tiene 6 cifras
-// (los PIN de 4–5 cifras que ya estaban guardados siguen valiendo: solo se pide 6 al crear uno).
+// (los PIN de 4–5 cifras que ya estaban guardados siguen valiendo: solo se pide 6 al crear uno) · 'pendiente' = alta nueva
+// que el profesor tiene que confirmar (solo si lo ha pedido en el panel: config/altas.confirmar).
 async function registrarPin(grupo, numero, h, largoOk = true) {
   const ref = doc(fb.db, 'pines', `${grupo}_${numero}`);
-  try { const d = await getDoc(ref); if (d.exists()) return false; } catch (e) { /* no existe o no coincide */ }
+  try { const d = await getDoc(ref); if (d.exists()) return d.data().pendiente === true ? 'pendiente' : false; } catch (e) { /* no existe o no coincide */ }
   if (!largoOk) return 'corto';
-  try { await setDoc(ref, { h, creado: serverTimestamp() }); return true; } catch (e) { return null; }
+  try { await setDoc(ref, { h, creado: serverTimestamp() }); return true; } catch (e) { /* ¿el profesor confirma las altas? */ }
+  // Con «confirmar altas» las reglas solo admiten el alta nueva pendiente. Con reglas antiguas esto también falla (null).
+  try { await setDoc(ref, { h, creado: serverTimestamp(), pendiente: true }); return 'pendiente'; } catch (e) { return null; }
+}
+
+// Alta pendiente: el alumno espera en la puerta. Si el profesor la confirma, entra solo; si la rechaza (borra el PIN), aviso.
+let offEspera = null;
+function esperarAlta(user, s, c) {
+  const btn = document.querySelector('#gate-alumno .gate-go'); const caja = document.getElementById('gate-espera');
+  fallo('alumno', ''); if (caja) caja.hidden = false; if (btn) btn.disabled = true;
+  const fin = () => { if (offEspera) { offEspera(); offEspera = null; } if (caja) caja.hidden = true; if (btn) btn.disabled = false; };
+  const fuera = async (txt) => { fin(); await deleteDoc(doc(fb.db, 'sesiones', user.uid)).catch(() => { }); if (txt) fallo('alumno', txt); };
+  const cancelar = document.getElementById('gate-cancelar'); if (cancelar) cancelar.onclick = () => fuera('');
+  if (offEspera) offEspera();
+  offEspera = onSnapshot(doc(fb.db, 'pines', idAl(s.grupo, s.numero)), (snap) => {
+    if (!snap.exists()) return fuera(ERR.altaRechazada);
+    if (snap.data().pendiente === true) return;
+    fin(); try { sessionStorage.setItem('portal.pinNuevo', '1'); } catch (er) { /* nada */ }
+    registrarAcceso(s.grupo, s.numero); entrarAlumno(user.uid, s, c);
+  }, () => fuera(ERR.altaRechazada));
 }
 
 // Último acceso de este nº de lista (para el panel «Usuarios»): hora del servidor y dispositivo, sin datos personales.
@@ -552,6 +575,9 @@ async function reanudarAlumno(user) {
     const c = await getDoc(doc(db, 'codigos', d.codigo));
     const m = motivoCodigo(c, d.grupo);
     if (m) { await limpiarAlumno({ borrarUsuario: false }); return mostrarGate({ aviso: m }); }
+    // Alta todavía pendiente de confirmar (recargó la página mientras esperaba): vuelve a la espera.
+    const p = await getDoc(doc(db, 'pines', idAl(d.grupo, d.numero))).catch(() => null);
+    if (p?.exists() && p.data().pendiente === true) { mostrarGate(); return esperarAlta(user, { codigo: d.codigo, grupo: d.grupo, numero: d.numero }, c.data()); }
     entrarAlumno(user.uid, { codigo: d.codigo, grupo: d.grupo, numero: d.numero }, c.data());
   } catch (e) {
     mostrarGate({ error: esRed(e) ? ERR.red : ERR.otro });

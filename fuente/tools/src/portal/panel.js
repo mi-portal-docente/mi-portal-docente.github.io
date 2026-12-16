@@ -86,7 +86,13 @@ export function crearPanel({ db, PORTAL, email, aula }) {
       st.entregas.sort((a, b) => b.fecha - a.fecha); st.listo.e = true; pintarLuego();
       if (!st.migError) migrarEntregas(false).catch(() => { }); // idempotente: solo copia las que falten
     }, (e) => errorDatos(e)));
-    st.unsubs.push(onSnapshot(collection(db, 'pines'), (qs) => { st.pines = new Set(qs.docs.map((d) => d.id)); pintarLuego(); }, () => { }));
+    st.unsubs.push(onSnapshot(collection(db, 'pines'), (qs) => {
+      st.pines = new Set(qs.docs.map((d) => d.id));
+      // Altas nuevas sin confirmar (solo existen si el profesor pidió confirmarlas): grupo_nº → fecha del alta
+      st.altasPend = new Map(); qs.forEach((d) => { const x = d.data({ serverTimestamps: 'estimate' }); if (x.pendiente === true) st.altasPend.set(d.id, ms(x.creado)); });
+      pintarLuego();
+    }, () => { }));
+    st.unsubs.push(onSnapshot(doc(db, 'config', 'altas'), (d) => { st.altasConfirmar = d.exists() && d.data().confirmar === true; st.altasLeido = true; pintarLuego(); }, () => { st.altasLeido = false; }));
     st.unsubs.push(onSnapshot(collection(db, 'accesos'), (qs) => { st.accesos = new Map(); qs.forEach((d) => { const x = d.data({ serverTimestamps: 'estimate' }); st.accesos.set(d.id, { ultimo: ms(x.ultimo), disp: x.disp || '' }); }); pintarLuego(); }, () => { }));
     // Concurso de laboratorios (solo números): ajuste por grupo y resumen que publica cada alumno. Si las reglas aún no
     // están pegadas, estas lecturas fallan sin avisar y el panel sigue con las entregas.
@@ -148,7 +154,7 @@ export function crearPanel({ db, PORTAL, email, aula }) {
     const sinNota = st.entregas.filter(e => e.nota == null).length;
     const cAct = aula.cursoActivo();
     const G = [['Clases', [['cursos', 'calendar-days', 'Cursos escolares', 'Cursos', cAct ? cAct.nombre : ''], ['grupos', 'users', 'Grupos y códigos', 'Grupos', st.grupos.size]]],
-      ['Seguimiento', [['notas', 'notebook-pen', 'Cuaderno de calificaciones', 'Cuaderno', ''], ['trabajos', 'pencil', 'Trabajos de clase', 'Trabajos', ''], ['tareas', 'clipboard-list', 'Tareas', 'Tareas', ''], ['test', 'list-checks', 'Test', 'Test', ''], ['examenes', 'clipboard-check', 'Exámenes', 'Exámenes', ''], ['entregas', 'flask-conical', 'Laboratorio', 'Labs', sinNota ? `${sinNota} sin nota` : st.entregas.length], ['progreso', 'trophy', 'Progreso de laboratorios', 'Progreso', ''], ['analitica', 'chart-column', 'Analítica', 'Analítica', ''], ['conectados', 'users', 'Usuarios y conectados', 'Usuarios', vivos]]],
+      ['Seguimiento', [['notas', 'notebook-pen', 'Cuaderno de calificaciones', 'Cuaderno', ''], ['trabajos', 'pencil', 'Trabajos de clase', 'Trabajos', ''], ['tareas', 'clipboard-list', 'Tareas', 'Tareas', ''], ['test', 'list-checks', 'Test', 'Test', ''], ['examenes', 'clipboard-check', 'Exámenes', 'Exámenes', ''], ['entregas', 'flask-conical', 'Laboratorio', 'Labs', sinNota ? `${sinNota} sin nota` : st.entregas.length], ['progreso', 'trophy', 'Progreso de laboratorios', 'Progreso', ''], ['analitica', 'chart-column', 'Analítica', 'Analítica', ''], ['conectados', 'users', 'Usuarios y conectados', 'Usuarios', st.altasPend?.size ? `${st.altasPend.size} ${st.altasPend.size === 1 ? 'alta' : 'altas'}` : vivos]]],
       ['Ajustes', [['ajustes', 'settings', 'Ajustes y limpieza', 'Ajustes', '']]]];
     $('#pnTabs').innerHTML = G.map(([g, L]) => `<div class="pn-g"><div class="pn-gt">${g}</div>${L.map(([k, ic, t, corto, n]) => `<a href="#panel/${k}" class="${k === st.sub ? 'on' : ''}" data-pn-tab="${k}" ${k === st.sub ? 'aria-current="page"' : ''}><span class="pn-ico" aria-hidden="true">${/^[a-z-]+$/.test(ic) ? lucide(ic) : ic}</span><span class="pn-txt-largo">${esc(t)}</span><span class="pn-txt-corto">${esc(corto || t)}</span>${n !== '' ? ` <span class="pn-n">${esc(n)}</span>` : ''}</a>`).join('')}</div>`).join('');
     const act = G.flatMap((x) => x[1]).find((x) => x[0] === st.sub);
@@ -159,6 +165,7 @@ export function crearPanel({ db, PORTAL, email, aula }) {
     const B = $('#pnBody'); if (!B) return;
     if (st.sub === 'grupos') B.innerHTML = `<section class="pn-card"><h3 id="pnFormT">${st.editando ? 'Editar grupo' : 'Nuevo grupo'}</h3><div id="pnForm">${formHTML(st.editando ? st.grupos.get(st.editando) : null)}</div></section><div id="pnLista" class="pn-grupos"></div><div id="pnUnir"></div>`;
     if (st.sub === 'conectados') B.innerHTML = `<div id="pnUsuRes" class="pn-usu-res"></div>
+      <section class="pn-sec" id="pnAltas"></section>
       <section class="pn-sec"><h3 class="pn-h3">Conectados ahora</h3>
       <div class="pn-bar"><label class="pn-chk"><input type="checkbox" id="pnVerTodos" ${st.verTodos ? 'checked' : ''}> Mostrar también desconectados</label><span class="pn-small">Se actualiza solo · señal cada 60 s mientras la página está abierta</span></div><div id="pnCon"></div></section>
       <section class="pn-sec"><h3 class="pn-h3">Usuarios por grupo</h3><div class="pn-bar" id="pnUsuBar"></div><div id="pnUsu"></div></section>`;
@@ -174,7 +181,7 @@ export function crearPanel({ db, PORTAL, email, aula }) {
     if (!st.el || !$('#pnBody')) return;
     pintarTabs();
     if (st.sub === 'grupos' && $('#pnLista')) { const ae = document.activeElement; if (!($('#pnLista').contains(ae) && ae.tagName === 'SELECT')) $('#pnLista').innerHTML = listaGruposHTML(); clase.pintarUnir(); }
-    if (st.sub === 'conectados' && $('#pnCon')) { $('#pnCon').innerHTML = conectadosHTML(); $('#pnUsuRes').innerHTML = resumenUsuariosHTML(); if (!$('#pnUsuBar').contains(document.activeElement)) $('#pnUsuBar').innerHTML = barraUsuariosHTML(); $('#pnUsu').innerHTML = usuariosHTML(); }
+    if (st.sub === 'conectados' && $('#pnCon')) { $('#pnCon').innerHTML = conectadosHTML(); $('#pnUsuRes').innerHTML = resumenUsuariosHTML(); if (!$('#pnUsuBar').contains(document.activeElement)) $('#pnUsuBar').innerHTML = barraUsuariosHTML(); $('#pnUsu').innerHTML = usuariosHTML(); if ($('#pnAltas') && !$('#pnAltas').contains(document.activeElement)) $('#pnAltas').innerHTML = altasHTML(); }
     if (st.sub === 'progreso' && $('#pnProg')) pintarProgreso(false);
     if (st.sub === 'entregas' && $('#pnTabla')) { $('#pnFiltros').innerHTML = filtrosHTML(); $('#pnTabla').innerHTML = tablaEntregasHTML(); }
     if (st.sub === 'ajustes' && $('#pnLimp')) { $('#pnLimp').innerHTML = limpiezaHTML(); $('#apLimp').innerHTML = ap.limpiezaHTML(); }
@@ -501,10 +508,39 @@ export function crearPanel({ db, PORTAL, email, aula }) {
       const bloq = st.bloqueos.has(id); const pin = st.pines.has(id);
       const est = bloq ? '<span class="pn-est ko">⛔ De baja · Bloqueado</span>' : enLinea ? '<span class="pn-est ok">🟢 En línea</span>' : abiertas.length ? '<span class="pn-est">🟡 Sin señal</span>' : ult ? '<span class="pn-est off">Desconectado</span>' : '<span class="pn-est off">Sin entrar</span>';
       return `<tr data-usu="${esc(id)}" class="${bloq ? 'st-bloq' : enLinea ? 'st-vivo' : ''}"><td class="c"><b>${pad(n)}</b>${abiertas.length > 1 ? ' <span class="pn-rep" title="Más de una sesión abierta con este número">⚠ ' + abiertas.length + ' sesiones</span>' : ''}</td><td>${est}</td>
-        <td>${ult ? `${fFecha(ult)} <span class="pn-small">(${hace(ult)})</span>` : '—'}</td><td class="pn-small">${esc(disp || '—')}</td><td>${pin ? 'Registrado' : '<span class="pn-small">Sin PIN</span>'}</td>
+        <td>${ult ? `${fFecha(ult)} <span class="pn-small">(${hace(ult)})</span>` : '—'}</td><td class="pn-small">${esc(disp || '—')}</td><td>${st.altasPend?.has(id) ? '<span class="pn-est">Alta pendiente</span>' : pin ? 'Registrado' : '<span class="pn-small">Sin PIN</span>'}</td>
         <td class="pn-acc">${abiertas.length && !bloq ? `<button class="btn small" data-pn="cerrarNum">Cerrar sesión</button>` : ''}${bloq ? `<button class="btn small" data-pn="desbloquear">${lucide('user-check')} Dar de alta</button>` : `<button class="btn small pn-peligro" data-pn="bloquear">${lucide('ban')} Dar de baja</button>`}${pin ? '<button class="btn small" data-pn="pinNum">🔑 Reiniciar PIN</button>' : ''}</td></tr>`;
     }).join('')}</tbody></table>
     <p class="pn-small">Dar de baja (bloquear) un número lo saca del portal al momento y no le deja volver a entrar, ni leer ni entregar nada, hasta que lo desbloquees (lo comprueba el servidor). Reiniciar el PIN deja que la próxima vez elija uno nuevo.</p>`;
+  }
+  // ------------------------------------------------------------ altas nuevas pendientes de confirmar
+  // Con «Confirmar las altas nuevas» (config/altas), un nº de lista que entra por primera vez (o tras reiniciar su PIN)
+  // espera en la puerta hasta que el profesor lo confirma aquí. El alumnado ya dado de alta no cambia.
+  function altasHTML() {
+    const L = [...(st.altasPend || new Map())].map(([id, f]) => { const i = id.lastIndexOf('_'); return { id, gid: id.slice(0, i), n: +id.slice(i + 1), f }; })
+      .sort((a, b) => nombreGrupo(a.gid).localeCompare(nombreGrupo(b.gid), 'es') || a.n - b.n);
+    const sw = `<label class="pn-chk"><input type="checkbox" data-pn-altas="confirmar" ${st.altasConfirmar ? 'checked' : ''} ${st.altasLeido === false ? 'disabled title="Faltan las reglas nuevas de Firestore"' : ''}> Confirmar las altas nuevas</label>`;
+    const ayuda = st.altasConfirmar ? 'Los números que entran por primera vez esperan en la puerta hasta que los confirmes. Quien ya estaba dado de alta entra como siempre.' : 'Desactivado: los números nuevos entran al momento, como siempre.';
+    let h = `<h3 class="pn-h3">Altas nuevas${L.length ? ` <span class="pn-n">${L.length}</span>` : ''}</h3><div class="pn-bar">${sw}<span class="pn-small">${ayuda}</span></div>`;
+    if (!L.length) return h + (st.altasConfirmar ? '<p class="pn-vacio">No hay altas pendientes.</p>' : '');
+    h += `<table class="pn-t pn-altas"><thead><tr><th>Grupo</th><th>Nº</th><th>Pidió el alta</th><th>Dispositivo</th><th></th></tr></thead><tbody>${L.map((a) => {
+      const ses = st.sesiones.filter((s) => s.grupo === a.gid && s.numero === a.n && !s.revocada).sort((x, y) => y.latido - x.latido)[0];
+      return `<tr data-alta="${esc(a.id)}"><td>${esc(nombreGrupo(a.gid))}</td><td class="c"><b>${pad(a.n)}</b></td><td>${a.f ? hace(a.f) : '—'}</td><td class="pn-small">${esc(ses?.disp || '—')}</td>
+        <td class="pn-acc"><button class="btn small primary" data-pn="altaOk">${lucide('user-check')} Confirmar</button><button class="btn small pn-peligro" data-pn="altaNo">${lucide('x')} Rechazar</button></td></tr>`;
+    }).join('')}</tbody></table>${L.length > 1 ? `<div class="pn-acts"><button class="btn" data-pn="altasTodas">${lucide('users')} Confirmar todas (${L.length})</button></div>` : ''}`;
+    return h;
+  }
+  async function accionAlta(acc, id, b) {
+    const i = id.lastIndexOf('_'); const gid = id.slice(0, i); const n = +id.slice(i + 1); const quien = `el nº ${pad(n)} de ${nombreGrupo(gid)}`;
+    try {
+      if (acc === 'altaOk') { b.disabled = true; await updateDoc(doc(db, 'pines', id), { pendiente: false, confirmado: serverTimestamp() }); }
+      if (acc === 'altaNo') {
+        if (!await confirmar(`¿Rechazar el alta de ${quien}?\n\nSe borra el PIN que acaba de elegir y sale de la puerta. Ese número podrá volver a pedir el alta.`)) return;
+        b.disabled = true; const bt = writeBatch(db); bt.delete(doc(db, 'pines', id));
+        st.sesiones.filter((s) => s.grupo === gid && s.numero === n && !s.revocada).forEach((s) => bt.update(doc(db, 'sesiones', s.uid), { revocada: true }));
+        await bt.commit();
+      }
+    } catch (e) { b.disabled = false; alert('No se ha podido hacer (' + (e?.code || 'error') + ').'); }
   }
   async function accionUsuario(acc, id, b) {
     const i = id.lastIndexOf('_'); const gid = id.slice(0, i); const n = +id.slice(i + 1); const g = st.grupos.get(gid); const quien = `el nº ${pad(n)} de ${g?.nombre || 'este grupo'}`;
@@ -521,7 +557,7 @@ export function crearPanel({ db, PORTAL, email, aula }) {
       }
       if (acc === 'desbloquear') { b.disabled = true; await deleteDoc(doc(db, 'bloqueos', id)); }
       if (acc === 'pinNum') {
-        if (!await confirmar(`¿Reiniciar el PIN de ${quien}?\n\nLa próxima vez que entre con ese número podrá elegir un PIN nuevo.`)) return;
+        if (!await confirmar(`¿Reiniciar el PIN de ${quien}?\n\nLa próxima vez que entre con ese número podrá elegir un PIN nuevo.${st.altasConfirmar ? ' Como confirmas las altas nuevas, tendrás que confirmarlo en «Altas nuevas».' : ''}`)) return;
         await deleteDoc(doc(db, 'pines', id));
       }
     } catch (e) { b.disabled = false; alert('No se ha podido hacer (' + (e?.code || 'error') + ').'); }
@@ -656,6 +692,12 @@ export function crearPanel({ db, PORTAL, email, aula }) {
     if (acc === 'alTodos') { const v = b.dataset.v === '1'; st.el.querySelectorAll('[data-al]').forEach(x => st.alAb.set(x.dataset.al, v)); pintarDatos(); return; }
     if (acc === 'quitarFiltros') { st.f.grupo = ''; st.f.alumno = ''; st.f.practica = ''; st.f.estado = ''; guardarFiltro(st.f); ponerHashEntregas(); pintarDatos(); return; }
     if (clase.onClick(acc, b)) return;
+    const alta = b.closest('[data-alta]')?.dataset.alta; if (alta) return accionAlta(acc, alta, b);
+    if (acc === 'altasTodas') {
+      const L = [...(st.altasPend || new Map()).keys()]; if (!L.length || !await confirmar(`¿Confirmar las ${L.length} altas pendientes?`)) return;
+      b.disabled = true; const bt = writeBatch(db); L.forEach((id) => bt.update(doc(db, 'pines', id), { pendiente: false, confirmado: serverTimestamp() }));
+      await bt.commit().catch((e) => { b.disabled = false; alert('No se ha podido hacer (' + (e?.code || 'error') + ').'); }); return;
+    }
     const usu = b.closest('[data-usu]')?.dataset.usu; if (usu) return accionUsuario(acc, usu, b);
     const g = st.grupos.get(b.closest('[data-grupo]')?.dataset.grupo || '');
     if (g) return accionGrupo(acc, g);
@@ -731,6 +773,10 @@ export function crearPanel({ db, PORTAL, email, aula }) {
     if (t.id === 'pnVerTodos') { st.verTodos = t.checked; pintarDatos(); }
     if (t.dataset.pnU === 'grupo') { st.uGrupo = t.value; $('#pnUsu').innerHTML = usuariosHTML(); }
     if (t.dataset.pnU === 'todos') { st.uTodos = t.checked; $('#pnUsu').innerHTML = usuariosHTML(); }
+    if (t.dataset.pnAltas === 'confirmar') {
+      const on = t.checked; t.disabled = true;
+      setDoc(doc(db, 'config', 'altas'), { confirmar: on }).catch((e) => { t.checked = !on; alert('No se ha podido guardar (' + (e?.code || 'error') + '). ¿Están desplegadas las reglas nuevas?'); }).finally(() => { t.disabled = false; });
+    }
     if (t.dataset.pnF) cambiarFiltro(t.dataset.pnF, t.value);
     if (t.name === 'conHorario') t.form.querySelector('.pn-hor').classList.toggle('off', !t.checked);
     if (t.name === 'asig' && t.form?.id === 'pnGrupoForm') t.form.querySelector('.pn-aps').classList.toggle('off', !t.form.querySelector('[name=asig][value=eee]')?.checked);

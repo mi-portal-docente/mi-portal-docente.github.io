@@ -282,3 +282,12 @@ funciona exactamente igual que antes. La clave NO va en js/firebase-config.js. N
     No lo apliques antes de publicar la web con la clave: dejaría fuera a todo el mundo. Para deshacerlo: «Dejar de aplicar».
 Pruebas: fuente/tools/appcheck_test.mjs (apagado por defecto, nunca con emuladores, enterprise o v3).
 
+CONFIRMAR LAS ALTAS NUEVAS DEL ALUMNADO (rama grok-mejoras-dic, 16/12/2026)
+- Panel › Usuarios y conectados › «Altas nuevas» › «Confirmar las altas nuevas». Apagado: todo como siempre.
+- Encendido: un nº de lista que entra por PRIMERA vez (o tras reiniciar su PIN) espera en la puerta («Alta pendiente») y
+  aparece en la lista con su grupo, nº, hora y dispositivo. «Confirmar» → entra solo, sin volver a escribir nada.
+  «Rechazar» → se borra el PIN que acaba de elegir y se cierra su sesión; ese nº puede volver a pedir el alta.
+  «Confirmar todas» para el primer día de clase.
+- Quien ya estaba dado de alta (tenía PIN) entra exactamente igual: no hay migración ni hay que confirmar a nadie.
+- Lo comprueba el servidor (reglas): mientras está pendiente no puede leer ni entregar nada. Necesita desplegar las reglas.
+

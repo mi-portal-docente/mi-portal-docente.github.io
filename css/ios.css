@@ -190,6 +190,18 @@ header.top { min-height: 56px; display: flex; align-items: center; }
 .gate-google:hover, .gate-google:focus-visible { background: var(--card2); border-color: var(--sep2); }
 .gate-note { background: var(--azul-tint); color: var(--tinta); border-radius: 12px; }
 .gate-err { color: #d70015; }
+.gate-espera { margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; background: var(--azul-tint); color: var(--tinta); font-size: 14px; line-height: 1.45; text-align: left; }
+.gate-espera p { margin: 0 0 8px; }
+.gate-cancelar { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--sep2); background: var(--card); color: var(--tinta); font-weight: 600; }
+@media (max-width: 699px) {
+  .pn-altas thead { display: none; }
+  .pn-altas, .pn-altas tbody { display: block; width: 100%; }
+  .pn-altas tr { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 0; }
+  .pn-altas td { display: block; padding: 0 !important; border: 0 !important; text-align: left !important; }
+  .pn-altas td:nth-child(2) { grid-column: 2; grid-row: 1; }
+  .pn-altas td:nth-child(3), .pn-altas td:nth-child(4) { grid-column: 1 / -1; font-size: 13px; color: var(--gris); }
+  .pn-altas td.pn-acc { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+}
 .gate-priv, .gate-pin-ayuda { color: var(--gris); }
 
 /* ---------- portada ---------- */
