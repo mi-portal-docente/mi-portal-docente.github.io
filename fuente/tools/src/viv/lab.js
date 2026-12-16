@@ -90,7 +90,7 @@ export class ViviendaLab {
     host.addEventListener('change', (e) => { const q = e.target.closest('[data-prq]'); if (q && this.respPr) this.respPr(+q.dataset.prq, +q.value); });
     host.addEventListener('change', (e) => { const sg = e.target.closest('[data-vvgrupo]'); if (sg) { store.set('pref:grupoCand', sg.value); if (this.kind === 'home') this.$('#vvHome').innerHTML = this.homeHTML(); } });
     const refrescar = () => { if (this.kind === 'home' && !this._candando) this.$('#vvHome').innerHTML = this.homeHTML(); };
-    window.addEventListener('portal-apartados', refrescar); window.addEventListener('portal-aula', refrescar);
+    window.addEventListener('portal-apartados', refrescar); window.addEventListener('portal-aula', refrescar); window.addEventListener('portal-evalua', refrescar);
     host.addEventListener('click', (e) => this.onClick(e));
     host.addEventListener('change', (e) => this.onChange(e));
     host.addEventListener('input', (e) => { if (e.target.matches('[data-precio]')) this.onPrecio(e.target); });

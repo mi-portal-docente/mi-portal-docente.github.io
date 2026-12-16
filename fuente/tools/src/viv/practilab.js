@@ -5,6 +5,7 @@ import { vivAbierta, alternarViv } from '../circ/guiadas.js';
 import { sanear, varianteMarcas, prepararExtremos } from './modelo.js';
 import { planoSVG, tablaCables } from './proyectos.js';
 import { ic } from '../ui/iconos.js';
+import { evaluaHTML } from '../ui/candados-labs.js';
 import { leeViv, guardaViv } from './almacen.js';
 import { guiaDe } from './practicas-guia.js';
 import { modeloExamen } from './evaluacion.js';
@@ -60,7 +61,7 @@ const M = {
   candadoPrHTML(Pr) {
     const C = this.grupoCandPr(); if (!C) return ''; const ab = vivAbierta(C.g.apartados, Pr.id);
     const t = `Práctica ${Pr.n} · ${ab ? 'abierta' : 'cerrada'} para ${C.g.nombre}. Pulsa para ${ab ? 'cerrarla' : 'abrirla'}.`;
-    return `<button type="button" class="cx-cand ${ab ? 'ab' : 'ce'}" data-prlock="${esc(Pr.id)}" aria-pressed="${!ab}" aria-label="${esc(t)}" title="${esc(t)}">${ic(ab ? 'lock-open' : 'lock')}</button>`;
+    return `<button type="button" class="cx-cand ${ab ? 'ab' : 'ce'}" data-prlock="${esc(Pr.id)}" aria-pressed="${!ab}" aria-label="${esc(t)}" title="${esc(t)}">${ic(ab ? 'lock-open' : 'lock')}</button>` + evaluaHTML('eee', 'lab:v6', `Práctica ${Pr.n}`, 'Las prácticas guiadas y autónomas de vivienda comparten un solo registro en el cuaderno.');
   },
   // Portada como la de Circuitos 3D: pestañas, barra de candados del grupo y tarjetas por temas (cx-card)
   grupoBarPrHTML() {
