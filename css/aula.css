@@ -578,3 +578,61 @@ html[data-theme="dark"] .ap-al-cat > summary, html[data-theme="dark"] .ap-al-v {
 #apDetalle .ap-der-volver { margin: 0 0 8px; }
 html[data-theme="dark"] #apDetalle .ap-der-bar { background: rgba(28,28,30,.72); border-color: rgba(255,255,255,.12); }
 @media (max-width: 600px) { #apDetalle .ap-al-bt { display: none; } #apDetalle .ap-al-acts .btn { min-width: 32px; justify-content: center; } }
+
+/* ===== Cuaderno con una sola vista: el panel por alumno (16/12) ===== */
+.ap-al-row { display: contents; }
+.ap-der-todos { border-radius: 20px; background: rgba(255,255,255,.6); border: 1px solid rgba(255,255,255,.55); box-shadow: 0 4px 16px rgba(29,29,31,.06); padding: 10px 14px 14px; }
+.ap-der-todos h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 15px; color: #1d1d1f; text-transform: none; letter-spacing: 0; }
+.ap-der-todos h3 svg { width: 18px; height: 18px; color: #506C88; }
+.ap-der-todos h3 small { margin-left: auto; font-weight: 600; color: #6b7783; }
+.ap-der-todos-l { display: flex; flex-wrap: wrap; gap: 6px; }
+.ap-der-todo { min-width: 44px; min-height: 40px; padding: 4px 10px; border-radius: 12px; border: 1px solid rgba(80,108,136,.3); background: rgba(255,255,255,.75); color: #1d1d1f; font: 700 15px/1 inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
+.ap-der-todo:hover { border-color: #506C88; background: rgba(80,108,136,.1); }
+.ap-der-todo:focus-visible { outline: 2px solid #DE0714; outline-offset: 2px; }
+html[data-theme="dark"] .ap-der-todos { background: rgba(28,28,30,.72); border-color: rgba(255,255,255,.12); }
+html[data-theme="dark"] .ap-der-todos h3, html[data-theme="dark"] .ap-der-todo { color: #e5e5ea; }
+html[data-theme="dark"] .ap-der-todo { background: rgba(44,44,46,.8); }
+/* Escritorio: la tabla central se oculta (sigue en la página, oculta, para no perder nada de su lógica);
+   el panel por alumno ocupa todo el ancho y todo va en una sola línea. */
+@media (min-width: 1001px) {
+  .ap-libro { grid-template-columns: minmax(0, 1fr); position: relative; }
+  .ap-libro > #apTablaW { position: absolute !important; width: 1px !important; height: 1px !important; min-height: 0 !important; margin: -1px !important; padding: 0 !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; clip-path: inset(50%) !important; white-space: nowrap !important; border: 0 !important; box-shadow: none !important; }
+  #apBody > #apLabsNo { display: none; }
+  #apDetalle.pn-det { position: static; width: 100%; max-width: none; padding: 16px 18px; }
+  #apDetalle .ap-der-bar { flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 10px 14px; padding: 8px 12px; }
+  #apDetalle .ap-der-nav, #apDetalle .ap-der-tabs, #apDetalle .ap-der-acc { flex: none; flex-wrap: nowrap; white-space: nowrap; }
+  #apDetalle .ap-der-tabs { display: flex; gap: 8px; }
+  #apDetalle .ap-der-acc { margin-left: auto; }
+  #apDetalle .ap-der-bar .btn, #apDetalle .ap-der-bar .ap-vista-b, #apDetalle .ap-der-sel, #apDetalle .ap-der-sel span { white-space: nowrap; }
+  #apDetalle .ap-der-bar .ap-vista { flex-wrap: nowrap; }
+  #apDetalle .ap-al-h h3, #apDetalle .ap-al-h .pn-small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #apDetalle .ap-al-cat > summary { flex-wrap: nowrap; white-space: nowrap; }
+  #apDetalle .ap-al-cat > summary > span { white-space: nowrap; }
+  #apDetalle .ap-al-g { white-space: nowrap; }
+  #apDetalle .ap-al-f { flex-wrap: nowrap; white-space: nowrap; }
+  #apDetalle .ap-al-no { white-space: nowrap; }
+  #apDetalle .ap-al-row { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+  #apDetalle .ap-al-row > .ap-al-f { flex: 1 1 auto; min-width: 0; width: auto; }
+  #apDetalle .ap-al-acts { flex: none; flex-wrap: nowrap; white-space: nowrap; padding: 0 8px 0 0; }
+  #apDetalle .ap-al-acts .btn, #apDetalle .ap-al-ev { white-space: nowrap; flex: none; }
+  #apDetalle .ap-labs-no > summary, #apDetalle .ap-labs-no-l li { flex-wrap: nowrap; white-space: nowrap; }
+  #apDetalle .ap-labs-no-l li > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #apDetalle .ap-der-volver .btn { white-space: nowrap; }
+}
+@media (min-width: 1001px) {
+  /* la barra de arriba solo deja Grupo y Asignatura: las demás opciones están en el panel */
+  .pn-bar .ap-top-dup, #apBody > .ap-ayuda-tabla { display: none !important; }
+  #apDetalle .ap-der-bar { gap: 8px 10px; }
+  #apDetalle .ap-der-bar .btn, #apDetalle .ap-der-bar .ap-vista-b { padding-left: 9px; padding-right: 9px; }
+}
+@media (min-width: 1001px) {
+  /* el cuaderno usa el ancho del escritorio para que su barra de opciones quepa en una sola línea */
+  #apDetalle .ap-der-acc { gap: 5px; }
+  #apDetalle .ap-der-tabs { gap: 6px; }
+}
+@media (min-width: 1001px) {
+  /* el panel del profesor usa todo el ancho del escritorio en el cuaderno */
+  .pn-wrap:has(#apDetalle .ap-der-bar), .pn-wrap:has(#apCritW) { width: min(1680px, 100%); }
+  /* si no cabe todo en una línea, la barra se reparte en filas completas (cada grupo entero), nunca botones partidos */
+  #apDetalle .ap-der-bar { flex-wrap: wrap; }
+}

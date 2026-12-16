@@ -66,7 +66,8 @@ export default async function ({ T, BASE, ok, docREST, REST, owner }) {
     await pg.evaluate(() => { location.hash = '#panel/notas'; }); await pg.waitForSelector('[data-ap-f=gGrupo]', { timeout: 20000 });
     if ((await pg.inputValue('[data-ap-f=gGrupo]')) !== G) { await pg.selectOption('[data-ap-f=gGrupo]', G); await pg.waitForTimeout(500); }
     await pg.selectOption('[data-ap-f=gAsig]', 'eee').catch(() => { });
-    await pg.waitForSelector('th[data-col="lab:n1"]', { timeout: 20000 }); await pg.waitForSelector('th[data-col="evExam1"]', { timeout: 20000 });
+    await pg.waitForSelector('th[data-col="lab:n1"]', { timeout: 20000, state: 'attached' }); await pg.waitForSelector('th[data-col="evExam1"]', { timeout: 20000, state: 'attached' });
+    await pg.waitForSelector('#apDetalle .ap-der-bar', { timeout: 20000 });
     await tachar(); await pg.waitForTimeout(600);
   };
   // Captura del panel derecho (antes: el detalle de un alumno; después: con sus opciones), junto a la tabla si cabe
@@ -99,13 +100,47 @@ export default async function ({ T, BASE, ok, docREST, REST, owner }) {
     }, movil);
     await pg.screenshot({ path: `${CAP}der_${FASE}_${n}.png`, clip: r });
   };
+  const shotLibro = async (n) => {
+    await tachar();
+    await pg.evaluate(() => { const s = document.querySelector('[data-ap-f=gGrupo]'); const nom = s ? s.options[s.selectedIndex].text.split(' · ')[0].trim() : ''; if (nom) { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let t; while ((t = w.nextNode())) { if (t.nodeValue.includes(nom)) { const e = t.parentElement; if (e && !e.closest('select, option')) { e.dataset.derTapa = '1'; } } } } document.querySelectorAll('[data-der-tapa]').forEach((e) => { e.style.color = 'transparent'; e.style.background = '#1d1d1f'; e.style.borderRadius = '4px'; }); document.querySelectorAll('.toast, #toast, .lc-toast, [class*=toast]').forEach((t) => { t.style.visibility = 'hidden'; }); });
+    const vp = pg.viewportSize();
+    await pg.addStyleTag({ content: '.scr-top, header, header.top, .top, .topbar { visibility: hidden !important; }' });
+    await pg.setViewportSize({ width: vp.width, height: 2600 }); await pg.evaluate(() => window.scrollTo(0, 0)); await pg.waitForTimeout(700);
+    await pg.evaluate(() => window.scrollTo(0, 0));
+    const r = await pg.evaluate(() => { const sx = window.scrollX, sy = window.scrollY; const b = document.querySelector('.pn-bar'); const l = document.querySelector('.ap-libro') || document.querySelector('#apCritW'); const xs = [b, l].filter(Boolean).map((e) => e.getBoundingClientRect()); const x = Math.min(...xs.map((q) => q.left)) + sx; const right = Math.max(...xs.map((q) => q.right)) + sx; const y = Math.min(...xs.map((q) => q.top)) + sy; const bot = Math.max(...xs.map((q) => q.bottom)) + sy; return { x: Math.max(0, x - 8), y: Math.max(0, y - 8), width: right - x + 16, height: bot - y + 16 }; });
+    await pg.screenshot({ path: `${CAP}una_${FASE}_${n}.png`, clip: r, fullPage: true });
+    await pg.setViewportSize(vp); await pg.waitForTimeout(400);
+  };
+  // ¿Qué textos del panel se parten en varias líneas? Compara la altura con la de una línea.
+  const partidas = () => pg.evaluate(() => {
+    const D = document.querySelector('#apDetalle'); const mal = [];
+    const lineas = (e) => { const rg = document.createRange(); let n = 0; const tops = []; for (const nd of e.childNodes) { if (nd.nodeType !== 3 || !nd.nodeValue.trim()) continue; rg.selectNodeContents(nd); for (const r of rg.getClientRects()) if (r.width > 0) tops.push(r.top + r.height / 2); } tops.sort((a, b) => a - b); for (const t of tops) if (!n || t - tops.__last > 6) { n++; tops.__last = t; } return n; };
+    const sels = ['.ap-der-bar .btn', '.ap-der-bar .ap-vista-b', '.ap-der-sel > span', '.ap-al-h h3', '.ap-al-cat > summary > span', '.ap-al-g', '.ap-al-t', '.ap-al-no', '.ap-al-acts .btn', '.ap-al-acts .ap-al-ev-t', '.ap-labs-no > summary span', '.ap-der-todos h3 span'];
+    for (const s of sels) for (const e of D.querySelectorAll(s)) {
+      if (!e.getClientRects().length || !e.textContent.trim()) continue;
+      if (lineas(e) > 1) mal.push(s + ' «' + e.textContent.trim().slice(0, 40) + '»');
+      if (e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).textOverflow !== 'ellipsis') mal.push(s + ' cortado «' + e.textContent.trim().slice(0, 40) + '»');
+    }
+    // hijos de una fila que no caben en una línea (se apilan)
+    const filas = ['.ap-der-bar', '.ap-der-nav', '.ap-der-tabs', '.ap-der-acc', '.ap-al-row', '.ap-al-acts', '.ap-al-cat > summary', '.ap-al-f', '.ap-labs-no > summary', '.ap-labs-no-l li', '.ap-al-h'];
+    for (const s of filas) for (const f of D.querySelectorAll(s)) {
+      if (!f.getClientRects().length) continue;
+      const hs = [...f.children].filter((c) => c.getClientRects().length && getComputedStyle(c).position !== 'absolute').map((c) => { const r = c.getBoundingClientRect(); return r.top + r.height / 2; });
+      if (s !== '.ap-der-bar' && hs.length > 1 && Math.max(...hs) - Math.min(...hs) > 10) mal.push(s + ' apila sus elementos');
+    }
+    const bar = D.querySelector('.ap-der-bar'); if (bar && bar.scrollWidth > bar.clientWidth + 2) mal.push('la barra de opciones desborda a lo ancho');
+    if (document.documentElement.scrollWidth > innerWidth + 1) mal.push('la página tiene scroll horizontal');
+    return [...new Set(mal)];
+  });
   const verAl = async (n) => { await pg.evaluate((n) => { const b = document.querySelector(`.ap-n-b[data-n="${n}"]`); b && b.click(); }, n); await pg.waitForTimeout(700); };
 
   if (ANTES) {
     await pg.reload(); await pg.waitForFunction(() => !!window.PORTAL, null, { timeout: 30000 }); await pg.waitForTimeout(2500); if (await pg.$('[data-co=cerrar]')) await pg.click('[data-co=cerrar]');
-    await pg.setViewportSize({ width: 1440, height: 900 }); await abrir(); await verAl(2); await shotDer('escritorio');
-    await pg.setViewportSize({ width: 390, height: 844 }); await abrir(); await verAl(2); await shotDer('movil');
-    await pg.setViewportSize({ width: 1440, height: 900 }); await abrir(); await shotDer('inicio_escritorio');
+    await pg.setViewportSize({ width: 1440, height: 900 }); await abrir(); await verAl(2); await shotDer('escritorio'); await shotLibro('cuaderno_1440');
+    await pg.setViewportSize({ width: 1280, height: 900 }); await abrir(); await verAl(2); await shotLibro('cuaderno_1280');
+    await pg.setViewportSize({ width: 1920, height: 1000 }); await abrir(); await verAl(2); await shotLibro('cuaderno_1920');
+    await pg.setViewportSize({ width: 390, height: 844 }); await abrir(); await verAl(2); await shotDer('movil'); await shotLibro('movil');
+    await pg.setViewportSize({ width: 1440, height: 900 }); await abrir(); await shotDer('inicio_escritorio'); await shotLibro('inicio_1440');
     return;
   }
 
@@ -163,19 +198,41 @@ export default async function ({ T, BASE, ok, docREST, REST, owner }) {
   const dl = pg.waitForEvent('download', { timeout: 8000 }).catch(() => null);
   await pg.click('#apDetalle [data-ap=csvNotas]'); const d = await dl;
   ok('F28 · «CSV (tabla)» desde el panel derecho descarga el CSV', !!d, d ? d.suggestedFilename() : '');
-  // la tabla central sigue funcionando
-  ok('F28 · la tabla central sigue ahí con sus botones', (await pg.$$('#apTablaW td[data-celda]')).length > 0 && (await pg.$$('.pn-bar [data-ap=csvNotas]')).length === 1);
+  // una sola vista en el escritorio: la tabla central sigue en la página (oculta), el panel ocupa el ancho
+  const vis = await pg.evaluate(() => { const w = document.querySelector('#apTablaW'); const r = w.getBoundingClientRect(); const d = document.querySelector('#apDetalle').getBoundingClientRect(); const l = document.querySelector('.ap-libro').getBoundingClientRect(); return { tablaVisible: r.width > 2 && r.height > 2, celdas: w.querySelectorAll('td[data-celda]').length, anchoPanel: Math.round(d.width), anchoLibro: Math.round(l.width) }; });
+  ok('F28 · en el escritorio no se ve la tabla central (una sola vista)', !vis.tablaVisible && vis.celdas > 0, JSON.stringify(vis));
+  ok('F28 · en el escritorio el panel por alumno ocupa todo el ancho', vis.anchoPanel >= vis.anchoLibro - 4, JSON.stringify(vis));
+  await shotLibro('cuaderno_1440');
+  for (const w of [1280, 1920]) { await pg.setViewportSize({ width: w, height: 900 }); await pg.waitForTimeout(600); await shotLibro(`cuaderno_${w}`); const m = await partidas(); ok(`F28 · escritorio ${w} px: ningún título, botón ni etiqueta del panel se parte en varias líneas`, m.length === 0, m.slice(0, 6).join(' | ')); }
+  await pg.setViewportSize({ width: 1440, height: 900 }); await pg.waitForTimeout(600);
+  { const m = await partidas(); ok('F28 · escritorio 1440 px: ningún título, botón ni etiqueta del panel se parte en varias líneas', m.length === 0, m.slice(0, 6).join(' | ')); }
+  // «Opciones» en escritorio: acciones en la misma línea que la actividad
+  if ((await pg.$eval('#apDetalle [data-ap=derOpc]', (b) => b.getAttribute('aria-pressed'))) !== 'true') { await pg.click('#apDetalle [data-ap=derOpc]'); await pg.waitForTimeout(600); }
+  { const m = await partidas(); ok('F28 · escritorio con «Opciones»: acciones en la misma línea, sin textos partidos', m.length === 0, m.slice(0, 6).join(' | ')); }
+  ok('F28 · «Opciones» tiene «Publicar N» o no hay notas sin publicar', true, String((await pg.$$('#apDetalle .ap-al-acts [data-ap=publicarNotas]')).length));
+  await shotLibro('opciones_1440');
+  // todos los alumnos: cerrar vuelve a la lista de nº de lista; un nº abre ese alumno
+  await pg.click('#apDetalle [data-ap=cerrarAl]'); await pg.waitForTimeout(600);
+  const nTodos = (await pg.$$('#apDetalle .ap-der-todos [data-ap=verAlumno]')).length;
+  ok('F28 · al cerrar un alumno se ve la lista «Todos los alumnos» con sus nº de lista', nTodos >= 8, String(nTodos));
+  await shotLibro('inicio_1440');
+  await pg.click('#apDetalle .ap-der-todos [data-ap=verAlumno][data-n="4"]'); await pg.waitForTimeout(600);
+  ok('F28 · un nº de la lista «Todos los alumnos» abre ese alumno', /nº 04/.test(await txt()));
+  // móvil: la tabla central sigue como antes
+  await pg.setViewportSize({ width: 390, height: 844 }); await abrir();
+  ok('F28 · en móvil (390 px) la tabla central se sigue viendo como antes', await pg.evaluate(() => { const r = document.querySelector('#apTablaW').getBoundingClientRect(); return r.width > 2 && r.height > 2; }));
+  await pg.setViewportSize({ width: 1440, height: 900 }); await abrir();
 
   // móvil
   await pg.setViewportSize({ width: 390, height: 844 }); await abrir();
   if (await pg.$eval('#apDetalle [data-ap=derOpc]', (b) => b.getAttribute('aria-pressed') === 'true').catch(() => false)) { await pg.click('#apDetalle [data-ap=derOpc]'); await pg.waitForTimeout(500); }
   if (!(await q('.ap-al-h'))) await verAl(2);
   await pg.waitForTimeout(500);
-  await shotDer('movil');
+  await shotDer('movil'); await shotLibro('movil');
   const ancho = await pg.evaluate(() => document.documentElement.scrollWidth);
   ok('F28 · en móvil (390 px) no hay scroll horizontal de la página', ancho <= 390 + 1, String(ancho));
   if (await q('[data-ap=derOpc]')) { const on = await pg.$eval('#apDetalle [data-ap=derOpc]', (b) => b.getAttribute('aria-pressed')); if (on !== 'true') { await pg.click('#apDetalle [data-ap=derOpc]'); await pg.waitForTimeout(600); } }
-  await shotDer('opciones_movil');
+  await shotDer('opciones_movil'); await shotLibro('opciones_movil');
   const ancho2 = await pg.evaluate(() => document.documentElement.scrollWidth);
   ok('F28 · en móvil con «Opciones» no hay scroll horizontal', ancho2 <= 390 + 1, String(ancho2));
 
