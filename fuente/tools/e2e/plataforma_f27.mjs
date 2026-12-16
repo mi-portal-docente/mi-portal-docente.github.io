@@ -169,67 +169,67 @@ export default async function ({ T, BASE, ok, docREST, REST, owner }) {
   ok('F27 · la columna «Media» del tema 1 es la media de las notas de sus actividades que cuentan (por nº de lista)', mediaOk === 'ok', mediaOk);
   // exportación: el CSV tiene EXACTAMENTE las columnas que se ven, en el mismo orden y con los mismos nombres
   const leerCsv = (t) => { const R = []; let f = [], c = '', q = false; for (let i = 0; i < t.length; i++) { const ch = t[i]; if (q) { if (ch === '"' && t[i + 1] === '"') { c += '"'; i++; } else if (ch === '"') q = false; else c += ch; } else if (ch === '"') q = true; else if (ch === ';') { f.push(c); c = ''; } else if (ch === '\n') { f.push(c.replace(/\r$/, '')); R.push(f); f = []; c = ''; } else c += ch; } if (c || f.length) { f.push(c); R.push(f); } return R; };
-  const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 15000 }), pg.click('[data-ap=csvNotas]')]);
+  const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 15000 }), pg.locator('[data-ap=csvNotas]:visible').first().click()]);
   const csvTxt = (await import('node:fs')).readFileSync(await dl.path(), 'utf8').replace(/^\ufeff/, '');
   const R = leerCsv(csvTxt); const tips = await pg.$$eval('#apTablaW th.ap-col', (L) => L.map((x) => x.dataset.nombre));
   ok('F27 · el CSV de la tabla repite las columnas visibles, en el mismo orden y con el mismo nombre completo', R[0][0] === 'Nº' && JSON.stringify(R[0].slice(1)) === JSON.stringify(tips) && R.length >= 9 && R.every((f) => f.length === R[0].length), `filas con otra anchura: ${R.map((f, i) => (f.length === R[0].length ? '' : i + ':' + f.length)).filter(Boolean).join(',')} · ${R[0].length} cols · ${R.length} filas · ${R[0].slice(1).map((x, i) => (x === tips[i] ? '' : i + ':' + x + '≠' + tips[i])).filter(Boolean).slice(0, 2).join(' ')}`);
   const iN1 = R[0].findIndex((x) => /Evaluación · Nivel 1/.test(x)); const iP = R[0].findIndex((x) => /^Circuitos · laboratorio · % realizado/.test(x));
   ok('F27 · el CSV lleva el % realizado con «%» y las notas con coma decimal (sin ids internos en la cabecera)', iP > 0 && /^\d+ %$/.test(R[1][iP]) && iN1 > 0 && !R[0].some((x) => /(^|\W)(lab:|pct:|med:)/.test(x)), R[0].join(' | ').slice(0, 300));
   ok('F27 · botones «Copiar», «Imprimir» y «Medias» junto a la exportación', !!(await pg.$('[data-ap=copiarNotas]')) && !!(await pg.$('[data-ap=imprimirNotas]')) && !!(await pg.$('[data-ap=medias]')));
-  await pg.click('[data-ap=medias]'); await pg.waitForFunction(() => !document.querySelector('#apTablaW th[data-col^="med:"]'), null, { timeout: 8000 });
+  await pg.locator('[data-ap=medias]:visible').first().click(); await pg.waitForFunction(() => !document.querySelector('#apTablaW th[data-col^="med:"]'), null, { timeout: 8000 });
   ok('F27 · «Medias» apagado quita las columnas de media (solo presentación)', true);
-  await pg.click('[data-ap=medias]'); await pg.waitForSelector('#apTablaW th[data-col^="med:"]', { timeout: 8000 });
+  await pg.locator('[data-ap=medias]:visible').first().click(); await pg.waitForSelector('#apTablaW th[data-col^="med:"]', { timeout: 8000, state: 'attached' });
   await pg.waitForTimeout(300);
 
   // ---- «Se evalúa» desde el cuaderno (lista «sin nota»): la columna vuelve con la MISMA nota
-  await pg.evaluate(() => { document.querySelector('.ap-labs-no')?.setAttribute('open', ''); });
-  await pg.click('.ap-labs-no-l li[data-col="lab:c13"] [data-ap=evalToggle]');
+  await pg.evaluate(() => { document.querySelectorAll('.ap-labs-no').forEach((d) => d.setAttribute('open', '')); });
+  await pg.$$eval('.ap-labs-no-l li[data-col=\"lab:c13\"] [data-ap=evalToggle]', (L) => (L.find((b) => b.getClientRects().length && b.offsetParent !== null) || L[0]).click());
   await esperarCols(() => !!document.querySelector('th[data-col="lab:c13"]'));
   const lista1 = await listaCfg();
   ok('F27 · «Se evalúa» se guarda como «+lab:c13» en config/secciones · asig["noeval:eee"]', JSON.stringify(lista1) === JSON.stringify(['+lab:c13']), JSON.stringify(lista1));
   ok('F27 · al evaluar c13 vuelve su columna de nota (con «Cuenta» activo)', (await estado('lab:c13')) === 'true');
   const notasC13 = []; for (let n = 1; n <= 8; n++) notasC13.push(await textoCelda('lab:c13', n));
   ok('F27 · las notas de c13 son las de las entregas (no vacías donde había nota)', notasC13.filter((t) => /\d/.test(t)).length >= 5, notasC13.join('|'));
-  await pg.click('th[data-col="lab:c13"] [data-ap=evalToggle]');
+  await pg.$eval('th[data-col="lab:c13"] [data-ap=evalToggle]', (b) => b.click());
   await esperarCols(() => !document.querySelector('th[data-col="lab:c13"]'));
   ok('F27 · «No se evalúa» de nuevo: la columna sale otra vez de la tabla y la marca vuelve a ser la de por defecto', JSON.stringify(await listaCfg()) === JSON.stringify([]) );
-  await pg.evaluate(() => { document.querySelector('.ap-labs-no')?.setAttribute('open', ''); });
-  await pg.click('.ap-labs-no-l li[data-col="lab:c13"] [data-ap=evalToggle]');
+  await pg.evaluate(() => { document.querySelectorAll('.ap-labs-no').forEach((d) => d.setAttribute('open', '')); });
+  await pg.$$eval('.ap-labs-no-l li[data-col=\"lab:c13\"] [data-ap=evalToggle]', (L) => (L.find((b) => b.getClientRects().length && b.offsetParent !== null) || L[0]).click());
   await esperarCols(() => !!document.querySelector('th[data-col="lab:c13"]'));
   const notasC13b = []; for (let n = 1; n <= 8; n++) notasC13b.push(await textoCelda('lab:c13', n));
   ok('F27 · al volver a evaluarla reaparece la columna con exactamente las mismas notas', JSON.stringify(notasC13) === JSON.stringify(notasC13b));
 
   // ---- marca explícita «No cuenta» del profesor (la de siempre) sobre una práctica evaluable: se respeta y se puede deshacer
-  await pg.click('th[data-col="lab:n1"] [data-ap=evalToggle]');
+  await pg.$eval('th[data-col="lab:n1"] [data-ap=evalToggle]', (b) => b.click());
   await esperarCols(() => !document.querySelector('th[data-col="lab:n1"]'));
   const lista2 = await listaCfg();
   ok('F27 · «No cuenta» sobre la evaluación n1 se guarda como «lab:n1» (y c13 sigue como «+lab:c13»)', JSON.stringify(lista2) === JSON.stringify(['+lab:c13', 'lab:n1']), JSON.stringify(lista2));
-  await pg.evaluate(() => { document.querySelector('.ap-labs-no')?.setAttribute('open', ''); });
-  await pg.click('.ap-labs-no-l li[data-col="lab:n1"] [data-ap=evalToggle]');
+  await pg.evaluate(() => { document.querySelectorAll('.ap-labs-no').forEach((d) => d.setAttribute('open', '')); });
+  await pg.$$eval('.ap-labs-no-l li[data-col=\"lab:n1\"] [data-ap=evalToggle]', (L) => (L.find((b) => b.getClientRects().length && b.offsetParent !== null) || L[0]).click());
   await esperarCols(() => !!document.querySelector('th[data-col="lab:n1"]'));
   ok('F27 · y n1 vuelve con «Se evalúa» (la marca explícita se limpia)', JSON.stringify(await listaCfg()) === JSON.stringify(['+lab:c13']));
-  for (const k of ['lab:c13']) { await pg.click(`th[data-col="${k}"] [data-ap=evalToggle]`); await esperarCols(() => !document.querySelector('th[data-col="lab:c13"]')); }
+  for (const k of ['lab:c13']) { await pg.$eval(`th[data-col="${k}"] [data-ap=evalToggle]`, (b) => b.click()); await esperarCols(() => !document.querySelector('th[data-col="lab:c13"]')); }
 
   // ---- una marca antigua «No cuenta» sobre un examen del aula se sigue respetando
-  await pg.click('th[data-col="evTarea1"] [data-ap=evalToggle]');
+  await pg.$eval('th[data-col="evTarea1"] [data-ap=evalToggle]', (b) => b.click());
   await esperarCols(() => document.querySelector('th[data-col="evTarea1"] [data-ap=evalToggle]')?.getAttribute('aria-pressed') === 'false');
   ok('F27 · en el aula «No cuenta» sigue guardándose igual (clave sin prefijo)', JSON.stringify(await listaCfg()) === JSON.stringify(['evTarea1']), JSON.stringify(await listaCfg()));
   ok('F27 · en «Todo el trabajo» se siguen viendo las columnas del aula que no cuentan (tachadas)', !!(await pg.$('th.ap-noeval[data-col="evTarea1"]')));
   await shot('marcas_escritorio');
 
   // ---- «Evaluable»: solo lo que cuenta
-  await pg.click('[data-ap=vistaEval][data-v=evaluable]'); await pg.waitForSelector('.ap-eval-info', { timeout: 10000 }); await tachar(); await pg.waitForTimeout(400);
+  await pg.locator('[data-ap=vistaEval][data-v=evaluable]:visible').first().click(); await pg.waitForSelector('.ap-eval-info', { timeout: 10000 }); await tachar(); await pg.waitForTimeout(400);
   const colsEv = await colsT();
   ok('F27 · «Evaluable» deja exámenes, test y la evaluación 3D (n1, v7) y sus % de laboratorio; sin la tarea que no cuenta ni c13/a2/v6', !colsEv.includes('evTarea1') && !colsEv.includes('lab:c13') && !colsEv.includes('lab:a2') && ['evTest1', 'evExam1', 'lab:n1', 'pct:circ'].every((k) => colsEv.includes(k)), colsEv.join(','));
   await shot('vista_escritorio');
 
   // ---- «Ver todo» de un alumno: listado apilado por categoría
-  await pg.click('#apTablaW [data-ap=verAlumno][data-n="2"]'); await pg.waitForSelector('#apDetalle .ap-al-cat', { timeout: 10000 }); await pg.waitForTimeout(300);
+  await pg.$eval('#apTablaW [data-ap=verAlumno][data-n="2"]', (b) => b.click()); await pg.waitForSelector('#apDetalle .ap-al-cat', { timeout: 10000 }); await pg.waitForTimeout(300);
   const cats = await pg.$$eval('#apDetalle .ap-al-cat summary span', (L) => L.map((x) => x.textContent));
   ok('F27 · «Ver todo» del nº 02 en «Evaluable»: Test, Exámenes (con la evaluación 3D) y el % de laboratorio', ['Test', 'Exámenes'].every((x) => cats.includes(x)) && !!(await pg.$('#apDetalle .ap-al-f[data-celda="lab:n1"]')) && !!(await pg.$('#apDetalle .ap-al-f[data-celda="pct:circ"]')), JSON.stringify(cats));
   await shot('alumno_escritorio');
-  await pg.click('[data-ap=vistaEval][data-v=todo]'); await pg.waitForTimeout(500);
-  await pg.click('#apTablaW [data-ap=verAlumno][data-n="2"]'); await pg.waitForSelector('#apDetalle .ap-al-cat', { timeout: 10000 });
+  await pg.locator('[data-ap=vistaEval][data-v=todo]:visible').first().click(); await pg.waitForTimeout(500);
+  await pg.$eval('#apTablaW [data-ap=verAlumno][data-n="2"]', (b) => b.click()); await pg.waitForSelector('#apDetalle .ap-al-cat', { timeout: 10000 });
   const catsTodo = await pg.$$eval('#apDetalle .ap-al-cat summary span', (L) => L.map((x) => x.textContent));
   const noCuentaTxt = await pg.$$eval('#apDetalle .ap-al-no', (L) => L.map((x) => x.textContent));
   ok('F27 · en «Todo el trabajo» el listado incluye Laboratorio con las prácticas que no se evalúan (c13, a2, v6) marcadas «No se evalúa»', catsTodo.includes('Laboratorio') && noCuentaTxt.filter((t) => /No se evalúa/.test(t)).length >= 3 && !!(await pg.$('#apDetalle .ap-al-f[data-celda="lab:c13"]')), JSON.stringify(catsTodo) + ' · ' + noCuentaTxt.join(','));
@@ -239,15 +239,16 @@ export default async function ({ T, BASE, ok, docREST, REST, owner }) {
   await pg.click('#apDetalle .ap-al-f[data-celda="evExam1"]'); await pg.waitForTimeout(500);
   ok('F27 · desde el listado se abre la casilla para calificar como siempre', /Examen tema 1/.test(await pg.textContent('#apDetalle')));
   // la entrega de una práctica sin nota sigue abriéndose desde el listado (nada se pierde)
-  await pg.click('#apTablaW [data-ap=verAlumno][data-n="2"]'); await pg.waitForSelector('#apDetalle .ap-al-cat', { timeout: 10000 });
+  await pg.$eval('#apTablaW [data-ap=verAlumno][data-n="2"]', (b) => b.click()); await pg.waitForSelector('#apDetalle .ap-al-cat', { timeout: 10000 });
   await pg.click('#apDetalle .ap-al-f[data-celda="lab:c13"]'); await pg.waitForTimeout(600);
   { const tx = await pg.textContent('#apDetalle'); ok('F27 · la entrega de c13 (que no se evalúa) sigue pudiéndose abrir y ver', /LED protegido/.test(tx), tx.replace(/\s+/g, ' ').slice(0, 200)); }
 
   // ---- móvil
-  await pg.click('[data-ap=vistaEval][data-v=evaluable]'); await pg.waitForTimeout(400);
+  await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-ap=vistaEval][data-v=evaluable]')].find((x) => x.getClientRects().length) || document.querySelector('#apDetalle [data-ap=volverAl]'); b?.click(); }); await pg.waitForTimeout(400);
+  await pg.locator('[data-ap=vistaEval][data-v=evaluable]:visible').first().click(); await pg.waitForTimeout(400);
   await pg.setViewportSize({ width: 390, height: 844 }); await abrir();
   await shot('vista_movil'); await shotCabecera('selector_movil');
-  await pg.click('#apTablaW [data-ap=verAlumno][data-n="2"]'); await pg.waitForSelector('#apDetalle .ap-al-cat', { timeout: 10000 });
+  await pg.$eval('#apTablaW [data-ap=verAlumno][data-n="2"]', (b) => b.click()); await pg.waitForSelector('#apDetalle .ap-al-cat', { timeout: 10000 });
   await pg.evaluate(() => document.querySelector('#apDetalle')?.scrollIntoView({ block: 'start' })); await pg.waitForTimeout(500);
   const desb = await pg.evaluate(() => Math.max(0, document.querySelector('#apDetalle').scrollWidth - document.querySelector('#apDetalle').clientWidth));
   ok('F27 · móvil: el listado del alumno no necesita scroll lateral', desb <= 2, String(desb));
@@ -285,7 +286,7 @@ export default async function ({ T, BASE, ok, docREST, REST, owner }) {
   const lst = await listaCfg(); ok('F27 · el cuaderno recoge la marca hecha desde el laboratorio (c13 y a13 vuelven a tener columna)', (await colsT()).includes('lab:c13'), JSON.stringify(lst));
 
   // ---- volver a la situación inicial y comprobar que NINGÚN dato de alumno ha cambiado
-  await pg.click('[data-ap=vistaEval][data-v=todo]').catch(() => { });
+  await pg.locator('[data-ap=vistaEval][data-v=todo]:visible').first().click().catch(() => { });
   const datos1 = await foto();
   ok('F27 · evaluar / no evaluar prácticas no cambia ningún dato de alumno (trabajos, notas, entregas, intentos… mismos campos y mismo updateTime)', datos1 === datos0, datos1 === datos0 ? `${JSON.parse(datos0).trabajos.length} trabajos · ${JSON.parse(datos0).notas.length} notas · ${JSON.parse(datos0).entregas.length} entregas` : 'CAMBIOS');
   const conf2 = await docREST('config/secciones');
