@@ -106,7 +106,7 @@ Adafruit SH110X 2.1.15, Adafruit GFX 1.13.0, Adafruit BMP280 3.0.0 (+ Unified Se
 P8 usa ledcAttach(): requiere core esp32 3.x.
 
 LIBRERÍAS DE TERCEROS (aula virtual · MIT, BSD o Apache; SIL OFL 1.1 en tipografías, autorizado por Pablo)
-- Firebase JS SDK (Apache-2.0), three.js (MIT), iconos Lucide (ISC, equivalente a MIT).
+- Firebase JS SDK (Apache-2.0; incluye App Check, que va apagado hasta poner la clave), three.js (MIT), iconos Lucide (ISC, equivalente a MIT).
 - Exportación .docx del editor de documentos: código propio (sin librería).
 - pdf.js 3.11.174 de Mozilla (Apache-2.0): visor de PDF del portal, en vendor/pdfjs/ (licencia en LICENCIA.txt).
 - Visor 3D: cargadores STL y GLTF y OrbitControls de three.js (MIT), dentro de js/app.js.
@@ -264,3 +264,21 @@ ESCAPE ROOM «RUMBO AL EMPLEO» · SOLO SE ABRE CON LA TAREA ASIGNADA Y RESULTAD
   firebase-config.js ni en firestore.rules (nada que desplegar). Sin librerías nuevas (PDF con la impresión del navegador).
 - Pruebas: escape_acceso_test.mjs (unitarias) y e2e/run_escape_acceso.sh (emuladores propios: firebase.acceso.json, 8421/9421).
   Los e2e antiguos del escape (qa, e5, final, final_sinreglas, profe) ahora asignan antes la tarea con e2e/escape_tarea_semilla.mjs.
+
+APP CHECK (ANTI-ROBOTS) · CÓMO LO ACTIVA EL PROFESOR (rama grok-mejoras-dic, 16/12/2026)
+Comprueba con reCAPTCHA (invisible: el alumnado no tiene que resolver nada) que las peticiones a Firestore y al inicio de
+sesión salen del portal y no de un robot. Viene APAGADO: mientras js/app-check-config.js tenga claveSitio vacía, la web
+funciona exactamente igual que antes. La clave NO va en js/firebase-config.js. Nunca se activa con los emuladores.
+ 1. Google Cloud console (mismo proyecto que Firebase) › Fraud Defense / reCAPTCHA › «Crear clave»:
+    tipo «Web», dominio mi-portal-docente.github.io (y el propio, si se usa otro), SIN «casilla de verificación»
+    (checkbox) y sin desactivar la verificación de dominio. No añadas localhost. Copia el ID de la clave.
+    (Si lo pide, activa la API de reCAPTCHA Enterprise; los primeros 10 000 usos al mes son gratis.)
+ 2. Firebase console › Seguridad › App Check › Apps › la app web › «reCAPTCHA Enterprise» › pega la clave › Guardar.
+ 3. En js/app-check-config.js pon esa clave en claveSitio (proveedor: 'enterprise') y publica la web.
+    (Alternativa: reCAPTCHA v3 desde google.com/recaptcha/admin; en Firebase se pone la clave SECRETA y aquí la de sitio,
+    con proveedor: 'v3'.)
+ 4. Espera unos días mirando App Check › Cloud Firestore y Authentication: las peticiones tienen que salir «verificadas».
+ 5. Solo entonces pulsa «Aplicar» (Enforce) en Cloud Firestore y en Authentication (tarda hasta 15 minutos).
+    No lo apliques antes de publicar la web con la clave: dejaría fuera a todo el mundo. Para deshacerlo: «Dejar de aplicar».
+Pruebas: fuente/tools/appcheck_test.mjs (apagado por defecto, nunca con emuladores, enterprise o v3).
+
