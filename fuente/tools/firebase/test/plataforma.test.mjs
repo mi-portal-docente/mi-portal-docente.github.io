@@ -534,7 +534,28 @@ describe('P4 · Prueba sin elementos externos', () => {
     await assertFails(getDoc(doc(anon('a7'), 'codigosPrueba/itemE01')));
     await assertSucceeds(getDoc(doc(profe(), 'codigosPrueba/itemE01')));
     await assertFails(setDoc(doc(profe(), 'codigosPrueba/itemE01'), { codigo: '12a4', fecha: 1 }));
-    await assertSucceeds(setDoc(doc(profe(), 'codigosPrueba/itemE01'), { codigo: '0007', fecha: 2 }));
+    await assertFails(setDoc(doc(profe(), 'codigosPrueba/itemE01'), { codigo: '0007', fecha: 2 }), 'los nuevos, de 6 cifras como mínimo');
+    await assertFails(setDoc(doc(profe(), 'codigosPrueba/itemE01'), { codigo: '123456789', fecha: 2 }));
+    await assertSucceeds(setDoc(doc(profe(), 'codigosPrueba/itemE01'), { codigo: '000007', fecha: 2 }));
+    await assertSucceeds(setDoc(doc(profe(), 'codigosPrueba/itemE01'), { codigo: '12345678', fecha: 3 }));
+  });
+  test('transición: un código de 4 cifras ya guardado sigue desbloqueando; uno de 6 también', async () => {
+    await preparar(); const db = anon('a7');
+    await assertSucceeds(setDoc(doc(db, ruta), P())); await assertSucceeds(updateDoc(doc(db, ruta), { bloqueado: true, nBloqueos: 1, fecha: serverTimestamp() }));
+    await assertSucceeds(updateDoc(doc(db, ruta), { bloqueado: false, codigo: '4821', fecha: serverTimestamp() }));
+    await assertSucceeds(setDoc(doc(profe(), 'codigosPrueba/itemE01'), { codigo: '482105', fecha: 2 }));
+    await assertSucceeds(updateDoc(doc(db, ruta), { bloqueado: true, nBloqueos: 2, fecha: serverTimestamp() }));
+    await assertFails(updateDoc(doc(db, ruta), { bloqueado: false, codigo: '4821', fecha: serverTimestamp() }), 'el de 4 ya no vale');
+    await assertSucceeds(updateDoc(doc(db, ruta), { bloqueado: false, codigo: '482105', fecha: serverTimestamp() }));
+  });
+  test('el código caduca al cerrar el examen (con 2 min de margen)', async () => {
+    await preparar(); const db = anon('a7');
+    await assertSucceeds(setDoc(doc(db, ruta), P())); await assertSucceeds(updateDoc(doc(db, ruta), { bloqueado: true, nBloqueos: 1, fecha: serverTimestamp() }));
+    await assertSucceeds(setDoc(doc(profe(), 'codigosPrueba/itemE01'), { codigo: '482105', fecha: 2, hasta: ahora() - 5 * 60e3 }));
+    await assertFails(updateDoc(doc(db, ruta), { bloqueado: false, codigo: '482105', fecha: serverTimestamp() }), 'examen cerrado hace 5 min');
+    await assertSucceeds(setDoc(doc(profe(), 'codigosPrueba/itemE01'), { codigo: '482105', fecha: 3, hasta: ahora() - 60e3 }));
+    await assertSucceeds(updateDoc(doc(db, ruta), { bloqueado: false, codigo: '482105', fecha: serverTimestamp() }), 'dentro del margen de 2 min');
+    await assertFails(setDoc(doc(profe(), 'codigosPrueba/itemE01'), { codigo: '482105', fecha: 4, hasta: 'mañana' }));
   });
   test('crear desbloqueada; bloquear suma 1; no puede bajar el contador ni desbloquearse sin código', async () => {
     await preparar(); const db = anon('a7');

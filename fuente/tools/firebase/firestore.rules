@@ -75,7 +75,7 @@ rules_version = '2';
 //   --- protección de evidencias (Claude, P1-P4) ---
 //   config/limpieza     ventana de limpieza de un curso cerrado hace > 180 días    profesor
 //   trabajos/{id}/copias/{c01..c20}  copias congeladas (bytes + SHA-256 comprobado) el alumno añade; nadie borra
-//   codigosPrueba/{item} código de 4 cifras para desbloquear                       SOLO profesor
+//   codigosPrueba/{item} código de 6 a 8 cifras para desbloquear (los de 4 ya guardados siguen valiendo hasta usarse)   SOLO profesor
 //   pruebas/{item_grupo_nº} estado de bloqueo de la «prueba sin elementos externos»   alumno / profesor
 //  El alumno se identifica SOLO por grupo + nº de lista + un PIN que
 //  elige él (se guarda su hash SHA-256, nunca el PIN). Sin nombres.
@@ -717,8 +717,11 @@ service cloud.firestore {
     match /codigosPrueba/{item} {
       allow read, delete: if esProfesor();
       allow create, update: if esProfesor()
-        && request.resource.data.keys().hasOnly(['codigo', 'fecha'])
-        && request.resource.data.codigo is string && request.resource.data.codigo.matches('^[0-9]{4}$')
+        && request.resource.data.keys().hasOnly(['codigo', 'fecha', 'hasta'])
+        && (!('hasta' in request.resource.data) || esNumero(request.resource.data.hasta))
+        // Segunda vuelta grok-mejoras-dic: los códigos nuevos tienen de 6 a 8 cifras. Uno de 4 ya guardado sigue valiendo
+        // para desbloquear (se compara tal cual) hasta que se usa o el profesor pide otro.
+        && request.resource.data.codigo is string && request.resource.data.codigo.matches('^[0-9]{6,8}$')
         && esNumero(request.resource.data.fecha);
     }
     match /pruebas/{id} {
@@ -748,7 +751,10 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bloqueado', 'fecha', 'codigo', 'porProfesor'])
             && request.resource.data.get('porProfesor', false) == false
             && exists(ruta('codigosPrueba', request.resource.data.item))
-            && request.resource.data.codigo == get(ruta('codigosPrueba', request.resource.data.item)).data.codigo)
+            && request.resource.data.codigo == get(ruta('codigosPrueba', request.resource.data.item)).data.codigo
+            // el código caduca al cerrar el examen: «hasta» (ms) lo guarda el panel con el código; +2 min de margen, como
+            // las respuestas. Sin «hasta» (tareas o códigos de antes) no caduca. (No se lee examenes/: límite de lecturas.)
+            && request.time.toMillis() <= get(ruta('codigosPrueba', request.resource.data.item)).data.get('hasta', 9007199254740991) + 120000)
         );
       allow update: if esProfesor()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bloqueado', 'fecha', 'porProfesor'])
