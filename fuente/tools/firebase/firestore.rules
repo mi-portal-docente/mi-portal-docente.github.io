@@ -37,8 +37,10 @@ rules_version = '2';
 //                        titulo, fecha, datos, nota, comentario}
 //   --- aula virtual (biblioteca, cursos escolares, tareas y exámenes) ---
 //   cursos/{id}         {nombre, asignaturas, activo, pesos, creado}   solo profesor
-//   pines/{grupo_nº}    {h, creado}  hash del PIN privado del alumno   profesor; el alumno
-//                                    solo puede comprobar el suyo (get si coincide)
+//   pines/{grupo_nº}    {h, creado, pendiente?, confirmado?}  hash del PIN privado del alumno   profesor; el alumno
+//                                    solo puede comprobar el suyo (get si coincide). pendiente = alta nueva
+//                                    sin confirmar (solo con config/altas.confirmar); los de antes no lo llevan
+//   config/altas        {confirmar}  el profesor pide confirmar las altas nuevas          solo profesor
 //   items/{id}          tareas, materiales, proyectos y exámenes (SIN
 //                       respuestas correctas)                         profesor; alumno: los
 //                                                                     publicados para su grupo
@@ -148,7 +150,17 @@ service cloud.firestore {
         && sesionOk(get(ruta('sesiones', request.auth.uid)).data);
     }
     function sesionOk(s) {
-      return s.revocada == false && codigoVigente(s.codigo, s.grupo) && !bloqueado(s);
+      return s.revocada == false && codigoVigente(s.codigo, s.grupo) && !bloqueado(s) && !altaPendiente(s);
+    }
+    // Alta nueva sin confirmar por el profesor (pines/{grupo_nº}.pendiente == true): como un bloqueo hasta que la confirme.
+    // Los PIN de antes no tienen el campo, así que el alumnado ya dado de alta sigue igual.
+    function altaPendiente(s) {
+      return exists(ruta('pines', s.grupo + '_' + string(s.numero)))
+        && get(ruta('pines', s.grupo + '_' + string(s.numero))).data.get('pendiente', false) == true;
+    }
+    // config/altas.confirmar: el profesor quiere confirmar las altas nuevas (apagado si no existe).
+    function confirmarAltas() {
+      return exists(ruta('config', 'altas')) && get(ruta('config', 'altas')).data.get('confirmar', false) == true;
     }
     // Nº de lista bloqueado por el profesor (bloqueos/{grupo_nº}): sin acceso a nada.
     function bloqueado(s) {
@@ -258,6 +270,13 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['activas', 'asig'])
         && (!('activas' in request.resource.data) || listaCorta(request.resource.data.activas, 20))
         && (!('asig' in request.resource.data) || (request.resource.data.asig is map && request.resource.data.asig.size() <= 20));
+    }
+    // Segunda vuelta grok-mejoras-dic: confirmar las altas nuevas del alumnado (lista de altas pendientes del panel).
+    match /config/altas {
+      allow read: if esProfesor();
+      allow write: if esProfesor()
+        && request.resource.data.keys().hasOnly(['confirmar'])
+        && request.resource.data.confirmar is bool;
     }
     match /config/{otro} {
       allow read, write: if false;
@@ -485,11 +504,20 @@ service cloud.firestore {
         || (esAnonimo() && exists(ruta('sesiones', request.auth.uid))
             && id == idAlumno(miSesion()) && resource.data.h == miSesion().pin);
       allow list, delete: if esProfesor();
+      //  · con config/altas.confirmar, el alta nueva entra PENDIENTE (pendiente: true) y el profesor la confirma
+      //    (pendiente: false + confirmado) o la rechaza (borra el PIN). Sin el interruptor, como siempre.
       allow create: if sesionValida()
         && id == idAlumno(miSesion())
-        && request.resource.data.keys().hasOnly(['h', 'creado'])
+        && request.resource.data.keys().hasOnly(['h', 'creado', 'pendiente'])
         && request.resource.data.h == miSesion().pin
-        && request.resource.data.creado == request.time;
+        && request.resource.data.creado == request.time
+        && request.resource.data.get('pendiente', true) == true
+        && (!confirmarAltas() || request.resource.data.get('pendiente', false) == true);
+      allow update: if esProfesor()
+        && resource.data.get('pendiente', false) == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pendiente', 'confirmado'])
+        && request.resource.data.pendiente == false
+        && request.resource.data.confirmado == request.time;
     }
 
     // cursos/{id}: curso escolar (2026/27…) con las asignaturas que se imparten.
