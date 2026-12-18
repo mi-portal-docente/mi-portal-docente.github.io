@@ -312,7 +312,7 @@ function coverHTML() {
     <a class="btn-enter" href="#asignaturas">${alumno ? 'Entrar al curso' : prof ? 'Curso' + (cursoProf() ? ' ' + esc(cursoProf().curso) : '') : 'Entrar'} <span aria-hidden="true">→</span></a>
     ${prof ? '<div class="cov-links"><a href="#biblioteca">🗂 Biblioteca: todas las asignaturas</a><a href="#panel">⚙️ Panel del profesor</a></div>' : ''}
   </main>
-  <div class="cov-foot">Trabajo de clase · Tablón · Laboratorios 3D · Actividades de clase<span class="cov-cred"> · <a href="#eee/vivienda/creditos">Créditos de las fotos</a></span></div>`;
+  <div class="cov-foot">Trabajo de clase · Tablón · Simuladores · Actividades de clase<span class="cov-cred"> · <a href="#eee/vivienda/creditos">Créditos de las fotos</a></span></div>`;
 }
 // Asignaturas que ve cada uno: alumno → las de su grupo; profesor → las de su curso escolar activo;
 // sin Firebase (código de clase) → toda la biblioteca.
@@ -371,7 +371,7 @@ async function accionCurso(b) {
 }
 function setCrumbs() {
   const L = state.lesson;
-  $('#crumbs').innerHTML = `<a href="#inicio">Inicio</a> › <a href="#asignaturas">Asignaturas</a> › ` + `<a href="#asig/eee">${esc(SUBJ.nombre)}</a> › <a href="#asig/eee/laboratorio">Laboratorio</a> › ` + (L ? `<a href="#eee/esp32">ESP32</a> › <span>Proyecto ${L.n}: ${esc(L.title)}</span>` : `<span>ESP32</span>`);
+  $('#crumbs').innerHTML = `<a href="#inicio">Inicio</a> › <a href="#asignaturas">Asignaturas</a> › ` + `<a href="#asig/eee">${esc(SUBJ.nombre)}</a> › <a href="#asig/eee/laboratorio">Simuladores</a> › ` + (L ? `<a href="#eee/esp32">ESP32</a> › <span>Proyecto ${L.n}: ${esc(L.title)}</span>` : `<span>ESP32</span>`);
 }
 let lab = null, viv = null, act = null, curScreen = undefined;
 function showScreen(name, arg) {
@@ -425,7 +425,7 @@ function abrirActividad(asig, id) {
   showScreen('act'); mostrarBarraAsig(asig, conSecciones(asig) ? 'laboratorio' : 'actividades');
   if (act) act.destruir();
   const a = asignatura(asig); const P = portal(); const url = examen ? enlaceExamen(def) : enlaceActividad(def);
-  const cab = `<nav class="crumbs static" aria-label="Estás en"><div><a href="#inicio">Inicio</a> › <a href="#asignaturas">Asignaturas</a> › <a href="#asig/${asig}">${esc(a.corto)}</a> › <a href="#asig/${asig}/${conSecciones(asig) ? 'laboratorio' : 'actividades'}">${conSecciones(asig) ? 'Laboratorio' : 'Actividades de clase'}</a> › <span aria-current="page">${examen ? 'Examen: ' : ''}${esc(def.titulo)}</span></div><div class="prof">${chip()}</div></nav>`;
+  const cab = `<nav class="crumbs static" aria-label="Estás en"><div><a href="#inicio">Inicio</a> › <a href="#asignaturas">Asignaturas</a> › <a href="#asig/${asig}">${esc(a.corto)}</a> › <a href="#asig/${asig}/${conSecciones(asig) ? 'laboratorio' : 'actividades'}">${conSecciones(asig) ? 'Simuladores' : 'Actividades de clase'}</a> › <span aria-current="page">${examen ? 'Examen: ' : ''}${esc(def.titulo)}</span></div><div class="prof">${chip()}</div></nav>`;
   act = new Actividad3D($('#act'), def, { cabecera: cab, volver: `#asig/${asig}/${conSecciones(asig) ? 'laboratorio' : 'actividades'}`, esProfesor: !!P?.esProfesor, examen, tarea: enlaceActividad(def),
     asignacion: () => P?.aula?.asignacionActividad?.(url) || null,
     entregar: (itemId, texto) => P.aula.entregarActividad(itemId, texto),
@@ -559,7 +559,7 @@ function buildUI() {
   <div id="aula" class="screen"></div>
   <header class="top">${brandHTML()}
     <div class="ttl"><div class="t1">Laboratorio <span>ESP32</span></div><div class="t2">${esc(SUBJ.nombre)} · ${esc(CENTRO.ciclo)}</div></div>
-    <nav aria-label="Laboratorio ESP32"><a href="#asignaturas" class="navb">Asignaturas</a><a href="#asig/eee/laboratorio" class="navb">Laboratorio</a><a href="#p1" class="navb">Empezar</a></nav></header>
+    <nav aria-label="Laboratorio ESP32"><a href="#asignaturas" class="navb">Asignaturas</a><a href="#asig/eee/laboratorio" class="navb">Simuladores</a><a href="#p1" class="navb">Empezar</a></nav></header>
   <div class="crumbs"><div id="crumbs"></div><div class="prof">Profesor: <b>${esc(SUBJ.profesor)}</b>${chip()}</div></div>
   <main>
     <section class="viewer"><div id="gl"></div><div id="labels"></div>

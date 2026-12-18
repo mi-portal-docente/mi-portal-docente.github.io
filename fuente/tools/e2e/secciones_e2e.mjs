@@ -99,7 +99,7 @@ try {
   await P.pg.waitForSelector('#asTrabajo .sg-caja', { timeout: 20000 });
   ok('profesor: por defecto «Gestión»', (await hash(P.pg)) === '#asig/eee/gestion');
   const tp = await pestañas(P.pg);
-  ok('profesor: Avisos · Teoría · Ejercicios y tareas · Test · Exámenes · Laboratorio · Gestión', tp.join('|') === 'Avisos|Teoría|Ejercicios y tareas|Test|Exámenes|Laboratorio|Gestión', tp.join('|'));
+  ok('profesor: Avisos · Teoría · Ejercicios y tareas · Test · Exámenes · Simuladores · Gestión', tp.join('|') === 'Avisos|Teoría|Ejercicios y tareas|Test|Exámenes|Simuladores|Gestión', tp.join('|'));
   ok('Gestión: grupos y seguimiento, filtros por estado, programación y botones de importar', !!(await P.pg.$('#asTrabajo .org-chips')) && /Grupo y alumnos/.test(await P.pg.textContent('#asig')) && /Programación de la asignatura/.test(await P.pg.textContent('#asig')) && !!(await P.pg.$('#asTrabajo [data-cl=importarJSON]')));
   const cards = await P.pg.$$eval('#asTrabajo .gs-nav-b', (l) => l.map((x) => x.dataset.s).join(','));
   ok('Gestión: apartados Grupo y alumnos, Calificaciones, Asignaturas visibles, Exportar e importar, Ajustes', cards === 'grupo,calificaciones,asignaturas,exportar,ajustes', cards);
@@ -174,6 +174,8 @@ try {
   ok('Laboratorio: laboratorios 3D junto a la etiqueta de temas (derecha) y los temas debajo', !!lay && lay.aLadoX && lay.encima && lay.mismaFila, JSON.stringify(lay));
   ok('Laboratorio: la barra «Candados para el grupo» tiene las esquinas redondeadas como las tarjetas del kit (≥ 24 px)', !!lay && lay.rad >= 24 && lay.rad === lay.radTarjeta, JSON.stringify(lay));
   ok('Laboratorio: sigue habiendo candado en cada laboratorio y selector de grupo', (await P.pg.locator('.ap-card [data-lclock]').count()) >= 3 && (await P.pg.locator('#asTrabajo .lc-bar select[data-lcgrupo]').count()) >= 1);
+  ok('Simuladores: laboratorios 3D y actividades 3D en una sola categoría (sin «Actividades 3D» aparte)', (await P.pg.locator('#asTrabajo #asLab3d h2').innerText()).includes('Simuladores') && !(await P.pg.$('#asAct3d')));
+  await P.pg.screenshot({ path: CAP + 'v5_profesor_simuladores.png', fullPage: true });
   ok('Test vacío: mensaje claro', (await P.pg.goto(BASE + '#asig/eee/test'), await P.pg.waitForSelector('#asTrabajo .cl-vacio', { timeout: 15000 }), /Todavía no hay nada en «Test»/.test(await P.pg.textContent('#asTrabajo'))));
   // enlaces antiguos
   await P.pg.goto(BASE + '#asig/eee/trabajo'); await P.pg.waitForFunction(() => location.hash === '#asig/eee/gestion', null, { timeout: 10000 });

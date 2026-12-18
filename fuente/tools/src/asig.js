@@ -1,7 +1,8 @@
 // Página única de cada asignatura (#asig/<id>/<pestaña>), igual se llegue desde el «Curso» o desde
 // la Biblioteca. Una sola barra de pestañas, como Classroom:
-//   Organización (solo profesor) · Trabajo de clase · Tablón (del alumno) · Laboratorio · Actividades de clase
-// Sin Firebase (modo código de clase) no hay aula: Programa · Laboratorio · Actividades de clase.
+//   Organización (solo profesor) · Trabajo de clase · Tablón (del alumno) · Simuladores · Actividades de clase
+// Sin Firebase (modo código de clase) no hay aula: Programa · Simuladores · Actividades de clase.
+// (18/12/2026: la pestaña «Laboratorio» se llama «Simuladores»; su id sigue siendo «laboratorio».)
 import { APARTADOS } from './subjects.js';
 import { asignatura } from './lms/biblioteca.js';
 import { programaHTML } from './lms/vistas-biblio.js';
@@ -19,11 +20,11 @@ export const PROFESOR = 'Pablo';
 export const laboratoriosDe = (asig) => (APARTADOS[asig] || []).map((a) => ({ ...a, href: a.enlace || `#${asig}/${a.id}` }));
 
 // v5 · Con las secciones activadas (EEE y Proyecto por defecto): Avisos · Teoría · Ejercicios y tareas ·
-// Test · Exámenes · Laboratorio (+ Gestión del profesor). Cada pestaña: [id, icono, nombre, contador].
+// Test · Exámenes · Simuladores (+ Gestión del profesor). Cada pestaña: [id, icono, nombre, contador].
 export const conSecciones = (id) => !!(id && portal()?.aula?.activa?.() && portal()?.aula?.secciones?.(id));
 export function pestañas(id) {
   const P = portal(); const aula = !!P?.aula?.activa?.(); const prof = !!P?.esProfesor;
-  if (!aula) return [['programa', '🗂', 'Programa'], ['laboratorio', '🔬', 'Laboratorio'], ['actividades', '🧩', 'Actividades de clase']];
+  if (!aula) return [['programa', '🗂', 'Programa'], ['laboratorio', '🔬', 'Simuladores'], ['actividades', '🧩', 'Actividades de clase']];
   const S = id ? P.aula.secciones?.(id) : null;
   if (S) {
     const n = P.aula.contadores?.(id) || {};
@@ -31,7 +32,7 @@ export function pestañas(id) {
     if (prof) T.push(['gestion', ic('settings'), 'Gestión', 0]);
     return T;
   }
-  return [['trabajo', '📚', 'Trabajo de clase'], ['tablon', '📣', prof ? 'Tablón del alumno' : 'Tablón'], ['laboratorio', '🔬', 'Laboratorio'], ['actividades', '🧩', 'Actividades de clase']];
+  return [['trabajo', '📚', 'Trabajo de clase'], ['tablon', '📣', prof ? 'Tablón del alumno' : 'Tablón'], ['laboratorio', '🔬', 'Simuladores'], ['actividades', '🧩', 'Actividades de clase']];
 }
 export const pestañaPorDefecto = (id) => {
   const P = portal(); if (!P?.aula?.activa?.()) return 'programa';
@@ -46,7 +47,7 @@ export function pestañaValida(id, t) {
   return null;
 }
 const badge = (n) => `<span class="as-n" ${n ? '' : 'hidden'} aria-label="${n} pendiente${n === 1 ? '' : 's'}">${n || ''}</span>`;
-const TAB_CORTO = { 'Ejercicios en clase': 'Ejercicios', 'Ejercicios y tareas': 'Ejercicios', 'Trabajo de clase': 'Trabajo', 'Actividades de clase': 'Actividades', 'Tablón del alumno': 'Tablón', 'Laboratorio': 'Labs', 'Programa': 'Programa', 'Gestión': 'Gestión', 'Avisos': 'Avisos', 'Teoría': 'Teoría', 'Tareas': 'Tareas', 'Test': 'Test', 'Exámenes': 'Exámenes', 'Tablón': 'Tablón' };
+const TAB_CORTO = { 'Ejercicios en clase': 'Ejercicios', 'Ejercicios y tareas': 'Ejercicios', 'Trabajo de clase': 'Trabajo', 'Actividades de clase': 'Actividades', 'Tablón del alumno': 'Tablón', 'Laboratorio': 'Labs', 'Simuladores': 'Simuladores', 'Programa': 'Programa', 'Gestión': 'Gestión', 'Avisos': 'Avisos', 'Teoría': 'Teoría', 'Tareas': 'Tareas', 'Test': 'Test', 'Exámenes': 'Exámenes', 'Tablón': 'Tablón' };
 const tabCorto = (t) => TAB_CORTO[t] || t;
 export const tabHTML = (id, [k, icono, t, n], on, { barra = false } = {}) => barra
   ? `<a id="asb-${k}" href="#asig/${esc(id)}/${k}" class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''}><span aria-hidden="true">${icono}</span> <span class="as-tt">${esc(t)}</span><span class="as-tc">${esc(tabCorto(t))}</span>${n != null ? badge(n) : ''}</a>`
@@ -107,7 +108,7 @@ function panelEstatico(id, tab) {
     // Secciones: el contenido lo pinta el aula (#asTrabajo). Laboratorio añade los laboratorios, las actividades 3D
     // (desde el 30/11/2026; antes iban en Ejercicios en clase) y el repaso del libro; Gestión, la programación.
     const rep = repasoLibroHTML(id);
-    const extra = tab === 'clase' && actividadesDe(id).length ? `<p class="as-mov muted small">${ic('flask-conical')} Las actividades 3D (maletín, cables…) están ahora en <a href="#asig/${esc(id)}/laboratorio">Laboratorio</a>.</p>`
+    const extra = tab === 'clase' && actividadesDe(id).length ? `<p class="as-mov muted small">${ic('flask-conical')} Las actividades 3D (maletín, cables…) están ahora en <a href="#asig/${esc(id)}/laboratorio">Simuladores</a>.</p>`
       : tab === 'laboratorio' ? `${rep ? `<section class="as-sec" id="asRepaso"><h2 class="as-h2">${ic('book-open-check')} Repaso del libro · Temas 1 y 2</h2>${rep}</section>` : ''}`
       : tab === 'gestion' && portal()?.esProfesor ? `<section class="as-sec"><h2 class="as-h2">${ic('folder-open')} Programación de la asignatura</h2><p class="muted small">${esc(a.desc)} Estructura de la biblioteca${a.semilla?.cursoEscolar ? ' (' + esc(a.semilla.cursoEscolar) + ')' : ''}: sirve de plan del curso y se importa al aula.</p>${programaHTML(a, { completo: true, abierto: false })}</section>` : '';
     return `<div class="as-wrap"><div id="asTrabajo" class="cl"></div>${extra}</div>`;
@@ -119,16 +120,19 @@ function panelEstatico(id, tab) {
   if (tab === 'actividades') return `<div class="as-wrap">${actividadesHTML(id)}</div>`;
   return '';
 }
-// Laboratorios 3D y Actividades 3D (con secciones): los pinta el aula en la columna derecha de «Laboratorio», junto a la etiqueta
-// de los temas y encima de ellos (aula-clase.js, window.PORTAL_LAB3D)
+// Simuladores (con secciones): los laboratorios 3D y las actividades 3D van juntos en una sola categoría (18/12/2026; antes eran
+// «Laboratorios 3D» y «Actividades 3D»). Los pinta el aula en la columna derecha de «Simuladores», junto a la etiqueta de los
+// temas y encima de ellos (aula-clase.js, window.PORTAL_LAB3D). Solo cambia la presentación: tarjetas, candados y tareas, igual.
 export function lab3dHTML(id) {
-  return `<section class="as-sec" id="asLab3d"><h2 class="as-h2">${ic('flask-conical')} Laboratorios 3D</h2>${laboratorioHTML(id)}</section>${actividadesDe(id).length ? `<section class="as-sec" id="asAct3d"><h2 class="as-h2">${ic('puzzle')} Actividades 3D</h2>${actividadesHTML(id)}</section>` : ''}`;
+  const hayActs = actividadesDe(id).length > 0;
+  return `<section class="as-sec" id="asLab3d"><h2 class="as-h2">${ic('flask-conical')} Simuladores</h2>${laboratorioHTML(id, { conActividades: hayActs })}${hayActs ? actividadesHTML(id, { sola: false }) : ''}</section>`;
 }
 if (typeof window !== 'undefined') window.PORTAL_LAB3D = lab3dHTML;
-function laboratorioHTML(id) {
+function laboratorioHTML(id, { conActividades = false } = {}) {
   const apartadoOk = (k) => { if (id !== 'eee') return true; /* la lista de apartados del grupo solo elige laboratorios de EEE */ const s = window.PORTAL_SESION; const L = sinTokens(s?.apartados); return !s || !Array.isArray(s.apartados) || !L.length || L.includes(k); };
   const L = laboratoriosDe(id).filter((x) => apartadoOk(x.parte || x.id));
-  if (!L.length) return `<div class="as-vacio"><div class="as-vacio-ic" aria-hidden="true">🔬</div><h2>Próximamente</h2><p>Todavía no hay laboratorios 3D de ${esc(asignatura(id).corto)}. Irán apareciendo aquí: cada laboratorio nuevo se añade a la lista y sale solo en esta pestaña.</p></div>`;
+  if (!L.length && conActividades) return portal()?.esProfesor ? barraGrupoHTML(id) : '';
+  if (!L.length) return `<div class="as-vacio"><div class="as-vacio-ic" aria-hidden="true">🔬</div><h2>Próximamente</h2><p>Todavía no hay simuladores de ${esc(asignatura(id).corto)}. Irán apareciendo aquí: cada laboratorio nuevo se añade a la lista y sale solo en esta pestaña.</p></div>`;
   const prof = !!portal()?.esProfesor;
   const tarjeta = (x) => {
     if (!x.active) return `<div class="ap-card off"><div class="ap-ic" aria-hidden="true">${x.icon}</div><h3>${esc(x.nombre)}</h3><p>Próximamente</p></div>`;
@@ -140,7 +144,7 @@ function laboratorioHTML(id) {
     const marca = prof && cerradoParaGrupo(id, k) ? `<span class="ap-go lc-cerr">${ic('lock')} Cerrado para el grupo elegido</span>` : '<span class="ap-go">Entrar →</span>';
     return `<a class="ap-card${x.foto ? ' con-foto' : ''}${cand ? ' lc-con' : ''}" style="--ap:${x.color}" href="${x.href}">${cand}${img}<h3>${esc(x.nombre)}</h3><p>${esc(x.desc)}</p>${tags}${marca}</a>`;
   };
-  return `<p class="muted as-intro">Laboratorios para montar, programar, simular y comprobar. Las prácticas guiadas se entregan desde el propio laboratorio y la nota llega al cuaderno.</p>
+  return `<p class="muted as-intro">${conActividades ? 'Simuladores y actividades en 3D para montar, programar, simular y comprobar.' : 'Laboratorios para montar, programar, simular y comprobar.'} Las prácticas guiadas se entregan desde el propio laboratorio y la nota llega al cuaderno.</p>
   ${prof ? barraGrupoHTML(id) : ''}${esAlumno() && L.some((x) => x.active && !abiertoParaMi(claveLab(id, x.id))) ? `<p class="cx-bloq-aviso">${ic('lock')} Tu profesor abre los laboratorios cuando toca. Los que tienen candado todavía están cerrados.</p>` : ''}
   <div class="ap-grid">${L.map(tarjeta).join('')}</div>`;
 }
@@ -164,10 +168,11 @@ function examenCardHTML(x, P, prof) {
     : `${ic('lock-open')} Examen abierto: ${I && I.max > 1 ? I.max + ' oportunidades' : 'un solo intento'}, sin ayudas.`;
   return `<div class="ac-ex"><div class="ac-ex-t">${ic('clipboard-check')} <b>Examen</b> <small>${est}</small></div>${a && quedan > 0 ? `<div class="ac-card-acts"><a class="btn primary" href="${url}">${ic('play')} Hacer el examen</a></div>` : ''}</div>`;
 }
-function actividadesHTML(id) {
+function actividadesHTML(id, { sola = true } = {}) {
   const L = actividadesDe(id); const P = portal(); const prof = !!P?.esProfesor;
   if (!L.length) return `<div class="as-vacio"><div class="as-vacio-ic" aria-hidden="true">🧩</div><h2>Próximamente</h2><p>Todavía no hay actividades interactivas de ${esc(asignatura(id).corto)}. Cada actividad nueva aparecerá aquí y se podrá asignar como tarea.</p></div>`;
-  return `${prof ? barraGrupoHTML(id) : ''}<p class="muted as-intro">Actividades dinámicas en 3D a partir del contenido de clase. Se pueden practicar libremente; ${prof ? 'si las <b>asignas como tarea</b>, el resultado de cada alumno llega al cuaderno de calificaciones.' : 'si tu profesor la ha puesto como tarea, al terminar podrás entregar el resultado.'}</p>
+  // Dentro de «Simuladores» (sola = false) no repite la barra del grupo ni la introducción: van seguidas de los laboratorios
+  return `${sola && prof ? barraGrupoHTML(id) : ''}${sola ? `<p class="muted as-intro">Actividades dinámicas en 3D a partir del contenido de clase. Se pueden practicar libremente; ${prof ? 'si las <b>asignas como tarea</b>, el resultado de cada alumno llega al cuaderno de calificaciones.' : 'si tu profesor la ha puesto como tarea, al terminar podrás entregar el resultado.'}</p>` : ''}
   <div class="ac-grid">${L.map((x) => { const est = P?.aula?.actividadEstado?.(enlaceActividad(x)) || (x.escape && !prof ? `${ic('lock')} Sin asignar: tu profesor la abrirá cuando toque. Tu avance, si lo tienes, está guardado.` : null); return `<article class="ac-card${x.foto ? ' con-foto' : ''}" style="--ap:${x.color}" data-act="${esc(x.id)}">${x.foto ? `<div class="ap-foto"><img src="${x.foto}" alt="" loading="lazy" decoding="async"></div>` : `<div class="ap-ic" aria-hidden="true">${x.icon}</div>`}<div class="ac-card-b"><h3>${esc(x.titulo)}</h3><p>${esc(x.desc)}</p>
     <div class="ap-tags"><span>${esc(x.tipo)}</span><span>${x.escape ? '5 escenas' : x.rondas.length + ' preguntas'}</span><span>${esc(x.tema)}</span></div>${est ? `<div class="ac-est">${est}</div>` : ''}
     <div class="ac-card-acts">${abiertoParaMi(claveAct(id, x.id)) ? `<a class="btn primary" href="${enlaceActividad(x)}">▶ ${prof ? 'Probar' : x.escape && !P?.aula?.asignacionActividad?.(enlaceActividad(x)) ? 'Ver mi avance' : 'Hacer la actividad'}</a>` : `<button type="button" class="btn lc-cerrado" data-lccerrado aria-disabled="true">${ic('lock')} Cerrada: la abrirá tu profesor</button>`}${prof ? candadoHTML(id, claveAct(id, x.id), x.titulo, true) : ''}${prof && P?.aula?.activa?.() ? `<button class="btn" data-asignar="${esc(x.id)}">📌 Asignar como tarea</button>` : ''}</div>${x.examen ? examenCardHTML(x, P, prof) : ''}</div></article>`; }).join('')}</div>`;

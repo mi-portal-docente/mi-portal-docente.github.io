@@ -13,8 +13,9 @@ export const SECCIONES = [
   { id: 'tareas', nombre: 'Tareas', icono: 'clipboard-list', orden: 3, carpeta: '3_Tareas' },
   { id: 'test', nombre: 'Test', icono: 'list-checks', orden: 4, carpeta: '4_Test' },
   { id: 'examenes', nombre: 'Exámenes', icono: 'clipboard-check', orden: 5, carpeta: '5_Examenes' },
-  { id: 'laboratorio', nombre: 'Laboratorio', icono: 'flask-conical', orden: 6, carpeta: '6_Laboratorio' },
+  { id: 'laboratorio', nombre: 'Simuladores', icono: 'flask-conical', orden: 6, carpeta: '6_Laboratorio' },
 ];
+export const NOMBRE_LABORATORIO_ANTIGUO = 'Laboratorio';
 export const GESTION = { id: 'gestion', nombre: 'Gestión', icono: 'settings' };
 export const IDS_SECCION = SECCIONES.map((s) => s.id);
 // Secciones donde puede ir un elemento (los avisos son anuncios, no elementos).
@@ -65,7 +66,10 @@ export function seccionesDe(conf, asig) {
   const por = new Map(propia.filter((s) => s && IDS_SECCION.includes(s.id)).map((s) => [s.id, s]));
   return SECCIONES.map((b) => {
     const p = por.get(b.id) || {};
-    const nombre = typeof p.nombre === 'string' && p.nombre.trim() ? p.nombre.trim().slice(0, 40) : b.nombre;
+    let nombre = typeof p.nombre === 'string' && p.nombre.trim() ? p.nombre.trim().slice(0, 40) : b.nombre;
+    // 18/12/2026 · «Laboratorio» pasa a llamarse «Simuladores». Solo el nombre: el id sigue siendo «laboratorio» (enlaces,
+    // elementos, entregas y notas no cambian). El nombre de fábrica guardado antes se lee como el nuevo.
+    if (b.id === 'laboratorio' && nombre === NOMBRE_LABORATORIO_ANTIGUO) nombre = b.nombre;
     const orden = Number.isFinite(Number(p.orden)) && p.orden !== null && p.orden !== '' ? Number(p.orden) : b.orden;
     return { ...b, nombre, orden, visible: p.visible !== false };
   }).sort((a, b) => a.orden - b.orden || SECCIONES.findIndex((x) => x.id === a.id) - SECCIONES.findIndex((x) => x.id === b.id));
