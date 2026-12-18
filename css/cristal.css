@@ -2122,3 +2122,18 @@ html body #asig .ap-card.lc-con { padding-right: 100px; }
 .ap-tabla-calif td.ap-media { text-align: center; font-variant-numeric: tabular-nums; }
 .pn-bar .btn.on[data-ap="medias"] { border-color: #DE0714; color: #DE0714; }
 @media print { .ap-tabla-calif th.ap-col .ap-ctipo { color: #444; } }
+
+/* =====================================================================================
+   Maquetación 18/12/2026: Laboratorios 3D en el ordenador con 2 tarjetas por fila, para que
+   no se corten las etiquetas («Instalac…», «8 proy…», «Programación…»). Solo desde 901 px;
+   el móvil (y la tableta hasta 900 px) se queda igual.
+   ===================================================================================== */
+@media (min-width: 901px) {
+  html body #asig .ap-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); }
+  html body #asig .ap-card > .ap-tags span { overflow: visible; text-overflow: clip; max-width: none; flex: 0 0 auto; }
+}
+
+/* Maquetación 18/12/2026: «Mis trabajos» del alumno, los filtros (Todos, Pendientes, Entregados,
+   Calificados) en una sola línea, sin partir la palabra, en ordenador y en móvil. Va aquí, después
+   de «.screen .btn { white-space: normal }», con más peso, para que no lo pise. */
+html body .screen .mt-filtros .btn, html body .mt-filtros .btn { white-space: nowrap; width: auto; flex: 0 0 auto; hyphens: manual; }
