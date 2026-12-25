@@ -204,7 +204,7 @@ export function crearClase({ db, aula, rol, ses, estado }) {
   }
   // Pestaña única «Ejercicios y tareas»: filtro opcional «En clase» / «Para casa» (derivado, sin campos nuevos)
   const okLugar = (it, sec) => sec !== 'clase' || !C.lugar || lugarDe(it) === C.lugar;
-  const lugarChip = (it) => (C.vista === 'clase' ? `<span class="cl-lugar l-${lugarDe(it)}">${lugarDe(it) === 'casa' ? 'Para casa' : 'En clase'}</span> ` : '');
+  const lugarChip = (it) => (C.vista === 'clase' ? `<span class="cl-lugar l-${lugarDe(it)}">${lugarDe(it) === 'casa' ? 'Para casa' : 'En clase'}</span> · ` : '');
   function lugarBarHTML(todos) {
     const n = { clase: 0, casa: 0 }; for (const it of todos) n[lugarDe(it)]++;
     if (!(n.clase && n.casa) && !C.lugar) return '';
@@ -250,7 +250,7 @@ export function crearClase({ db, aula, rol, ses, estado }) {
   function metaItem(it) {
     const m = [];
     if (it.tipo === 'examen' && it.examen?.hasta) m.push('Cierra ' + fFecha(it.examen.hasta));
-    else if (it.fechaEntrega) m.push('Fecha de entrega: ' + fFecha(it.fechaEntrega));
+    else if (it.fechaEntrega && prof) m.push('Entrega: ' + fFecha(it.fechaEntrega));
     if (it.puntos) m.push(`${fmtNota(it.puntos)} puntos`);
     if (it.tipo === 'recuperacion' && (it.para || []).length && prof) m.push('Solo nº ' + it.para.join(', '));
     if (prof) m.push((it.grupos || []).length + ' grupo' + ((it.grupos || []).length === 1 ? '' : 's'));
@@ -287,7 +287,7 @@ export function crearClase({ db, aula, rol, ses, estado }) {
   }
   function filaAlumno(it, prev) {
     const [k, t] = prev ? ['', ''] : estado(it);
-    const meta = [nombreTipo(it.tipo), it.tipo === 'examen' && it.examen?.hasta ? 'Cierra ' + fFecha(it.examen.hasta) : it.fechaEntrega ? 'Fecha de entrega: ' + fFecha(it.fechaEntrega) : '', it.puntos ? fmtNota(it.puntos) + ' puntos' : ''].filter(Boolean).join(' · ');
+    const meta = [nombreTipo(it.tipo), it.tipo === 'examen' && it.examen?.hasta ? 'Cierra ' + fFecha(it.examen.hasta) : it.fechaEntrega && !/^Para el/.test(t) ? 'Entrega: ' + fFecha(it.fechaEntrega) : '', it.puntos ? fmtNota(it.puntos) + ' puntos' : ''].filter(Boolean).join(' · ');
     const dentro = `<span class="cl-ic t-${esc(it.tipo)}" aria-hidden="true">${icono(it.tipo)}</span><span class="cl-tx"><b>${esc(it.titulo)}</b><span class="cl-meta">${lugarChip(it)}${esc(meta)}</span></span>${t ? `<span class="au-est e-${k}">${esc(t)}</span>` : ''}`;
     if (prev) return `<div class="cl-it cl-prev-it" data-prev-item>${dentro}</div>`;
     const caras = IDS_ELEMENTO.includes(C.vista) ? carasHTML(it) : '';

@@ -148,6 +148,8 @@ export function crearPanel({ db, PORTAL, email, aula }) {
       el.addEventListener('click', (e) => ap.onClick(e)); el.addEventListener('change', (e) => ap.onChange(e)); el.addEventListener('input', (e) => ap.onInput(e));
     }
     pintarTabs(); pintarTab();
+    const nav = $('#pnTabs'), on = nav?.querySelector('a.on'); // móvil: la pestaña activa queda a la vista
+    if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
   }
   function pintarTabs() {
     const vivos = st.sesiones.filter(s => !s.revocada && Date.now() - s.latido < VIVO_MS).length;

@@ -1,27 +1,27 @@
-/* Prueba de diseño «relieve suave» (25/12/2026). Solo Panel del profesor: se carga la última y no toca el resto.
-   Fondo liso, un solo nivel de superficie, un acento y cristal únicamente en la barra inferior del móvil. */
-body.scr-panelprof {
+/* Diseño «relieve suave» (25/12/2026). Última capa: todas las pantallas menos los simuladores.
+   Fondo liso, un nivel de superficie, el rojo como único acento y cristal solo en la barra inferior del móvil. */
+body:not(.scr-circ, .scr-viv, .scr-act) {
   --sv-fondo: #e8ebee; --sv-sup: #f1f3f5; --sv-hundido: #e1e5e9;
   --sv-tinta: #1d2227; --sv-tinta2: #56616b; --sv-linea: #d6dbe0;
-  --sv-ac: #0b7a74; --sv-ac-txt: #fff; --sv-ac-suave: #d3e7e5; --sv-ac-tinta: #0a6b66;
+  --sv-ac: #d10a16; --sv-ac-txt: #fff; --sv-ac-suave: #f6dcde; --sv-ac-tinta: #b50812; --sv-ok: #1e7d43;
   --sv-peligro: #b3261e;
   --sv-sube: -5px -5px 12px rgba(255, 255, 255, .85), 6px 6px 16px rgba(120, 132, 145, .22);
   --sv-sube-s: -2px -2px 5px rgba(255, 255, 255, .9), 2px 3px 7px rgba(120, 132, 145, .26);
   --sv-baja: inset 2px 2px 5px rgba(120, 132, 145, .24), inset -2px -2px 4px rgba(255, 255, 255, .8);
-  --sv-liquido: inset 0 1px 1px rgba(255, 255, 255, .38), inset 0 -6px 10px rgba(0, 0, 0, .10), 0 4px 12px rgba(11, 122, 116, .28);
+  --sv-liquido: inset 0 1px 1px rgba(255, 255, 255, .38), inset 0 -6px 10px rgba(0, 0, 0, .10), 0 4px 12px rgba(209, 10, 22, .24);
 }
-html[data-theme="dark"] body.scr-panelprof {
+html[data-theme="dark"] body:not(.scr-circ, .scr-viv, .scr-act) {
   --sv-fondo: #17191c; --sv-sup: #1f2226; --sv-hundido: #15171a;
   --sv-tinta: #eceef0; --sv-tinta2: #a3adb6; --sv-linea: #30353b;
-  --sv-ac: #2dd4c4; --sv-ac-txt: #062b28; --sv-ac-suave: #1d3b3a; --sv-ac-tinta: #5fe3d6;
+  --sv-ac: #dc1f2b; --sv-ac-txt: #fff; --sv-ac-suave: #42222a; --sv-ac-tinta: #ff8d93; --sv-ok: #5fd08a;
   --sv-peligro: #ff8a80;
   --sv-sube: -4px -4px 10px rgba(255, 255, 255, .028), 6px 8px 18px rgba(0, 0, 0, .42);
   --sv-sube-s: -2px -2px 5px rgba(255, 255, 255, .04), 3px 3px 8px rgba(0, 0, 0, .42);
   --sv-baja: inset 2px 3px 6px rgba(0, 0, 0, .5), inset -1px -1px 2px rgba(255, 255, 255, .045);
-  --sv-liquido: inset 0 1px 1px rgba(255, 255, 255, .55), inset 0 -6px 10px rgba(0, 60, 55, .22), 0 0 18px rgba(45, 212, 196, .26);
+  --sv-liquido: inset 0 1px 1px rgba(255, 255, 255, .34), inset 0 -6px 10px rgba(80, 0, 6, .25), 0 0 16px rgba(220, 31, 43, .30);
 }
 /* los colores del portal, traducidos al nuevo diseño dentro del panel */
-body.scr-panelprof, html[data-theme="dark"] body.scr-panelprof {
+body:not(.scr-circ, .scr-viv, .scr-act), html[data-theme="dark"] body:not(.scr-circ, .scr-viv, .scr-act) {
   --glass: var(--sv-sup); --glass-fuerte: var(--sv-sup); --card: var(--sv-sup); --card2: var(--sv-sup);
   --glass-borde: transparent; --glass-hilite: none; --blur: none; --fondo: var(--sv-fondo);
   --fondo-malla: none; --fondo-velo: none; --sh1: var(--sv-sube); --sh2: var(--sv-sube);
@@ -30,98 +30,98 @@ body.scr-panelprof, html[data-theme="dark"] body.scr-panelprof {
   --gris: var(--sv-tinta2); --gris2: var(--sv-tinta2); --sep: var(--sv-linea); --sep2: var(--sv-linea);
   background: var(--sv-fondo) !important; color: var(--sv-tinta);
 }
-body.scr-panelprof::before, body.scr-panelprof::after { background: none !important; }
-#panelprof { background: none !important; color: var(--sv-tinta); }
+body:not(.scr-circ, .scr-viv, .scr-act)::before, body:not(.scr-circ, .scr-viv, .scr-act)::after { background: none !important; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) { background: var(--sv-fondo) !important; color: var(--sv-tinta); }
 
 /* cabecera */
-#panelprof .scr-top { background: var(--sv-sup) !important; border: 0 !important; box-shadow: var(--sv-sube) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-radius: 22px; }
-#panelprof .brand-n { color: var(--sv-tinta); }
-#panelprof .top-nav-a { color: var(--sv-tinta2) !important; background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 14px !important; font-weight: 600; }
-#panelprof .top-nav-a :is(svg, .ic, .ic-e, .ic-t) { background: transparent !important; border: 0 !important; box-shadow: none !important; color: inherit !important; }
-#panelprof .top-nav-a:hover { color: var(--sv-tinta) !important; }
-#panelprof .top-nav-a.on { background: var(--sv-ac) !important; color: var(--sv-ac-txt) !important; box-shadow: var(--sv-liquido) !important; }
-body.scr-panelprof .tema-caja :is(.pchip, .pchip-b, .pchip-who, .tema-btn) { background: var(--sv-sup) !important; border: 0 !important; box-shadow: none !important; color: var(--sv-tinta) !important; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .scr-top { background: var(--sv-sup) !important; border: 0 !important; box-shadow: var(--sv-sube) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-radius: 22px; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .brand-n { color: var(--sv-tinta); }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .top-nav-a { color: var(--sv-tinta2) !important; background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 14px !important; font-weight: 600; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .top-nav-a :is(svg, .ic, .ic-e, .ic-t) { background: transparent !important; border: 0 !important; box-shadow: none !important; color: inherit !important; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .top-nav-a:hover { color: var(--sv-tinta) !important; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .top-nav-a.on { background: var(--sv-ac) !important; color: var(--sv-ac-txt) !important; box-shadow: var(--sv-liquido) !important; }
+body:not(.scr-circ, .scr-viv, .scr-act) .tema-caja :is(.pchip, .pchip-b, .pchip-who, .tema-btn) { background: var(--sv-sup) !important; border: 0 !important; box-shadow: none !important; color: var(--sv-tinta) !important; }
 
 /* secciones del panel: una sola superficie, sin tarjetas dentro de tarjetas */
-#panelprof .pn-nav { background: var(--sv-sup) !important; border: 0 !important; box-shadow: var(--sv-sube) !important; border-radius: 22px !important; }
-#panelprof .pn-nav .pn-g { background: none !important; border: 0 !important; box-shadow: none !important; }
-#panelprof .pn-gt { color: var(--sv-tinta2) !important; }
-#panelprof .pn-nav a { background: transparent !important; box-shadow: none !important; border: 0 !important; border-radius: 13px !important; color: var(--sv-tinta) !important; font-weight: 560; }
-#panelprof .pn-nav a:hover { background: var(--sv-hundido) !important; }
-#panelprof .pn-nav a .pn-ico, #panelprof .pn-nav a .pn-ico svg { color: var(--sv-tinta2) !important; }
-#panelprof .pn-nav a.on { background: var(--sv-ac) !important; color: var(--sv-ac-txt) !important; box-shadow: var(--sv-liquido) !important; }
-#panelprof .pn-nav a.on .pn-ico, #panelprof .pn-nav a.on .pn-ico svg { color: inherit !important; }
-#panelprof .pn-nav a .pn-n { background: var(--sv-hundido) !important; color: var(--sv-tinta2) !important; border: 0 !important; box-shadow: none !important; border-radius: 8px !important; font-variant-numeric: tabular-nums; }
-#panelprof .pn-nav a.on .pn-n { background: rgba(0, 0, 0, .16) !important; color: inherit !important; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-nav { background: var(--sv-sup) !important; border: 0 !important; box-shadow: var(--sv-sube) !important; border-radius: 22px !important; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-nav .pn-g { background: none !important; border: 0 !important; box-shadow: none !important; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-gt { color: var(--sv-tinta2) !important; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-nav a { background: transparent !important; box-shadow: none !important; border: 0 !important; border-radius: 13px !important; color: var(--sv-tinta) !important; font-weight: 560; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-nav a:hover { background: var(--sv-hundido) !important; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-nav a .pn-ico, :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-nav a .pn-ico svg { color: var(--sv-tinta2) !important; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-nav a.on { background: var(--sv-ac) !important; color: var(--sv-ac-txt) !important; box-shadow: var(--sv-liquido) !important; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-nav a.on .pn-ico, :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-nav a.on .pn-ico svg { color: inherit !important; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-nav a .pn-n { background: var(--sv-hundido) !important; color: var(--sv-tinta2) !important; border: 0 !important; box-shadow: none !important; border-radius: 8px !important; font-variant-numeric: tabular-nums; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-nav a.on .pn-n { background: rgba(0, 0, 0, .16) !important; color: inherit !important; }
 
 /* títulos */
-#panelprof .pn-h1 { font-size: 28px; font-weight: 700; letter-spacing: -.02em; margin-bottom: 18px; color: var(--sv-tinta); }
-#panelprof .pn-h1 > svg { display: none; }
-#panelprof .pn-card h3, #panelprof .pn-grupo h3 { font-size: 19px; font-weight: 680; letter-spacing: -.01em; color: var(--sv-tinta); margin: 0; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-h1 { font-size: 28px; font-weight: 700; letter-spacing: -.02em; margin-bottom: 18px; color: var(--sv-tinta); }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-h1 > svg { display: none; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-card h3, :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-grupo h3 { font-size: 19px; font-weight: 680; letter-spacing: -.01em; color: var(--sv-tinta); margin: 0; }
 
 /* superficies */
-#panelprof :is(.pn-card, .pn-grupo) { background: var(--sv-sup) !important; border: 0 !important; box-shadow: var(--sv-sube) !important; border-radius: 22px !important; padding: 24px !important; backdrop-filter: none !important; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) :is(.pn-card, .pn-grupo) { background: var(--sv-sup) !important; border: 0 !important; box-shadow: var(--sv-sube) !important; border-radius: 22px !important; padding: 24px !important; backdrop-filter: none !important; }
 
 /* formulario del grupo */
-#panelprof .pn-gform { display: grid; gap: 24px; max-width: none; margin-top: 18px; }
-#panelprof .pn-gf-datos { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.2fr) minmax(0, .7fr); gap: 18px; }
-#panelprof .pn-gform .pn-f { display: grid; gap: 7px; align-content: start; width: auto; max-width: none; min-width: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; font-size: 14px; font-weight: 600; color: var(--sv-tinta2); }
-#panelprof .pn-gf-datos :is(input, select) { width: 100% !important; max-width: none !important; height: 46px !important; min-height: 46px; margin: 0 !important; padding-block: 0 !important; box-sizing: border-box; font-size: 16px !important; font-weight: 500; }
-#panelprof :is(input:not([type=checkbox]):not([type=radio]), select) { background-color: var(--sv-hundido) !important; border: 1px solid transparent !important; box-shadow: var(--sv-baja) !important; border-radius: 13px !important; color: var(--sv-tinta) !important; }
-#panelprof :is(input:not([type=checkbox]):not([type=radio]), select):focus-visible { outline: 2px solid var(--sv-ac) !important; outline-offset: 1px; }
-#panelprof .pn-gf-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; position: relative; }
-#panelprof .pn-gform legend { font-size: 14px; font-weight: 600; color: var(--sv-tinta2); padding: 0; margin: 0 0 6px; }
-#panelprof .pn-gf-cols label.pn-chk { display: flex !important; align-items: center; gap: 12px; min-height: 48px; margin: 0; padding: 0; font-size: 16px; font-weight: 520; color: var(--sv-tinta); }
-#panelprof .pn-gf-cols .pn-chk + .pn-chk { border-top: 1px solid var(--sv-linea); }
-#panelprof .pn-gf-cols .pn-chk > input { order: 3; margin-left: auto; }
-#panelprof .pn-gf-cols .pn-aps.off { opacity: .45; }
-#panelprof .pn-chk svg { color: var(--sv-tinta2); flex: none; }
-#panelprof .pn-chk input[type=checkbox] { background: var(--sv-hundido) !important; border: 0 !important; box-shadow: var(--sv-baja) !important; flex: none; }
-#panelprof .pn-chk input[type=checkbox]:checked { background: var(--sv-ac) !important; }
-#panelprof .pn-gform > fieldset .pn-chk { color: var(--sv-tinta); font-size: 16px; font-weight: 520; gap: 12px; display: flex; align-items: center; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-gform { display: grid; gap: 24px; max-width: none; margin-top: 18px; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-gf-datos { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.2fr) minmax(0, .7fr); gap: 18px; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-gform .pn-f { display: grid; gap: 7px; align-content: start; width: auto; max-width: none; min-width: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; font-size: 14px; font-weight: 600; color: var(--sv-tinta2); }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-gf-datos :is(input, select) { width: 100% !important; max-width: none !important; height: 46px !important; min-height: 46px; margin: 0 !important; padding-block: 0 !important; box-sizing: border-box; font-size: 16px !important; font-weight: 500; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) :is(input:not([type=checkbox]):not([type=radio]), select) { background-color: var(--sv-hundido) !important; border: 1px solid transparent !important; box-shadow: var(--sv-baja) !important; border-radius: 13px !important; color: var(--sv-tinta) !important; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) :is(input:not([type=checkbox]):not([type=radio]), select):focus-visible { outline: 2px solid var(--sv-ac) !important; outline-offset: 1px; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-gf-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; position: relative; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-gform legend { font-size: 14px; font-weight: 600; color: var(--sv-tinta2); padding: 0; margin: 0 0 6px; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-gf-cols label.pn-chk { display: flex !important; align-items: center; gap: 12px; min-height: 48px; margin: 0; padding: 0; font-size: 16px; font-weight: 520; color: var(--sv-tinta); }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-gf-cols .pn-chk + .pn-chk { border-top: 1px solid var(--sv-linea); }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-gf-cols .pn-chk > input { order: 3; margin-left: auto; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-gf-cols .pn-aps.off { opacity: .45; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-chk svg { color: var(--sv-tinta2); flex: none; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-chk input[type=checkbox] { background: var(--sv-hundido) !important; border: 0 !important; box-shadow: var(--sv-baja) !important; flex: none; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-chk input[type=checkbox]:checked { background: var(--sv-ac) !important; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-gform > fieldset .pn-chk { color: var(--sv-tinta); font-size: 16px; font-weight: 520; gap: 12px; display: flex; align-items: center; }
 
 /* botones: planos y sobrios; solo la acción principal lleva color */
-#panelprof .btn { background: var(--sv-sup) !important; color: var(--sv-tinta) !important; border: 0 !important; box-shadow: var(--sv-sube-s) !important; border-radius: 13px !important; min-height: 42px; padding: 0 16px !important; font-size: 15px; font-weight: 600; transform: none !important; margin: 0 !important; }
-#panelprof .btn:active, #panelprof details[open] > .btn { box-shadow: var(--sv-baja) !important; background: var(--sv-hundido) !important; }
-#panelprof .btn svg { color: var(--sv-tinta2); }
-#panelprof .btn.primary { background: var(--sv-ac) !important; color: var(--sv-ac-txt) !important; box-shadow: var(--sv-liquido) !important; padding: 0 22px !important; }
-#panelprof .btn.primary svg { color: inherit; }
-#panelprof .btn.pn-peligro, #panelprof .btn.pn-peligro svg { color: var(--sv-peligro) !important; }
-#panelprof :is(.btn, a, summary, button):focus-visible { outline: 2px solid var(--sv-ac) !important; outline-offset: 2px; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .btn { background: var(--sv-sup) !important; color: var(--sv-tinta) !important; border: 0 !important; box-shadow: var(--sv-sube-s) !important; border-radius: 13px !important; min-height: 42px; padding: 0 16px !important; font-size: 15px; font-weight: 600; transform: none !important; margin: 0 !important; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .btn:active, :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) details[open] > .btn { box-shadow: var(--sv-baja) !important; background: var(--sv-hundido) !important; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .btn svg { color: var(--sv-tinta2); }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .btn.primary { background: var(--sv-ac) !important; color: var(--sv-ac-txt) !important; box-shadow: var(--sv-liquido) !important; padding: 0 22px !important; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .btn.primary svg { color: inherit; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .btn.pn-peligro, :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .btn.pn-peligro svg { color: var(--sv-peligro) !important; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) :is(.btn, a, summary, button):focus-visible { outline: 2px solid var(--sv-ac) !important; outline-offset: 2px; }
 
 /* clases: dos por fila */
-#panelprof .pn-grupos { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 22px; margin-top: 24px; align-items: start; }
-#panelprof .pn-grupo { margin: 0; display: grid; gap: 14px; }
-#panelprof .pn-grupo:has(.cl-altas) { grid-column: 1 / -1; }
-#panelprof .pn-gh { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-#panelprof .pn-est { background: none !important; border: 0 !important; padding: 0; font-size: 14px; font-weight: 600; box-shadow: none !important; display: inline-flex; align-items: center; gap: 7px; color: var(--sv-tinta2) !important; }
-#panelprof .pn-est::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--sv-linea); }
-#panelprof .pn-est.si { color: var(--sv-ac-tinta) !important; }
-#panelprof .pn-est.si::before { background: var(--sv-ac); }
-#panelprof .pn-code { margin: 0; padding: 14px 18px; text-align: center; background: var(--sv-hundido) !important; border: 0 !important; box-shadow: var(--sv-baja) !important; border-radius: 16px; font: 700 30px/1.1 var(--font); letter-spacing: .12em; color: var(--sv-tinta) !important; }
-#panelprof .pn-grupo .pn-small { font-size: 14.5px; line-height: 1.55; color: var(--sv-tinta2); margin: 0; }
-#panelprof .cl-asigs { background: none !important; border: 0 !important; border-top: 1px solid var(--sv-linea) !important; box-shadow: none !important; border-radius: 0 !important; padding: 14px 0 0 !important; margin: 0; }
-#panelprof .cl-asig { background: var(--sv-hundido) !important; border: 0 !important; box-shadow: none !important; border-radius: 10px; color: var(--sv-tinta) !important; }
-#panelprof .pn-acts { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; align-items: flex-start; }
-#panelprof .pn-mas { display: contents; }
-#panelprof .pn-mas > summary { list-style: none; display: inline-flex; align-items: center; cursor: pointer; }
-#panelprof .pn-mas > summary::-webkit-details-marker { display: none; }
-#panelprof .pn-mas-c { display: flex; flex-wrap: wrap; gap: 10px; flex-basis: 100%; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-grupos { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 22px; margin-top: 24px; align-items: start; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-grupo { margin: 0; display: grid; gap: 14px; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-grupo:has(.cl-altas) { grid-column: 1 / -1; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-gh { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-est { background: none !important; border: 0 !important; padding: 0; font-size: 14px; font-weight: 600; box-shadow: none !important; display: inline-flex; align-items: center; gap: 7px; color: var(--sv-tinta2) !important; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-est::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--sv-linea); }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-est.si { color: var(--sv-ok) !important; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-est.si::before { background: var(--sv-ok); }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-code { margin: 0; padding: 14px 18px; text-align: center; background: var(--sv-hundido) !important; border: 0 !important; box-shadow: var(--sv-baja) !important; border-radius: 16px; font: 700 30px/1.1 var(--font); letter-spacing: .12em; color: var(--sv-tinta) !important; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-grupo .pn-small { font-size: 14.5px; line-height: 1.55; color: var(--sv-tinta2); margin: 0; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .cl-asigs { background: none !important; border: 0 !important; border-top: 1px solid var(--sv-linea) !important; box-shadow: none !important; border-radius: 0 !important; padding: 14px 0 0 !important; margin: 0; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .cl-asig { background: var(--sv-hundido) !important; border: 0 !important; box-shadow: none !important; border-radius: 10px; color: var(--sv-tinta) !important; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-acts { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; align-items: flex-start; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-mas { display: contents; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-mas > summary { list-style: none; display: inline-flex; align-items: center; cursor: pointer; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-mas > summary::-webkit-details-marker { display: none; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-mas-c { display: flex; flex-wrap: wrap; gap: 10px; flex-basis: 100%; }
 
 @media (max-width: 900px) {
-  #panelprof .pn-nav a { border-radius: 14px !important; }
-  #panelprof .pn-grupos { grid-template-columns: 1fr; }
+  :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-nav a { border-radius: 14px !important; }
+  :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-grupos { grid-template-columns: 1fr; }
 }
 @media (max-width: 720px) {
-  #panelprof .pn-gf-datos, #panelprof .pn-gf-cols { grid-template-columns: 1fr; }
-  #panelprof .pn-gf-cols { gap: 22px; }
-  #panelprof :is(.pn-card, .pn-grupo) { padding: 18px !important; }
-  #panelprof .pn-h1 { font-size: 24px; }
+  :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-gf-datos, :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-gf-cols { grid-template-columns: 1fr; }
+  :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-gf-cols { gap: 22px; }
+  :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) :is(.pn-card, .pn-grupo) { padding: 18px !important; }
+  :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-h1 { font-size: 24px; }
 }
 /* móvil: la navegación principal baja a una barra flotante de cristal */
 @media (max-width: 860px) {
-  body.scr-panelprof #panelprof { padding-bottom: 108px; }
-  #panelprof .scr-top:not(.asb-top) > .top-nav {
+  body :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) { padding-bottom: 108px; }
+  :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .scr-top:not(.asb-top) > .top-nav {
     position: fixed; z-index: 60; left: 14px; right: 14px; bottom: max(14px, env(safe-area-inset-bottom));
     width: auto; max-width: none; margin: 0; padding: 6px; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; overflow: hidden;
     border-radius: 30px; mask-image: none; -webkit-mask-image: none;
@@ -129,32 +129,167 @@ body.scr-panelprof .tema-caja :is(.pchip, .pchip-b, .pchip-who, .tema-btn) { bac
     -webkit-backdrop-filter: blur(16px) saturate(170%) !important; backdrop-filter: blur(16px) saturate(170%) !important;
     box-shadow: inset 0 1px 1px rgba(255, 255, 255, .75), inset 0 -1px 1px rgba(255, 255, 255, .25), inset 0 0 0 1px rgba(255, 255, 255, .22), 0 10px 30px rgba(20, 28, 36, .22) !important;
   }
-  html[data-theme="dark"] #panelprof .scr-top:not(.asb-top) > .top-nav { box-shadow: inset 0 1px 1px rgba(255, 255, 255, .28), inset 0 0 0 1px rgba(255, 255, 255, .09), 0 12px 32px rgba(0, 0, 0, .55) !important; }
-  #panelprof .top-nav-a { display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 54px !important; padding: 0 4px !important; font-size: 12px !important; border-radius: 24px !important; color: var(--sv-tinta) !important; }
-  #panelprof .top-nav-a svg { width: 21px; height: 21px; margin: 0; }
+  html[data-theme="dark"] :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .scr-top:not(.asb-top) > .top-nav { box-shadow: inset 0 1px 1px rgba(255, 255, 255, .28), inset 0 0 0 1px rgba(255, 255, 255, .09), 0 12px 32px rgba(0, 0, 0, .55) !important; }
+  :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .top-nav-a { display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 54px !important; padding: 0 4px !important; font-size: 12px !important; border-radius: 24px !important; color: var(--sv-tinta) !important; }
+  :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .top-nav-a svg { width: 21px; height: 21px; margin: 0; }
 }
 
 /* remates */
-#panelprof .scr-top:not(.asb-top) .brand .brand-x { display: inline !important; }
-#panelprof .pn-hor.off { display: none; }
-#panelprof .pn-dia input:checked + span { background: var(--sv-ac) !important; border-color: transparent !important; color: var(--sv-ac-txt) !important; }
-#panelprof .pn-dia span { background: var(--sv-hundido) !important; border-color: transparent !important; color: var(--sv-tinta2) !important; border-radius: 11px; }
-#panelprof .pn-nav a .pn-n { min-height: 0 !important; height: 22px !important; line-height: 22px !important; padding: 0 8px !important; display: inline-block !important; }
-html[data-theme="dark"] body.scr-panelprof #panelprof .pn-chk input[type=checkbox]:not(:checked) { background: #3a4047 !important; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .scr-top:not(.asb-top) .brand .brand-x { display: inline !important; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-hor.off { display: none; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-dia input:checked + span { background: var(--sv-ac) !important; border-color: transparent !important; color: var(--sv-ac-txt) !important; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-dia span { background: var(--sv-hundido) !important; border-color: transparent !important; color: var(--sv-tinta2) !important; border-radius: 11px; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-nav a .pn-n { min-height: 0 !important; height: 22px !important; line-height: 22px !important; padding: 0 8px !important; display: inline-block !important; }
+html[data-theme="dark"] :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-chk input[type=checkbox]:not(:checked) { background: #3a4047 !important; }
 @media (max-width: 860px) {
-  #panelprof .scr-top:not(.asb-top) > .top-nav { left: 14px !important; right: 14px !important; width: auto !important; max-width: none !important; margin: 0 !important; padding: 6px !important; bottom: max(14px, env(safe-area-inset-bottom)) !important; }
-  #panelprof .top-nav-a :is(svg, .ic) { width: 21px !important; height: 21px !important; padding: 0 !important; margin: 0 !important; }
-  #panelprof .top-nav-a.on { box-shadow: inset 0 1px 1px rgba(255, 255, 255, .4), inset 0 -6px 10px rgba(0, 0, 0, .1) !important; }
+  :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .scr-top:not(.asb-top) > .top-nav { left: 14px !important; right: 14px !important; width: auto !important; max-width: none !important; margin: 0 !important; padding: 6px !important; bottom: max(14px, env(safe-area-inset-bottom)) !important; }
+  :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .top-nav-a :is(svg, .ic) { width: 21px !important; height: 21px !important; padding: 0 !important; margin: 0 !important; }
+  :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .top-nav-a.on { box-shadow: inset 0 1px 1px rgba(255, 255, 255, .4), inset 0 -6px 10px rgba(0, 0, 0, .1) !important; }
 }
 /* marca y cuenta: colores planos, sin degradado */
-#panelprof .brand::before { background: #0b7a74 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z'/%3E%3Cpath d='M22 10v6'/%3E%3Cpath d='M6 12.5V16a6 3 0 0 0 12 0v-3.5'/%3E%3C/svg%3E") center / 19px no-repeat !important; box-shadow: none !important; }
-body.scr-panelprof .tema-caja .ses-av { background: #4a5560 !important; color: #fff !important; box-shadow: none !important; }
-body.scr-panelprof .tema-caja .ses-chip { background: transparent !important; border: 0 !important; box-shadow: none !important; }
-@media (max-width: 860px) { #panelprof .pn-h1 { margin: 0 0 12px !important; } #panelprof .crumbs { padding-bottom: 0; } }
-#panelprof .pn-grupo .pn-acts, #panelprof .pn-mas-c { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-#panelprof .pn-mas-c { grid-column: 1 / -1; }
-#panelprof .pn-grupo .pn-acts .btn { width: 100%; box-sizing: border-box; justify-content: center; padding: 0 10px !important; font-size: 14.5px; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .brand::before { background: #d10a16 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z'/%3E%3Cpath d='M22 10v6'/%3E%3Cpath d='M6 12.5V16a6 3 0 0 0 12 0v-3.5'/%3E%3C/svg%3E") center / 19px no-repeat !important; box-shadow: none !important; }
+body:not(.scr-circ, .scr-viv, .scr-act) .tema-caja .ses-av { background: #4a5560 !important; color: #fff !important; box-shadow: none !important; }
+body:not(.scr-circ, .scr-viv, .scr-act) .tema-caja .ses-chip { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+@media (max-width: 860px) { :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-h1 { margin: 0 0 12px !important; } :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .crumbs { padding-bottom: 0; } }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-grupo .pn-acts, :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-mas-c { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-mas-c { grid-column: 1 / -1; }
+:is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-grupo .pn-acts .btn { width: 100%; box-sizing: border-box; justify-content: center; padding: 0 10px !important; font-size: 14.5px; }
 @media (max-width: 860px) {
-  html body.scr-panelprof .tema-caja { top: calc(24px + env(safe-area-inset-top, 0px)) !important; }
-  body.scr-panelprof .pn-nav { top: 84px !important; }
+  html body:not(.scr-circ, .scr-viv, .scr-act) .tema-caja { top: calc(24px + env(safe-area-inset-top, 0px)) !important; }
+  body:not(.scr-circ, .scr-viv, .scr-act) .pn-nav { top: 84px !important; }
 }
+
+/* ---------- resto de pantallas ---------- */
+body:not(.scr-circ, .scr-viv, .scr-act) :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) :is(.au-tipo, .as-tipo, .as-ey, .cov-ciclo, .pn-h3, h3, h4, th, legend, [class*="eyebrow"], .subj *, .as-hero-in *, .bib-et *, .bib-h *) { text-transform: none !important; letter-spacing: 0 !important; }
+body:not(.scr-circ, .scr-viv, .scr-act) :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) :is(.as-hero-in, .cov-body, .cl-prox, .cl-lado, .pn-det, .mt-det) { background: var(--sv-sup) !important; border: 0 !important; box-shadow: var(--sv-sube) !important; }
+body:not(.scr-circ, .scr-viv, .scr-act) :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) textarea { background-color: var(--sv-hundido) !important; border: 1px solid transparent !important; box-shadow: var(--sv-baja) !important; border-radius: 13px !important; color: var(--sv-tinta) !important; }
+/* portada: la cuenta ya está en la esquina */
+#cover .cov-top, #cover .cov-sep { display: none !important; }
+#cover .cov-brand::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z'/%3E%3Cpath d='M22 10v6'/%3E%3Cpath d='M6 12.5V16a6 3 0 0 0 12 0v-3.5'/%3E%3C/svg%3E") !important; background-color: var(--sv-ac) !important; box-shadow: none !important; }
+#cover .cov-brand .brand-x { display: inline !important; }
+#cover .btn-enter { background: var(--sv-ac) !important; box-shadow: var(--sv-liquido) !important; border-radius: 15px !important; }
+#cover .cov-links a { background: var(--sv-sup) !important; border: 0 !important; box-shadow: var(--sv-sube-s) !important; border-radius: 12px !important; }
+/* pestañas de la asignatura */
+#asig .as-tabs { background: var(--sv-sup) !important; border: 0 !important; box-shadow: var(--sv-sube) !important; border-radius: 18px !important; padding: 6px !important; }
+#asig .as-tabs a { border-radius: 13px !important; }
+#asig .as-tabs a.on { background: var(--sv-ac) !important; color: #fff !important; box-shadow: var(--sv-liquido) !important; }
+#asig .as-tabs a .as-n { background: var(--sv-hundido) !important; color: var(--sv-tinta2) !important; box-shadow: none !important; border: 0 !important; }
+#asig .as-tabs a.on .as-n { background: rgba(0, 0, 0, .2) !important; color: #fff !important; }
+/* listas de trabajo: una superficie por tema, con sus esquinas */
+#asig .cl-items:has(> :is(.cl-it, .cl-fila)) { background: var(--sv-sup) !important; border-radius: 20px !important; box-shadow: var(--sv-sube) !important; overflow: clip; border: 0 !important; }
+#asig .cl-tema-cuerpo-in { padding: 6px 10px 18px; margin: 0 -10px; }
+#asig .cl-tema.is-plegado .cl-tema-cuerpo-in { padding-block: 0; }
+#asig :is(.cl-it, .cl-fila) { background: transparent !important; border-radius: 0 !important; box-shadow: none !important; }
+#asig a.cl-it:hover { background: var(--sv-hundido) !important; }
+#asig .cl-ic { background: var(--sv-hundido) !important; color: var(--sv-tinta2) !important; }
+#asig .cl-lado-b { border: 0 !important; background: transparent !important; box-shadow: none !important; }
+#asig .cl-lado-b.on { background: var(--sv-hundido) !important; color: var(--sv-ac-tinta) !important; }
+#asig .cl-plegar-todo { gap: 4px; margin: 0 0 10px; }
+#asig .cl-plegar-todo .btn { background: transparent !important; box-shadow: none !important; color: var(--sv-tinta2) !important; min-height: 34px; padding: 0 10px !important; font-size: 14px; }
+#asig :is(.org-chips, .bib-chips) .bib-chip.on { background: var(--sv-tinta) !important; color: var(--sv-sup) !important; box-shadow: none !important; }
+#asig .cl-th .btn.tiny, #asig .cl-it .btn { box-shadow: none !important; background: transparent !important; min-height: 36px; padding: 0 10px !important; color: var(--sv-tinta2) !important; }
+#asig .cl-th .btn.pn-peligro { color: var(--sv-peligro) !important; }
+/* estados: etiqueta plana, no parece un botón */
+body:not(.scr-circ, .scr-viv, .scr-act) :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .au-est { box-shadow: none !important; border: 0 !important; background: var(--sv-hundido) !important; color: var(--sv-tinta2) !important; border-radius: 9px !important; padding: 4px 9px !important; font-weight: 600; }
+body:not(.scr-circ, .scr-viv, .scr-act) :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .au-est.e-devuelto, body:not(.scr-circ, .scr-viv, .scr-act) :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .au-est.e-dev { background: var(--sv-ac-suave) !important; color: var(--sv-ac-tinta) !important; }
+body:not(.scr-circ, .scr-viv, .scr-act) :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) :is(.au-est.e-ok, .au-est.e-nota, .au-est.e-calificado, .au-est.e-entregado) { color: var(--sv-ok) !important; }
+/* tablas */
+body:not(.scr-circ, .scr-viv, .scr-act) :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .mt-page .mt-t :is(th, td) { background: transparent !important; text-align: left !important; vertical-align: middle; }
+body:not(.scr-circ, .scr-viv, .scr-act) :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .mt-page .mt-t :is(th, td) { padding: 11px 14px !important; }
+body:not(.scr-circ, .scr-viv, .scr-act) :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .mt-page .mt-t :is(th, td):last-child { text-align: right !important; }
+body:not(.scr-circ, .scr-viv, .scr-act) :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .mt-page .mt-t td a { text-decoration: none; font-weight: 640; color: var(--sv-tinta) !important; }
+body:not(.scr-circ, .scr-viv, .scr-act) :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .mt-page .mt-t td a:hover { text-decoration: underline; }
+/* página de un trabajo: aire entre bloques */
+#aula .au-tipo { margin-top: 10px; color: var(--sv-tinta2); }
+#aula :is(.au-inst, .au-desc) + *, #aula .au-leer { margin-top: 14px !important; }
+#aula .au-prox a, #aula [class*="cal"] :is(time, .cal-d, .cal-f) { color: var(--sv-tinta) !important; }
+/* anchos: el contenido llega hasta donde llega la cabecera */
+#biblio .bib-top svg, #aula h1 > svg { stroke-width: 1.8; }
+#subjects .subj { border: 0 !important; box-shadow: var(--sv-sube) !important; background: var(--sv-sup) !important; }
+/* acceso */
+.gate { background: var(--sv-fondo) !important; }
+.gate .gate-card { background: var(--sv-sup) !important; border: 0 !important; box-shadow: var(--sv-sube) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+.gate .gate-tabs { background: var(--sv-hundido) !important; border: 0 !important; box-shadow: var(--sv-baja) !important; border-radius: 15px !important; padding: 5px !important; display: grid !important; grid-template-columns: 1fr 1fr; gap: 4px; width: 100% !important; box-sizing: border-box; }
+.gate .gate-tabs button { width: 100%; border-radius: 11px !important; background: transparent !important; color: var(--sv-tinta2) !important; box-shadow: none !important; border: 0 !important; }
+.gate .gate-tabs button.on { background: var(--sv-sup) !important; color: var(--sv-tinta) !important; box-shadow: var(--sv-sube-s) !important; }
+.gate :is(input, select) { background-color: var(--sv-hundido) !important; border: 1px solid transparent !important; box-shadow: var(--sv-baja) !important; border-radius: 13px !important; color: var(--sv-tinta) !important; }
+.gate .gate-go { background: var(--sv-ac) !important; box-shadow: var(--sv-liquido) !important; border-radius: 14px !important; }
+.gate .gate-google { background: var(--sv-sup) !important; border: 0 !important; box-shadow: var(--sv-sube-s) !important; border-radius: 14px !important; color: var(--sv-tinta) !important; }
+.gate ::placeholder { text-transform: none; }
+/* móvil: las pestañas de la asignatura, arriba; abajo, la navegación principal */
+@media (max-width: 860px) {
+  body.scr-asig #asig .as-tabs.as-secs { position: sticky !important; top: 82px !important; bottom: auto !important; left: auto !important; right: auto !important; z-index: 20; width: auto !important; max-width: none !important; margin: 12px !important; display: flex !important; overflow-x: auto; -webkit-mask-image: none !important; mask-image: none !important; backdrop-filter: none !important; }
+  body.scr-asig #asig .as-tabs.as-secs a { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; max-width: none !important; flex-direction: row !important; gap: 7px !important; min-height: 42px; padding: 0 13px !important; }
+  body.scr-asig #asig .as-tabs.as-secs a .as-tc { display: inline !important; max-width: none !important; font-size: 14px !important; white-space: nowrap; overflow: visible; }
+  body.scr-asig #asig .as-tabs.as-secs a .as-n { position: static !important; }
+}
+
+/* ---------- segunda pasada ---------- */
+#cover .cov-brand { gap: 0 !important; }
+#cover .cov-brand::before { margin-right: 10px; }
+#cover .cov-brand .brand-x { white-space: pre; }
+body:not(.scr-circ, .scr-viv, .scr-act) :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .en-chip { box-shadow: none !important; border: 0 !important; background: var(--sv-hundido) !important; color: var(--sv-tinta2) !important; border-radius: 9px !important; padding: 5px 10px !important; }
+body:not(.scr-circ, .scr-viv, .scr-act) :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) :is(.en-devuelto, .au-est.e-devuelto) { background: var(--sv-ac-suave) !important; color: var(--sv-ac-tinta) !important; }
+body:not(.scr-circ, .scr-viv, .scr-act) :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) :is(.en-calificado, .en-entregado) { color: var(--sv-ok) !important; }
+body:not(.scr-circ, .scr-viv, .scr-act) :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .mt-page :is(.en-chip, .mt-nota) { white-space: nowrap; }
+body:not(.scr-circ, .scr-viv, .scr-act) :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .mt-filtros { gap: 10px; margin: 14px 0 18px; }
+body:not(.scr-circ, .scr-viv, .scr-act) :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .mt-n { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 0 0 4px !important; min-width: 0 !important; color: inherit !important; opacity: .7; font-variant-numeric: tabular-nums; }
+#aula .ca-f { color: var(--sv-tinta) !important; font-weight: 640; }
+#aula .ca-prox li a { background: var(--sv-sup) !important; border: 0 !important; box-shadow: var(--sv-sube-s) !important; border-radius: 14px !important; }
+#aula .ca-prox ul { gap: 10px !important; }
+#aula .ca-prox .au-est { margin-left: auto; }
+#aula .ca-cab { margin-top: 26px; }
+#aula .ca-ev span { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+#aula .ca-ev { align-items: flex-start; }
+#aula .ca-mes { display: none; }
+#aula :is(.au-voz, .au-fecha) { margin: 14px 0; }
+#aula .au-crumbs { margin-bottom: 12px; }
+#asig .as-tabs.as-secs { margin-top: 16px !important; }
+#asig :is(.cl-stream, .cl-grid) { gap: 22px !important; }
+@media (min-width: 861px) { #asig .cl-stream { grid-template-columns: 250px minmax(0, 1fr) !important; } #asig .cl-stream .cl-tablon { max-width: none !important; } }
+#asig .gs .gs-main, #asig .gs .mt-det { box-shadow: none !important; }
+#asig .mt-det { background: transparent !important; padding: 0 !important; }
+#asig :is(.gs-nav a, .gs-nav button).on { background: var(--sv-ac-suave) !important; }
+#biblio .bib-gt { text-transform: none !important; letter-spacing: 0 !important; font-size: 19px !important; color: var(--sv-tinta) !important; }
+:is(#subjects, #biblio) .cur-acc .btn:not(.primary) { background: transparent !important; box-shadow: none !important; color: var(--sv-tinta2) !important; min-height: 36px; }
+#panelprof .pn-pills { border-radius: 18px !important; background: var(--sv-hundido) !important; box-shadow: var(--sv-baja) !important; border: 0 !important; }
+#panelprof .pn-pills .pn-pill { border-radius: 13px !important; }
+body:not(.scr-circ, .scr-viv, .scr-act) :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-gf-cols .pn-chk:has(> .pn-small) { display: grid !important; grid-template-columns: 24px minmax(0, 1fr) auto; column-gap: 12px; row-gap: 0; padding: 8px 0; align-items: center; }
+body:not(.scr-circ, .scr-viv, .scr-act) :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-gf-cols .pn-chk:has(> .pn-small) > input { grid-area: 1 / 3 / span 2 / 4; }
+body:not(.scr-circ, .scr-viv, .scr-act) :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-gf-cols .pn-chk:has(> .pn-small) > :is(svg, .ic-e) { grid-area: 1 / 1 / span 2 / 2; }
+body:not(.scr-circ, .scr-viv, .scr-act) :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .pn-gf-cols .pn-chk:has(> .pn-small) > .pn-small { grid-area: 2 / 2; margin: 0; }
+#panelprof .pn-card > .pn-small { max-width: 80ch; }
+#panelprof :is(.pn-t, .pn-vacio) { box-shadow: none !important; background: transparent !important; }
+#panelprof .pn-main > div > .pn-vacio, #panelprof #pnBody > div > .pn-vacio { background: var(--sv-sup) !important; }
+#panelprof .pn-h3 { font-size: 18px !important; font-weight: 680 !important; color: var(--sv-tinta) !important; }
+@media (max-width: 860px) {
+  /* temas: una fila que se desliza en vez de cuatro líneas */
+  #asig .cl-lado { display: flex !important; flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; padding: 6px !important; gap: 4px; }
+  #asig .cl-lado-b { flex: 0 0 auto !important; max-width: 240px; white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; }
+  body:not(.scr-circ, .scr-viv, .scr-act) :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .mt-page .mt-t tr { padding: 14px 16px !important; gap: 8px 12px !important; }
+  body:not(.scr-circ, .scr-viv, .scr-act) :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .mt-page .mt-t td { padding: 0 !important; }
+  body:not(.scr-circ, .scr-viv, .scr-act) :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .mt-page .mt-t td:last-child:has(> .au-small) { display: none; }
+  body:not(.scr-circ, .scr-viv, .scr-act) :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .mt-filtros { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding: 8px 16px 12px; }
+}
+@media (max-width: 640px) {
+  #aula .ca-ev span { display: none; }
+  #aula .ca-ev { justify-content: center; }
+  #aula .ca-mes { display: block; margin-top: 24px; }
+}
+/* oscuro: rótulos y líneas legibles */
+body:not(.scr-circ, .scr-viv, .scr-act) :is(#aula, #asig, #panelprof, #biblio) :is(label:not(.pn-chk, .pn-dia), legend) { color: var(--sv-tinta2) !important; }
+#aula :is(.ca-dia, .ca-sem) { border-color: var(--sv-linea) !important; }
+html[data-theme="dark"] body:not(.scr-circ, .scr-viv, .scr-act) .pn-h1 :is(button, .info, [class*="ayuda"], [class*="info"]) { background: var(--sv-sup) !important; color: var(--sv-tinta) !important; }
+/* respuestas de los tests: la opción va al lado de su círculo, y sin tarjeta dentro de tarjeta */
+body:not(.scr-circ, .scr-viv, .scr-act) #aula .au-op:not(.ex-opc) { flex-direction: row !important; align-items: center !important; gap: 12px !important; padding: 11px 14px !important; border-radius: 12px !important; color: var(--sv-tinta) !important; margin: 0 !important; }
+body:not(.scr-circ, .scr-viv, .scr-act) #aula .au-op:not(.ex-opc):hover { background: var(--sv-hundido) !important; }
+body:not(.scr-circ, .scr-viv, .scr-act) #aula .au-op:not(.ex-opc):has(input:checked) { background: var(--sv-ac-suave) !important; }
+body:not(.scr-circ, .scr-viv, .scr-act) #aula .au-op:not(.ex-opc) input { flex: 0 0 auto; margin: 0 !important; accent-color: var(--sv-ac); }
+body:not(.scr-circ, .scr-viv, .scr-act) #aula .ia-form:has(> .au-q) { background: transparent !important; box-shadow: none !important; padding: 0 !important; border: 0 !important; }
+body:not(.scr-circ, .scr-viv, .scr-act) #aula .ia-form > .au-q { padding: 18px 20px !important; margin: 0 0 16px !important; }
+body:not(.scr-circ, .scr-viv, .scr-act) #aula .au-q > legend { color: var(--sv-tinta) !important; float: left; width: 100%; margin-bottom: 8px; font-size: 16px; }
+body:not(.scr-circ, .scr-viv, .scr-act) #aula .au-q > legend + * { clear: both; }
+.gate label { color: var(--sv-tinta2) !important; }
+.gate .gate-tabs button { justify-content: center !important; text-align: center !important; }
+body:not(.scr-circ, .scr-viv, .scr-act) #asig .gs .gs-list > .mt-det { background: transparent !important; box-shadow: none !important; padding: 0 !important; }
+body:not(.scr-circ, .scr-viv, .scr-act) :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .au-est.e-tarde { background: var(--sv-ac-suave) !important; color: var(--sv-ac-tinta) !important; }

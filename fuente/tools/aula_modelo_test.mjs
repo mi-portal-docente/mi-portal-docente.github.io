@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { corregirExamen, notaRubrica, mediaPonderada, barajar, semilla, pinValido, hashPin, leeEnlaces, leeRubrica, normaliza, csv, fmtNota } from './src/lms/modelo.js';
 import { BIBLIOTECA, itemBiblioteca, cuentaItems, asignatura } from './src/lms/biblioteca.js';
 import { enlaceValido, tipoAdjunto, ordenEntre } from './src/lms/modelo.js';
-import { parsear, limpiaUrl, neutro } from './importar-classroom.mjs';
+import { parsear, limpiaUrl, neutro, CENTRO } from './importar-classroom.mjs';
 import { readFileSync, existsSync } from 'fs';
 
 const P = [{ id: 'a', tipo: 'test', puntos: 1 }, { id: 'b', tipo: 'vf', puntos: 1 }, { id: 'c', tipo: 'corta', puntos: 2 }];
@@ -56,7 +56,7 @@ test('biblioteca: 5 asignaturas, ids únicos y estables, sin datos personales', 
   assert.equal(new Set(ids).size, ids.length);
   assert.equal(itemBiblioteca('tic1.t01-sda-1-mi-primer-dossier-academ.12').titulo, 'Desafío Final DOCS Semana del 26');
   assert.ok(BIBLIOTECA.every((a) => cuentaItems(a) > 0));
-  assert.ok(!/salesian/i.test(JSON.stringify(BIBLIOTECA)));
+  assert.ok(!CENTRO.test(JSON.stringify(BIBLIOTECA)));
 });
 
 test('semillas de Classroom 26/27: mismo orden de temas, borradores y avisos de pendiente', () => {
@@ -75,7 +75,7 @@ test('semillas de Classroom 26/27: mismo orden de temas, borradores y avisos de 
   assert.ok(BIBLIOTECA.every((a) => a.semilla.cursoEscolar === '26/27'));
 });
 test('importador: viñetas, estado tras el título, «N puntos», fecha relativa y nombre del centro', () => {
-  const md = `# X\n\n## Tema A\n- **Tarea — Uno** — Borrador. No se abrió Editar.\n- **Tarea — Dos** — Publicado; entrega: 2 oct, 10:00; 100 puntos. Adjunto: “Doc” — Microsoft Word — https://drive.google.com/file/d/abc/view?usp=classroom_web&authuser=0\n- **Tarea — Tres en Salesianos** — Publicado; entrega: Mañana, 8:00.\n- **Material — Cuatro** — Última modificación: 16 oct (no marcado como borrador).\n`;
+  const md = `# X\n\n## Tema A\n- **Tarea — Uno** — Borrador. No se abrió Editar.\n- **Tarea — Dos** — Publicado; entrega: 2 oct, 10:00; 100 puntos. Adjunto: “Doc” — Microsoft Word — https://drive.google.com/file/d/abc/view?usp=classroom_web&authuser=0\n- **Tarea — Tres en Centroejemplo** — Publicado; entrega: Mañana, 8:00.\n- **Material — Cuatro** — Última modificación: 16 oct (no marcado como borrador).\n`;
   const [t] = parsear(md);
   assert.equal(t.nombre, 'Tema A');
   const [a, b, c, d] = t.items;
@@ -83,7 +83,7 @@ test('importador: viñetas, estado tras el título, «N puntos», fecha relativa
   assert.equal(b.estado, 'publicado'); assert.equal(b.puntos, 100); assert.equal(b.fechaEntrega, '2026-10-02T10:00'); assert.equal(b.enlaces[0].url, 'https://drive.google.com/file/d/abc/view?usp=classroom_web'); assert.ok(!b.pendiente);
   assert.equal(c.titulo, 'Tres en el cole'); assert.match(c.nota, /fecha relativa/);
   assert.equal(d.estado, 'publicado'); assert.equal(d.tipo, 'material');
-  assert.equal(neutro('Logo Salesianos'), 'Logo el centro');
+  assert.equal(neutro('Logo Centroejemplo'), 'Logo el centro');
   assert.equal(limpiaUrl('https://docs.google.com/forms/d/X/edit?usp=classroom_web&authuser=0'), 'https://docs.google.com/forms/d/X/viewform');
 });
 test('adjuntos y orden', () => {
@@ -95,5 +95,5 @@ test('adjuntos y orden', () => {
   assert.ok(ordenEntre(null, 1000) < 1000 && ordenEntre(1000, null) > 1000);
 });
 test('sin rastro del nombre del centro en el material publicado', () => {
-  for (const f of ['src/lms/semilla/eee.json', 'src/lms/semilla/cdpc1.json', 'src/lms/semilla/extras.json']) assert.ok(!/salesian/i.test(readFileSync(f, 'utf8')), f);
+  for (const f of ['src/lms/semilla/eee.json', 'src/lms/semilla/cdpc1.json', 'src/lms/semilla/extras.json']) assert.ok(!CENTRO.test(readFileSync(f, 'utf8')), f);
 });
