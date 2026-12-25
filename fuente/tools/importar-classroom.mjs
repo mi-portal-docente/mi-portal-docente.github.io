@@ -38,9 +38,13 @@ function fechaDe(txt, anioCurso) {
   return `${anio}-${String(mes).padStart(2, '0')}-${m[1].padStart(2, '0')}T${(m[3] || '23:59').padStart(5, '0')}`;
 }
 // El portal no lleva el nombre del centro: se sustituye en títulos e instrucciones.
+// Nombre del centro (la raíz de la palabra), que se quita al importar. No se escribe en el repositorio, que es público:
+// se pasa al ejecutar, p. ej. CENTRO_RAIZ=xxxx node importar-classroom.mjs …
+const RAIZ = process.env.CENTRO_RAIZ || 'centroejemplo';
+export const CENTRO = new RegExp(RAIZ, 'i');
 export function neutro(t) {
-  return String(t).replace(/\ben Salesianos\b/gi, 'en el cole').replace(/\bserie Salesiana\b/gi, 'serie del cole')
-    .replace(/\bSalesian[oa]s?\b/gi, 'el centro');
+  return String(t).replace(new RegExp(`\\ben ${RAIZ}[a-z]*\\b`, 'gi'), 'en el cole').replace(new RegExp(`\\bserie ${RAIZ}[a-z]*\\b`, 'gi'), 'serie del cole')
+    .replace(new RegExp(`\\b${RAIZ}[a-z]*\\b`, 'gi'), 'el centro');
 }
 function tipoDe(t) {
   const x = t.toLowerCase();
@@ -127,6 +131,7 @@ function aplicarExtras(asig, temas) {
   }
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  if (!process.env.CENTRO_RAIZ) { console.error('Falta CENTRO_RAIZ (raíz del nombre del centro): sin ella no se puede quitar de los textos.'); process.exit(1); }
   const files = readdirSync(ORIGEN).filter((f) => /^contenido_([A-Z0-9]+)_(\d{4})\.md$/.test(f));
   if (!files.length) { console.log('No hay archivos contenido_<ASIG>_2627.md en ' + ORIGEN); process.exit(0); }
   for (const f of files) {

@@ -53,7 +53,7 @@ export function pdfCuestionario(jsPDF, { titulo, sub, preguntas, soluciones = fa
 }
 // Índice del ZIP
 function pdfIndice(jsPDF, plan, { asig, curso, fallos, nomSec = (x) => x }) {
-  const D = documento(jsPDF, { titulo: `${asig} · Índice`, sub: `${curso ? curso + ' · ' : ''}Exportado el ${new Date().toLocaleDateString('es-ES')} · SuperProfe Pablo para alumnos` });
+  const D = documento(jsPDF, { titulo: `${asig} · Índice`, sub: `${curso ? curso + ' · ' : ''}Exportado el ${new Date().toLocaleDateString('es-ES')} · SuperProfe Pablo` });
   let sec = null, tema = null;
   for (const e of plan.entradas) {
     if (e.seccion !== sec) { sec = e.seccion; tema = null; D.espacio(2); D.texto(`${e.carpeta[0]} · ${nomSec(e.seccion)}`, { size: 13, bold: true, color: [222, 7, 20], after: 1 }); }

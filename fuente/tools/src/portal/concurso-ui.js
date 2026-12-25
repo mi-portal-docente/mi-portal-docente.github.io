@@ -55,7 +55,7 @@ export function crearConcurso({ db, ses, entregas, ambito, eee }) {
   }
   function repintar() { if (st.el && st.el.isConnected && location.hash === '#concurso' ) pintar(); }
 
-  const barraSup = () => `<header class="scr-top"><a href="#inicio" class="brand" title="Inicio"><span class="brand-n">SuperProfe<span class="brand-x"> Pablo para alumnos</span></span></a><div class="scr-ttl">Concurso</div>${window.PORTAL?.navHTML ? window.PORTAL.navHTML('conc') : ''}<div class="au-chip">${window.PORTAL?.chipHTML ? window.PORTAL.chipHTML() : ''}</div></header>`;
+  const barraSup = () => `<header class="scr-top"><a href="#inicio" class="brand" title="Inicio"><span class="brand-n">SuperProfe<span class="brand-x"> Pablo</span></span></a><div class="scr-ttl">Concurso</div>${window.PORTAL?.navHTML ? window.PORTAL.navHTML('conc') : ''}<div class="au-chip">${window.PORTAL?.chipHTML ? window.PORTAL.chipHTML() : ''}</div></header>`;
   function pintar() {
     const el = st.el; if (!el) return;
     const ac = document.activeElement; const foco = ac && el.contains(ac) ? (ac.dataset.cc === 'lab' ? `.cc-tab[data-v="${ac.dataset.v}"]` : ac.dataset.cc === 'todos' ? '.cc-mas' : '') : '';
@@ -81,7 +81,7 @@ export function crearConcurso({ db, ses, entregas, ambito, eee }) {
       ? `<ol class="cc-list" aria-label="Clasificación">${L.map((f) => fila(f, mx)).join('')}${extra}</ol>${todas.length > TOP ? `<button type="button" class="btn small cc-mas" data-cc="todos">${st.todos ? 'Ver solo los primeros' : `Ver los ${todas.length}`}</button>` : ''}`
       : (st.listo ? '<p class="au-vacio">Todavía nadie ha completado una práctica en este laboratorio. Sé el primero.</p>' : '<p class="au-small">Cargando…</p>');
     el.innerHTML = barraSup() + `<div class="au-page cc">
-      <div class="au-crumbs"><a href="#inicio">Inicio</a> › <a href="#asignaturas">Asignaturas</a> › <span aria-current="page">Concurso</span></div>
+      <div class="au-crumbs"><a href="#inicio">Inicio</a> › <a href="#asignaturas">Curso</a> › <span aria-current="page">Concurso</span></div>
       <h2>${ic('trophy')} Concurso de laboratorios</h2>
       <p class="au-small">Así va tu grupo en las prácticas de Circuitos y Vivienda. Solo se ven números de lista: nadie sabe quién es quién.</p>
       <div class="cc-tabs" role="tablist" aria-label="Laboratorio">${LABS.map(([k, t]) => `<button type="button" role="tab" class="cc-tab ${k === lab ? 'on' : ''}" aria-selected="${k === lab}" data-cc="lab" data-v="${k}">${ic(k === 'circ' ? 'cpu' : k === 'viv' ? 'house' : 'trophy')} ${t}</button>`).join('')}</div>

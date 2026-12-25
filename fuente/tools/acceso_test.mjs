@@ -58,7 +58,7 @@ async function gateVisible(pg) {
       gate: st.display !== 'none' && g.getClientRects().length > 0,
       title: (document.querySelector('#gate-title') || {}).textContent || '',
       hasCodeLabel: /C[oó]digo de clase/i.test(text),
-      leak: /Salesianos|Pablo|Equipos el[eé]ctricos|Sem[aá]foro|Laboratorio de Circuitos|M[oó]dulo 3015/i.test(text),
+      leak: /Pablo|Equipos el[eé]ctricos|Sem[aá]foro|Laboratorio de Circuitos|M[oó]dulo 3015/i.test(text),
       app: !!window.__app,
       circ: !!window.__circ,
       cover: !!document.querySelector('#cover') && document.querySelector('#cover').innerHTML.trim().length > 0,
@@ -86,7 +86,7 @@ async function enterCode(pg, code) {
   const { ctx, pg, errs } = await fresh();
   await goto(pg, '', 900);
   const g = await gateVisible(pg);
-  ok('sin código aparece la pantalla de acceso', g.gate && g.title === 'SuperProfe Pablo para alumnos' && g.hasCodeLabel, JSON.stringify(g));
+  ok('sin código aparece la pantalla de acceso', g.gate && g.title === 'SuperProfe Pablo' && g.hasCodeLabel, JSON.stringify(g));
   ok('sin código no se ve contenido del portal', !g.leak && !g.app && !g.circ && !g.cover, JSON.stringify(g));
   await pg.screenshot({ path: SHOTS + 'codigo_clase.png' });
   ok('captura codigo_clase.png', true, SHOTS + 'codigo_clase.png');
@@ -204,13 +204,11 @@ async function enterCode(pg, code) {
     gate: !!document.getElementById('gate'),
     cards: document.querySelectorAll('.cx-card').length,
     scr: document.body.classList.contains('scr-circ'),
-    sales: /salesian/i.test((document.querySelector('#circ') || {}).innerHTML || ''),
     extra: [...document.querySelectorAll('.cx-card')].map((c) => c.textContent).filter((t) => /Modo libre|Código de colores|Encuentra la avería/.test(t)).length,
   }));
   // grok-mejoras-dic · fase 6: el nº de prácticas sale del catálogo (antes estaba fijo en 29 y se añadió «Código de colores»).
   const N = PRACTICES.length + 3; // + modo libre, «Código de colores» y «Encuentra la avería»
   ok(`Circuitos: portada con ${PRACTICES.length} prácticas + modo libre + «Código de colores» + «Encuentra la avería», sin pedir código otra vez`, !st.gate && st.cards === N && st.extra === 3 && st.scr, JSON.stringify(st));
-  ok('Circuitos: sin marca salesiana dentro del laboratorio', !st.sales);
   await pg.evaluate(() => { location.hash = '#eee/circuitos/c2'; });
   await pg.waitForTimeout(2000);
   const st2 = await pg.evaluate(() => ({

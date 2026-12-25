@@ -257,7 +257,7 @@ function espEntregaHTML(L) {
     <div id="espEstado" class="esp-estado">${espEstadoHTML(L)}</div></div>`;
 }
 function brandHTML() {
-  return `<a href="#inicio" class="brand" title="Inicio"><span class="brand-t">SuperProfe<span class="brand-x"> Pablo para alumnos</span></span></a>`;
+  return `<a href="#inicio" class="brand" title="Inicio"><span class="brand-t">SuperProfe<span class="brand-x"> Pablo</span></span></a>`;
 }
 // Navegación del encabezado, igual en todas las pantallas (alumno: su Curso; profesor: + Biblioteca y Panel).
 const topNav = (k = '') => portal()?.navHTML?.(k) || `<nav class="top-nav" aria-label="Principal"><a class="top-nav-a ${k === 'asig' ? 'on' : ''}" href="#asignaturas" ${k === 'asig' ? 'aria-current="page"' : ''}>📚 Asignaturas</a></nav>`;
@@ -302,14 +302,14 @@ function mostrarBarraAsig(id, tab = 'laboratorio') {
 function coverHTML() {
   const P = portal(); const prof = !!P?.esProfesor; const alumno = P?.rol === 'alumno'; const ses = window.PORTAL_SESION;
   const mias = misAsignaturas();
-  return `<div class="cov-band"><div class="cov-top"><span class="cov-chip">${chip()}</span></div><div class="cov-brand">SuperProfe<span class="brand-x"> Pablo para alumnos</span></div></div>
+  return `<div class="cov-band"><div class="cov-top"><span class="cov-chip">${chip()}</span></div><div class="cov-brand">SuperProfe<span class="brand-x"> Pablo</span></div></div>
   <main class="cov-body">
     <div class="cov-ciclo">Bachillerato y CFGB · Informática y Comunicaciones</div>
     <div class="cov-sep"></div>
     <h1 class="cov-asig">Aula virtual</h1>
     <div class="cov-mod">${alumno ? `${esc(ses?.grupo || '')} · nº ${String(ses?.numero || '').padStart(2, '0')} · ${esc(mias.map(a => a.corto).join(' · '))}` : prof ? `${mias.length} asignatura${mias.length === 1 ? '' : 's'} en el Curso${cursoProf() ? ' ' + esc(cursoProf().curso) : ''} · ${BIBLIOTECA.length} en la Biblioteca` : `${BIBLIOTECA.length} asignaturas · trabajo de clase, laboratorios y actividades 3D`}</div>
     <div class="cov-prof">Profesor: <b>${esc(SUBJ.profesor)}</b></div>
-    <a class="btn-enter" href="#asignaturas">${alumno ? 'Entrar al curso' : prof ? 'Curso' + (cursoProf() ? ' ' + esc(cursoProf().curso) : '') : 'Entrar'} <span aria-hidden="true">→</span></a>
+    <a class="btn-enter" href="#asignaturas">${alumno ? 'Entrar al curso' : prof ? 'Curso' + (cursoProf() ? ' ' + esc(cursoProf().curso) : '') : 'Entrar'}</a>
     ${prof ? '<div class="cov-links"><a href="#biblioteca">🗂 Biblioteca: todas las asignaturas</a><a href="#panel">⚙️ Panel del profesor</a></div>' : ''}
   </main>
   <div class="cov-foot">Trabajo de clase · Tablón · Simuladores · Actividades de clase<span class="cov-cred"> · <a href="#eee/vivienda/creditos">Créditos de las fotos</a></span></div>`;

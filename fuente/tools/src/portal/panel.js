@@ -136,7 +136,7 @@ export function crearPanel({ db, PORTAL, email, aula }) {
     if (!st.unsubs.length) iniciar();
     if (nuevo) {
       el.innerHTML = `<div class="pn">
-        <header class="scr-top"><a href="#inicio" class="brand" title="Inicio"><span class="brand-n">SuperProfe<span class="brand-x"> Pablo para alumnos</span></span></a><div class="scr-ttl">Panel del profesor</div>${PORTAL.navHTML('panel')}<div class="pn-who">${esc(email || '')}</div></header>
+        <header class="scr-top"><a href="#inicio" class="brand" title="Inicio"><span class="brand-n">SuperProfe<span class="brand-x"> Pablo</span></span></a><div class="scr-ttl">Panel del profesor</div>${PORTAL.navHTML('panel')}<div class="pn-who">${esc(email || '')}</div></header>
         <nav class="crumbs static" aria-label="Estás en"><div><a href="#inicio">Inicio</a> › <a href="#panel">Panel del profesor</a> › <span id="pnCrumb" aria-current="page"></span></div><div class="prof">${PORTAL.chipHTML()}</div></nav>
         <div class="pn-wrap pn-layout">
           <nav class="pn-nav" id="pnTabs" aria-label="Secciones del panel"></nav>
@@ -148,6 +148,8 @@ export function crearPanel({ db, PORTAL, email, aula }) {
       el.addEventListener('click', (e) => ap.onClick(e)); el.addEventListener('change', (e) => ap.onChange(e)); el.addEventListener('input', (e) => ap.onInput(e));
     }
     pintarTabs(); pintarTab();
+    const nav = $('#pnTabs'), on = nav?.querySelector('a.on'); // móvil: la pestaña activa queda a la vista
+    if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
   }
   function pintarTabs() {
     const vivos = st.sesiones.filter(s => !s.revocada && Date.now() - s.latido < VIVO_MS).length;
@@ -180,7 +182,7 @@ export function crearPanel({ db, PORTAL, email, aula }) {
   function pintarDatos() {
     if (!st.el || !$('#pnBody')) return;
     pintarTabs();
-    if (st.sub === 'grupos' && $('#pnLista')) { const ae = document.activeElement; if (!($('#pnLista').contains(ae) && ae.tagName === 'SELECT')) $('#pnLista').innerHTML = listaGruposHTML(); clase.pintarUnir(); }
+    if (st.sub === 'grupos' && $('#pnLista')) { const ae = document.activeElement; if (!($('#pnLista').contains(ae) && ae.tagName === 'SELECT')) { const ab = [...$('#pnLista').querySelectorAll('.pn-mas[open]')].map((d) => d.dataset.mas); $('#pnLista').innerHTML = listaGruposHTML(); $('#pnLista').querySelectorAll('.pn-mas').forEach((d) => { d.open = ab.includes(d.dataset.mas); }); } clase.pintarUnir(); }
     if (st.sub === 'conectados' && $('#pnCon')) { $('#pnCon').innerHTML = conectadosHTML(); $('#pnUsuRes').innerHTML = resumenUsuariosHTML(); if (!$('#pnUsuBar').contains(document.activeElement)) $('#pnUsuBar').innerHTML = barraUsuariosHTML(); $('#pnUsu').innerHTML = usuariosHTML(); if ($('#pnAltas') && !$('#pnAltas').contains(document.activeElement)) $('#pnAltas').innerHTML = altasHTML(); }
     if (st.sub === 'progreso' && $('#pnProg')) pintarProgreso(false);
     if (st.sub === 'entregas' && $('#pnTabla')) { $('#pnFiltros').innerHTML = filtrosHTML(); $('#pnTabla').innerHTML = tablaEntregasHTML(); }
@@ -198,12 +200,12 @@ export function crearPanel({ db, PORTAL, email, aula }) {
     const ofrecidas = [...new Set([...(cursoObj ? cursoObj.asignaturas : BIBLIOTECA.map(a => a.id)), ...(g?.asignaturas || [])])]; // las que ya tiene la clase no se pierden al editar
     const marcada = (id) => g ? (g.asignaturas || []).includes(id) : (ofrecidas.length === 1 || (!cursoObj && id === 'eee'));
     const conEee = g ? (g.asignaturas || []).includes('eee') : marcada('eee');
-    return `<form id="pnGrupoForm" class="pn-form" autocomplete="off">
-      <label class="pn-f">Nombre del grupo<input name="nombre" maxlength="40" required placeholder="Ej.: 1ºA" value="${esc(g?.nombre || '')}"></label>
-      <div class="ap-fila"><label class="pn-f">Curso escolar<select name="curso"><option value="">— Sin curso escolar —</option>${cursos.map(x => `<option value="${esc(x.id)}" ${x.id === cursoId ? 'selected' : ''}>${esc(x.nombre)}${x.activo ? ' (activo)' : ''}</option>`).join('')}</select></label>
-      <label class="pn-f">Nº de alumnos (lista)<input name="alumnos" type="number" min="1" max="40" value="${esc(g?.alumnos || 25)}"></label></div>
-      <fieldset class="pn-f"><legend>Asignaturas${cursoObj ? ' de ' + esc(cursoObj.nombre) : ''}</legend>${ofrecidas.map(id => asignatura(id)).filter(Boolean).map(s => `<label class="pn-chk"><input type="checkbox" name="asig" value="${esc(s.id)}" ${marcada(s.id) ? 'checked' : ''}> ${s.icon} ${esc(s.corto)}</label>`).join('')}</fieldset>
-      <fieldset class="pn-f pn-aps ${conEee ? '' : 'off'}"><legend>Apartados de laboratorio (EEE)</legend>${aps.map(a => `<label class="pn-chk"><input type="checkbox" name="ap" value="${esc(a.id)}" ${!g || g.apartados.includes(a.id) ? 'checked' : ''}> ${esc(a.icon || '')} ${esc(a.nombre)}</label>`).join('')}</fieldset>
+    return `<form id="pnGrupoForm" class="pn-form pn-gform" autocomplete="off">
+      <div class="pn-gf-datos"><label class="pn-f">Nombre del grupo<input name="nombre" maxlength="40" required placeholder="Ej.: 1ºA" value="${esc(g?.nombre || '')}"></label>
+      <label class="pn-f">Curso escolar<select name="curso"><option value="">— Sin curso escolar —</option>${cursos.map(x => `<option value="${esc(x.id)}" ${x.id === cursoId ? 'selected' : ''}>${esc(x.nombre)}${x.activo ? ' (activo)' : ''}</option>`).join('')}</select></label>
+      <label class="pn-f">Nº de alumnos<input name="alumnos" type="number" min="1" max="40" value="${esc(g?.alumnos || 25)}"></label></div>
+      <div class="pn-gf-cols"><fieldset class="pn-f"><legend>Asignaturas${cursoObj ? ' de ' + esc(cursoObj.nombre) : ''}</legend>${ofrecidas.map(id => asignatura(id)).filter(Boolean).map(s => `<label class="pn-chk"><input type="checkbox" name="asig" value="${esc(s.id)}" ${marcada(s.id) ? 'checked' : ''}> ${s.icon} ${esc(s.corto)}</label>`).join('')}</fieldset>
+      <fieldset class="pn-f pn-aps ${conEee ? '' : 'off'}"><legend>Apartados de laboratorio (EEE)</legend>${aps.map(a => `<label class="pn-chk"><input type="checkbox" name="ap" value="${esc(a.id)}" ${!g || g.apartados.includes(a.id) ? 'checked' : ''}> ${esc(a.icon || '')} ${esc(a.nombre)}</label>`).join('')}</fieldset></div>
       <fieldset class="pn-f"><legend><label class="pn-chk"><input type="checkbox" name="conHorario" ${h ? 'checked' : ''}> Limitar a un horario (opcional)</label></legend>
         <div class="pn-hor ${h ? '' : 'off'}">${DIAS.map((d, i) => `<label class="pn-dia"><input type="checkbox" name="dia" value="${i + 1}" ${dias.includes(i + 1) ? 'checked' : ''}><span>${d}</span></label>`).join('')}
         <label>de <input type="time" name="desde" value="${h ? hhmm(h.desde) : '08:00'}"></label><label>a <input type="time" name="hasta" value="${h ? hhmm(h.hasta) : '14:30'}"></label></div></fieldset>
@@ -213,22 +215,24 @@ export function crearPanel({ db, PORTAL, email, aula }) {
   function listaGruposHTML() {
     if (!st.listo.g) return '<p class="pn-small">Cargando…</p>';
     if (!st.grupos.size) return '<p class="pn-vacio">Todavía no hay grupos. Crea el primero arriba: el portal genera su código.</p>';
-    const c = cat(); const nAp = (id) => (((c.apartados || {}).eee || []).find(a => a.id === id)?.nombre || id); const nAs = (id) => (asignatura(id)?.corto || id);
+    const c = cat(); const nAp = (id) => (((c.apartados || {}).eee || []).find(a => a.id === id)?.nombre || id);
     return [...st.grupos.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map(g => {
       const vivos = st.sesiones.filter(s => s.grupo === g.id && !s.revocada && s.codigo === g.codigo && Date.now() - s.latido < VIVO_MS).length;
       const hor = g.horario ? `${g.horario.dias.map(d => DIAS[d - 1]).join(' ')} · ${hhmm(g.horario.desde)}–${hhmm(g.horario.hasta)}` : 'Sin límite de horario';
       return `<article class="pn-grupo ${g.activo ? '' : 'off'}" data-grupo="${esc(g.id)}">
         <div class="pn-gh"><h3>${esc(g.nombre)}</h3><span class="pn-est ${g.activo ? 'si' : 'no'}">${g.activo ? 'Acceso abierto' : 'Acceso cerrado'}</span></div>
         <div class="pn-code" title="Código del grupo">${esc(g.codigo)}</div>${leerUnion(g.apartados) ? `<div class="cl-unida">${lucide('link')} Unida a <b>${esc(st.grupos.get(leerUnion(g.apartados).principal)?.nombre || '—')}</b>: sus alumnos entran con el código de esa clase.</div>` : ''}
-        <div class="pn-small">${aula.st.cursos.get(g.curso || '') ? '📅 ' + esc(aula.st.cursos.get(g.curso).nombre) + ' · ' : ''}${g.asignaturas.map(nAs).map(esc).join(', ')}${sinTokens(g.apartados).length ? ' · ' + sinTokens(g.apartados).map(nAp).map(esc).join(' + ') : ''}${leerGuiadas(g.apartados) ? ' · Guiadas: ' + leerGuiadas(g.apartados).size + ' de ' + PRACTICES.length + ' desbloqueadas' : ''} · ${esc(g.alumnos || 25)} alumnos<br>🕘 ${esc(hor)} · 🟢 ${vivos} conectado${vivos === 1 ? '' : 's'}</div>
+        <div class="pn-small">${aula.st.cursos.get(g.curso || '') ? '📅 ' + esc(aula.st.cursos.get(g.curso).nombre) + ' · ' : ''}${esc(g.alumnos || 25)} alumnos${sinTokens(g.apartados).length ? ' · ' + sinTokens(g.apartados).map(nAp).map(esc).join(' + ') : ''}${leerGuiadas(g.apartados) ? ' · Guiadas: ' + leerGuiadas(g.apartados).size + ' de ' + PRACTICES.length + ' desbloqueadas' : ''}<br>🕘 ${esc(hor)} · 🟢 ${vivos} conectado${vivos === 1 ? '' : 's'}</div>
         <div class="pn-acts">
           <button class="btn" data-pn="grande" title="Mostrar el código en grande para proyectarlo">🔍 En grande</button>
-          <button class="btn" data-pn="reiniciar">🔄 Reiniciar código</button>
-          <button class="btn" data-pn="activar">${g.activo ? '⏸ Cerrar acceso' : '▶ Abrir acceso'}</button>
           <button class="btn" data-pn="editar">✏️ Editar</button>
           <button class="btn" data-pn="altas" aria-expanded="${clase.abiertoAltas() === g.id}">${lucide('users')} Alumnos: alta y baja</button>
+          <details class="pn-mas" data-mas="${esc(g.id)}"><summary class="btn">Más opciones</summary><div class="pn-mas-c">
+          <button class="btn" data-pn="activar">${g.activo ? '⏸ Cerrar acceso' : '▶ Abrir acceso'}</button>
+          <button class="btn" data-pn="reiniciar">🔄 Reiniciar código</button>
           ${(g.asignaturas || []).includes('eee') ? `<a class="btn" href="#panel/progreso/${esc(g.id)}" title="Prácticas guiadas, progreso en Circuitos y Vivienda y concurso: ahora están en Seguimiento">${lucide('trophy')} Progreso de laboratorios</a>` : ''}
-          <button class="btn pn-peligro" data-pn="borrar">🗑 Borrar</button>
+          <button class="btn pn-peligro" data-pn="borrar">🗑 Borrar grupo</button>
+          </div></details>
         </div>${clase.asigsHTML(g)}${clase.altasHTML(g)}</article>`;
     }).join('');
   }

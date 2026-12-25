@@ -52,7 +52,7 @@ export function adjuntosHTML(L) {
   if (!L?.length) return '';
   return `<div class="cl-adjs">${L.map((e) => { const arch = ES_ARCHIVO.test(e.u); const t = arch ? (([ic_, tt]) => ({ ic: ic_, t: tt + (/\/descarga$/.test(e.u) ? ' · ver y descargar' : ' · solo ver') }))(ICONO_ARCHIVO[tipoDeArchivo(e.t)]) : tipoAdjunto(e.u); const interno = String(e.u).startsWith('#'); return `<a class="cl-adj-c" href="${esc(urlSegura(e.u))}" ${interno ? '' : 'target="_blank" rel="noopener noreferrer"'}${/\.(stl|glb|gltf)($|[?#])/i.test(e.u) ? ` data-v3d-url="${esc(urlSegura(e.u))}"` : ''}><span class="cl-adj-ic">${t.ic}</span><span><b>${esc(e.t || e.u)}</b><span class="au-small">${esc(t.t)}</span></span></a>`; }).join('')}</div>`;
 }
-const barraSup = (activa = 'asig') => `<header class="scr-top"><a href="#inicio" class="brand" title="Inicio"><span class="brand-n">SuperProfe<span class="brand-x"> Pablo para alumnos</span></span></a><div class="scr-ttl">Aula virtual</div>${window.PORTAL?.navHTML ? window.PORTAL.navHTML(activa) : ''}<div class="au-chip">${window.PORTAL?.chipHTML ? window.PORTAL.chipHTML() : ''}</div></header>`;
+const barraSup = (activa = 'asig') => `<header class="scr-top"><a href="#inicio" class="brand" title="Inicio"><span class="brand-n">SuperProfe<span class="brand-x"> Pablo</span></span></a><div class="scr-ttl">Aula virtual</div>${window.PORTAL?.navHTML ? window.PORTAL.navHTML(activa) : ''}<div class="au-chip">${window.PORTAL?.chipHTML ? window.PORTAL.chipHTML() : ''}</div></header>`;
 
 export function crearVistas({ db, aula, rol, ses, uid }) {
   instalarVisor(db, rol === 'profesor');
@@ -105,7 +105,7 @@ export function crearVistas({ db, aula, rol, ses, uid }) {
   const notaHTML = (it) => notaAlumnoHTML(st.notas.get(it.id));
   function cabeceraItem(it) {
     const a = asignatura(it.asig);
-    return `<div class="au-crumbs"><a href="#inicio">Inicio</a> › <a href="#asignaturas">Asignaturas</a> › <a href="#asig/${esc(it.asig)}">${esc(a?.corto || it.asig)}</a> › <a href="#asig/${esc(it.asig)}/trabajo">Trabajo de clase</a> › <span aria-current="page">${esc(it.titulo)}</span></div>
+    return `<div class="au-crumbs"><a href="#inicio">Inicio</a> › <a href="#asignaturas">Curso</a> › <a href="#asig/${esc(it.asig)}">${esc(a?.corto || it.asig)}</a> › <a href="#asig/${esc(it.asig)}/trabajo">Trabajo de clase</a> › <span aria-current="page">${esc(it.titulo)}</span></div>
       <div class="au-tipo">${icono(it.tipo)} ${esc(nombreTipo(it.tipo))} · ${esc(st.temas.get(it.tema)?.nombre || (it.unidad && !it.tema ? nombreUnidad(it.asig, it.unidad) : 'Sin tema'))}${it.puntos ? ` · ${esc(fmtNota(it.puntos))} puntos` : ''}</div><h2>${esc(it.titulo)}</h2>`;
   }
   function entregaHTML(it) {
@@ -587,13 +587,16 @@ export function crearVistas({ db, aula, rol, ses, uid }) {
     const prox = ev.filter((e) => e.t >= +hoy && e.t < +hoy + 15 * 864e5);
     const asig = (e) => asignatura(e.it.asig)?.corto || e.it.asig;
     const mesTxt = base.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }); const mesT = mesTxt.charAt(0).toUpperCase() + mesTxt.slice(1);
+    // Móvil: en la cuadrícula no cabe el título, así que debajo va la lista del mes
+    const delMes = ev.filter((e) => { const d = new Date(e.t); return d.getMonth() === base.getMonth() && d.getFullYear() === base.getFullYear(); });
+    const mesHTML = delMes.length ? `<section class="ca-prox ca-mes" aria-label="Entregas de ${esc(mesT)}"><h3>${esc(mesT)}</h3><ul>${delMes.map((e) => `<li><a href="#trabajo/${esc(e.it.id)}"><span class="ca-f">${esc(new Date(e.t).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' }))}</span><b>${esc(e.it.titulo)}</b><span class="au-small">${esc(asig(e))}${e.ex ? ' · examen' : ''}</span></a></li>`).join('')}</ul></section>` : '';
     el.innerHTML = barraSup('cal') + `<div class="au-page ca">
-      <div class="au-crumbs"><a href="#inicio">Inicio</a> › <a href="#asignaturas">Asignaturas</a> › <span aria-current="page">Calendario</span></div>
+      <div class="au-crumbs"><a href="#inicio">Inicio</a> › <a href="#asignaturas">Curso</a> › <span aria-current="page">Calendario</span></div>
       <h2>${ic('calendar-days')} Calendario</h2>
       <p class="au-small">${rol === 'profesor' ? 'Fechas de entrega y exámenes publicados del curso.' : 'Tus fechas de entrega y exámenes de todas las asignaturas.'}</p>
-      <section class="ca-prox" aria-label="Próximos 15 días"><h3>Próximos 15 días</h3>${prox.length ? `<ul>${prox.map((e) => `<li><a href="#trabajo/${esc(e.it.id)}"><span class="ca-f">${esc(new Date(e.t).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }))}</span><b>${esc(e.it.titulo)}</b><span class="au-small">${esc(asig(e))}${e.ex ? ' · examen' : ''}</span>${e.txt ? `<span class="au-est e-${esc(e.k)}">${esc(e.txt)}</span>` : ''}</a></li>`).join('')}</ul>` : '<p class="au-vacio">Nada en los próximos 15 días.</p>'}</section>
+      <section class="ca-prox" aria-label="Próximos 15 días"><h3>Próximos 15 días</h3>${prox.length ? `<ul>${prox.map((e) => `<li><a href="#trabajo/${esc(e.it.id)}"><span class="ca-f">${esc(new Date(e.t).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }))}</span><b>${esc(e.it.titulo)}</b><span class="au-small">${esc(asig(e))}${e.ex ? ' · examen' : ''}</span>${e.txt ? `<span class="au-est e-${esc(e.k)}">${esc(/^Para el /.test(e.txt) ? 'Hasta las ' + new Date(e.t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : e.txt)}</span>` : ''}</a></li>`).join('')}</ul>` : '<p class="au-vacio">Nada en los próximos 15 días.</p>'}</section>
       <div class="ca-cab"><button class="btn small" data-au="calMes" data-d="-1" aria-label="Mes anterior">${ic('chevron-left')}</button><h3 aria-live="polite">${esc(mesT)}</h3><button class="btn small" data-au="calMes" data-d="1" aria-label="Mes siguiente">${ic('chevron-right')}</button>${cal.mes ? `<button class="btn small" data-au="calHoy">Hoy</button>` : ''}</div>
-      <div class="ca-grid" role="grid"><div class="ca-sem" role="row">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((x) => `<span role="columnheader">${x}</span>`).join('')}</div><div class="ca-dias" role="row">${celdas}</div></div>
+      <div class="ca-grid" role="grid"><div class="ca-sem" role="row">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((x) => `<span role="columnheader">${x}</span>`).join('')}</div><div class="ca-dias" role="row">${celdas}</div></div>${mesHTML}
     </div>`;
   }
 
