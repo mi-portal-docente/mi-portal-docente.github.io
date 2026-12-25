@@ -293,3 +293,17 @@ body:not(.scr-circ, .scr-viv, .scr-act) #aula .au-q > legend + * { clear: both; 
 .gate .gate-tabs button { justify-content: center !important; text-align: center !important; }
 body:not(.scr-circ, .scr-viv, .scr-act) #asig .gs .gs-list > .mt-det { background: transparent !important; box-shadow: none !important; padding: 0 !important; }
 body:not(.scr-circ, .scr-viv, .scr-act) :is(#panelprof, #subjects, #asig, #aula, #biblio, #cover) .au-est.e-tarde { background: var(--sv-ac-suave) !important; color: var(--sv-ac-tinta) !important; }
+/* cuaderno: ver y exportar la prueba de cada alumno */
+#apDetalle .ap-al-evi { display: flex; gap: 6px; flex: none; padding: 0 8px 6px; }
+#apDetalle .ap-al-evi .btn { min-height: 34px; padding: 4px 11px; white-space: nowrap; }
+#apDetalle .ap-al-evi .btn:disabled { opacity: .4; box-shadow: none !important; cursor: default; }
+#apDetalle .ap-al-no { border: 0; background: var(--sv-hundido); color: var(--sv-tinta2); font-size: 12px; padding: 3px 9px; }
+#apDetalle .ap-al-no.si { color: var(--sv-ok); }
+.evi-modal .evi-dlg { display: flex; flex-direction: column; gap: 10px; width: min(940px, 100%); height: min(94dvh, 1200px); max-height: none; padding: 16px; box-sizing: border-box; overflow: hidden; }
+.evi-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.evi-h h3 { margin: 0; flex: 1 1 220px; min-width: 0; font-size: 17px; }
+.evi-av { margin: 0; font-weight: 600; color: var(--sv-peligro); }
+.evi-arch { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; }
+.evi-hoja { flex: 1; min-height: 0; width: 100%; border: 0; border-radius: 12px; background: #fff; }
+@media (min-width: 1001px) { #apDetalle .ap-al-evi { padding: 0; } }
+@media (max-width: 1000px) { #apDetalle .ap-al-li:has(.ap-al-evi) { padding-bottom: 4px; } #apDetalle .ap-al-t { white-space: normal; } #apDetalle .ap-al-evi:has(:disabled) { display: none; } }

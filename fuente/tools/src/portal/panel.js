@@ -49,19 +49,14 @@ export function crearPanel({ db, PORTAL, email, aula }) {
   const tituloPractica = (id, fallback) => { if (id === 'v1') return 'Vivienda · Tablero eléctrico de la SA1'; if (id === 'v2') return 'Vivienda · Modo libre'; if (id === VIV_REGISTRO) return 'Vivienda · Registro de las prácticas del tablero'; const evc = EVALS.find(x => x.id === id); if (evc) return `Evaluación de circuitos · Nivel ${evc.nivel}: ${evc.title}`; const ve = VIV_EV.find(x => x.entrega === id); if (ve) return `Evaluación de vivienda · Nivel ${ve.nivel}: ${ve.title}`; const c = cat(); const p = c.practicas.find(x => x.id === id); if (p) return `Circuitos ${p.n} · ${p.titulo}`; const q = c.proyectos.find(x => x.id === id); if (q) return `ESP32 ${q.n} · ${q.titulo}`; return fallback || id; };
   const $ = (s) => st.el && st.el.querySelector(s);
   const ap = crearAulaPanel({ db, aula, ps: st, nombreGrupo, tituloPractica });
-  const TABS = ['cursos', 'grupos', 'notas', 'trabajos', 'tareas', 'test', 'examenes', 'entregas', 'progreso', 'analitica', 'conectados', 'ajustes'];
-  const ALIAS = { analítica: 'analitica', estadisticas: 'analitica', limpieza: 'ajustes', cuaderno: 'notas', calificaciones: 'notas', usuarios: 'conectados', laboratorio: 'entregas', laboratorios: 'progreso', concurso: 'progreso', clasificacion: 'progreso', 'progreso-laboratorios': 'progreso', 'trabajos-de-clase': 'trabajos', clase: 'trabajos', ejercicios: 'trabajos', cuestionarios: 'test', tests: 'test', examen: 'examenes', exámenes: 'examenes' };
-  const AULA = ['cursos', 'notas', 'trabajos', 'tareas', 'test', 'examenes', 'analitica'];
-  const SEGUIMIENTO_AULA = ['notas', 'trabajos', 'tareas', 'test', 'examenes'];
+  const TABS = ['cursos', 'grupos', 'notas', 'entregas', 'progreso', 'analitica', 'conectados', 'ajustes'];
+  const ALIAS = { analítica: 'analitica', estadisticas: 'analitica', limpieza: 'ajustes', cuaderno: 'notas', calificaciones: 'notas', usuarios: 'conectados', laboratorio: 'entregas', laboratorios: 'progreso', concurso: 'progreso', clasificacion: 'progreso', 'progreso-laboratorios': 'progreso', /* todo el seguimiento de notas está en el cuaderno */ 'trabajos-de-clase': 'notas', trabajos: 'notas', clase: 'notas', ejercicios: 'notas', tareas: 'notas', cuestionarios: 'notas', test: 'notas', tests: 'notas', examen: 'notas', examenes: 'notas', exámenes: 'notas' };
+  const AULA = ['cursos', 'notas', 'analitica'];
   const DESC = {
     cursos: 'Cada curso escolar eliges qué asignaturas impartes. El curso activo es el que ves en «Curso»; la «Biblioteca» guarda todas las asignaturas, también las de otros años.',
     grupos: 'Una clase, un código: sus alumnos entran con el mismo código, su nº de lista y su PIN en todas las asignaturas de la clase. Sin nombres.',
-    notas: 'Cuaderno por grupo y asignatura: tareas, cuestionarios, actividades y prácticas del laboratorio. Nota de cada actividad (la nota por criterios se calcula en SuperProfe y QE).',
+    notas: 'Todas las notas, por grupo y asignatura: trabajos de clase, tareas, test, exámenes y prácticas del laboratorio. Nota de cada actividad (la nota por criterios se calcula en SuperProfe y QE).',
     analitica: 'Cómo ha ido cada examen: % de acierto por pregunta y por criterio, de menor a mayor, y las preguntas más falladas. Sin nombres: solo cuenta las entregas del grupo.',
-    trabajos: 'Ejercicios y actividades en clase de cada grupo: qué ha entregado cada nº de lista y su nota. Es el cuaderno filtrado por este tipo.',
-    tareas: 'Tareas, proyectos y documentos de cada grupo: entregas, estado y nota por nº de lista. Es el cuaderno filtrado por este tipo.',
-    test: 'Tests y cuestionarios autocorregidos: quién los ha hecho y con qué nota. Abre la casilla de un alumno para ver sus respuestas.',
-    examenes: 'Exámenes y pruebas escritas de cada grupo: entregas, nota y corrección por nº de lista. Es el cuaderno filtrado por este tipo.',
     progreso: 'Avance de cada nº de lista en Prácticas guiadas, Circuitos y Vivienda, y el concurso anónimo para que los alumnos vean cómo va su grupo (solo números de lista).',
     entregas: 'Prácticas entregadas desde los laboratorios 3D (ESP32, Circuitos y Vivienda): revisa el montaje y pon nota.',
     conectados: 'Quién está dentro ahora mismo y todos los números de lista de cada grupo, con su último acceso. Si entra alguien que no debe, cierra su sesión o bloquea el número mientras lo aclaras (solo grupo y nº, sin nombres).',
@@ -156,7 +151,7 @@ export function crearPanel({ db, PORTAL, email, aula }) {
     const sinNota = st.entregas.filter(e => e.nota == null).length;
     const cAct = aula.cursoActivo();
     const G = [['Clases', [['cursos', 'calendar-days', 'Cursos escolares', 'Cursos', cAct ? cAct.nombre : ''], ['grupos', 'users', 'Grupos y códigos', 'Grupos', st.grupos.size]]],
-      ['Seguimiento', [['notas', 'notebook-pen', 'Cuaderno de calificaciones', 'Cuaderno', ''], ['trabajos', 'pencil', 'Trabajos de clase', 'Trabajos', ''], ['tareas', 'clipboard-list', 'Tareas', 'Tareas', ''], ['test', 'list-checks', 'Test', 'Test', ''], ['examenes', 'clipboard-check', 'Exámenes', 'Exámenes', ''], ['entregas', 'flask-conical', 'Laboratorio', 'Labs', sinNota ? `${sinNota} sin nota` : st.entregas.length], ['progreso', 'trophy', 'Progreso de laboratorios', 'Progreso', ''], ['analitica', 'chart-column', 'Analítica', 'Analítica', ''], ['conectados', 'users', 'Usuarios y conectados', 'Usuarios', st.altasPend?.size ? `${st.altasPend.size} ${st.altasPend.size === 1 ? 'alta' : 'altas'}` : vivos]]],
+      ['Seguimiento', [['notas', 'notebook-pen', 'Cuaderno de calificaciones', 'Cuaderno', ''], ['entregas', 'flask-conical', 'Laboratorio', 'Labs', sinNota ? `${sinNota} sin nota` : st.entregas.length], ['progreso', 'trophy', 'Progreso de laboratorios', 'Progreso', ''], ['analitica', 'chart-column', 'Analítica', 'Analítica', ''], ['conectados', 'users', 'Usuarios y conectados', 'Usuarios', st.altasPend?.size ? `${st.altasPend.size} ${st.altasPend.size === 1 ? 'alta' : 'altas'}` : vivos]]],
       ['Ajustes', [['ajustes', 'settings', 'Ajustes y limpieza', 'Ajustes', '']]]];
     $('#pnTabs').innerHTML = G.map(([g, L]) => `<div class="pn-g"><div class="pn-gt">${g}</div>${L.map(([k, ic, t, corto, n]) => `<a href="#panel/${k}" class="${k === st.sub ? 'on' : ''}" data-pn-tab="${k}" ${k === st.sub ? 'aria-current="page"' : ''}><span class="pn-ico" aria-hidden="true">${/^[a-z-]+$/.test(ic) ? lucide(ic) : ic}</span><span class="pn-txt-largo">${esc(t)}</span><span class="pn-txt-corto">${esc(corto || t)}</span>${n !== '' ? ` <span class="pn-n">${esc(n)}</span>` : ''}</a>`).join('')}</div>`).join('');
     const act = G.flatMap((x) => x[1]).find((x) => x[0] === st.sub);
@@ -187,7 +182,7 @@ export function crearPanel({ db, PORTAL, email, aula }) {
     if (st.sub === 'progreso' && $('#pnProg')) pintarProgreso(false);
     if (st.sub === 'entregas' && $('#pnTabla')) { $('#pnFiltros').innerHTML = filtrosHTML(); $('#pnTabla').innerHTML = tablaEntregasHTML(); }
     if (st.sub === 'ajustes' && $('#pnLimp')) { $('#pnLimp').innerHTML = limpiezaHTML(); $('#apLimp').innerHTML = ap.limpiezaHTML(); }
-    if ((SEGUIMIENTO_AULA.includes(st.sub) || st.sub === 'analitica') && st.listo.g) ap.pintar();
+    if (['notas', 'analitica'].includes(st.sub) && st.listo.g) ap.pintar();
   }
 
   // ------------------------------------------------------------ grupos
