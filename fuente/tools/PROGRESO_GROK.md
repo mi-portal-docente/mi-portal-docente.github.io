@@ -1247,7 +1247,7 @@ tablero de la SA1, modo libre, juego, averías, materiales).
 - Bloque H terminado salvo: captura de la tabla «Progreso en Vivienda» (necesita sesión de profesor con Firebase) y una prueba e2e del panel con el emulador.
 
 ## Encargo t167u (22/11/2026) · reloj, «Probar como alumno», imágenes y «colores» — retomado el 24/11/2026
-Punto de partida: main 7e709a9 (con lo de Claude: c3c284b imagen de `zonas` en «Ver preguntas y soluciones» con la zona
+Punto de partida: main 199ea94 (con lo de Claude: c3c284b imagen de `zonas` en «Ver preguntas y soluciones» con la zona
 correcta en verde, las demás en gris y la solución debajo; 49215db tablas de condensador e inductor; SVG de img/eee/test).
 Nada de lo de Claude se toca (ni preguntas, ni SVG, ni entregas). Todos los campos nuevos son opcionales.
 
@@ -1281,7 +1281,7 @@ Nada de lo de Claude se toca (ni preguntas, ni SVG, ni entregas). Todos los camp
 - Profesor: campo «Imagen encima del enunciado» en el editor; vista previa con imagen y miniaturas. Emparejar/clasificar
   con imágenes se cargan por JSON (el editor lo avisa y no las pisa). Exportar ZIP y evidencias escriben «texto [imagen: ruta]».
 - Compatibilidad: las preguntas sin imagen se validan, separan, corrigen y pintan IGUAL que antes (imagenes_test.mjs compara
-  con preguntas.js de 7e709a9 con 12 preguntas tipo «Test Temas 5 y 6», y el HTML de preguntaHTML sale idéntico).
+  con preguntas.js de 199ea94 con 12 preguntas tipo «Test Temas 5 y 6», y el HTML de preguntaHTML sale idéntico).
 - Pruebas: imagenes_test 3/3, aula_e2e 126/126, examen_v5, importador_v5, notas_v5, banco_v5, plataforma, aula_modelo,
   circ_test 77/77. Formato en FORMATO_IMPORTAR.md («Imágenes en todas las preguntas»). Sin reglas nuevas.
 - Capturas: /workspace/capturas-colores/b3_*.png.
@@ -1303,7 +1303,7 @@ Nada de lo de Claude se toca (ni preguntas, ni SVG, ni entregas). Todos los camp
 - Ojo: en los SVG de Claude (eee_rep_r*) los multiplicadores Violeta, Gris y Blanco salen «—»; el encargo t167u da
   ×10 000 000, ×100 000 000 y ×1 000 000 000 y es lo que usa el motor. Los SVG no se han tocado.
 - Compatibilidad: nada existente cambia; campos nuevos opcionales; sin migraciones; sin reglas nuevas.
-- Pruebas: colores_test 6/6, imagenes_test 3/3 (corrección idéntica a 7e709a9), plataforma 41/41 y el resto de *_v5,
+- Pruebas: colores_test 6/6, imagenes_test 3/3 (corrección idéntica a 199ea94), plataforma 41/41 y el resto de *_v5,
   aula_e2e, circ_test, viv_test. Capturas: /workspace/capturas-colores/b4_*.png.
 
 ## 24-25/11/2026 · Cabecera y márgenes + revisión del examen de cada alumno (t171u)

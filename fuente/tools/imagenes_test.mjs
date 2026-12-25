@@ -12,9 +12,9 @@ import { existsSync, mkdtempSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-// versión anterior (7e709a9, antes del bloque 3) sacada del propio git
+// versión anterior (199ea94, antes del bloque 3) sacada del propio git
 let OLD = process.env.OLD || '/tmp/oldsrc/fuente/tools/src/lms/preguntas.js';
-if (!existsSync(OLD)) { const d = mkdtempSync(join(tmpdir(), 'preg-')); execSync(`git archive 7e709a9 src/lms | tar -x -C ${d}`, { cwd: new URL('.', import.meta.url).pathname }); OLD = join(d, 'src/lms/preguntas.js'); }
+if (!existsSync(OLD)) { const d = mkdtempSync(join(tmpdir(), 'preg-')); execSync(`git archive 199ea94 src/lms | tar -x -C ${d}`, { cwd: new URL('.', import.meta.url).pathname }); OLD = join(d, 'src/lms/preguntas.js'); }
 const O = await import(OLD);
 const OM = await import(OLD.replace('preguntas.js', 'modelo.js'));
 
