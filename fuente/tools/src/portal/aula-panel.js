@@ -6,7 +6,8 @@ import { confirmar, avisar, pedirTexto } from './dialogo.js';
 import { bajasEn } from '../lms/matricula.js';
 import { enlacesVivosHTML, slotCopias, rellenarCopias } from './copias-ui.js';
 import { elegirYAbrirVisor } from './evidencias.js';
-import { abrirEvidencia, abrirEvidenciaLab } from './evidencia-alumno.js';
+import { crearEvidenciasPanel } from './evidencias-panel.js';
+import { idMarcas } from '../lms/marcas-evidencia.js';
 import { leerResultado } from '../act/resultado.js';
 import { resumenIntentos, entregasExamen, mejorIntento, contenidoConIntentos } from '../act/intentos.js';
 import { escribirOportunidades, entregaGuiada, resumenEval, intentosDeEntrega, mejorIntentoLab, esEvalCircuitos } from '../circ/oportunidades.js';
@@ -35,7 +36,8 @@ import { exportarCurso, limpiarCurso } from './curso-datos.js';
 import { totalCopia } from '../lms/copia.js';
 import { seccionDe } from '../lms/secciones.js';
 import { ordenarColumnasCalif, enriquecerCelda, htmlTablaCalif, grupoDeColumna } from './cuaderno-tabla.js';
-import { noCuentan, noCuentanEfectivo, listaConMarca, parcheEval, filtrarVista, gruposDe as gruposCabecera, apilarPorCategoria } from '../lms/evaluable.js';
+import { noCuentanEfectivo, enCuaderno, listaConMarca, parcheEval, filtrarVista, gruposDe as gruposCabecera, apilarPorCategoria } from '../lms/evaluable.js';
+import { VIV_EV } from '../viv/indice.js';
 import { pctLabs, LABS_PCT } from '../lms/pct-labs.js';
 import { metaLab, metaPct, metaItem, nombreCompleto, familiaLab } from '../lms/nombres-calif.js';
 import { numeroTemaDe } from './cuaderno-tabla.js';
@@ -59,8 +61,11 @@ export function cursoSugerido(d = new Date()) { const y = d.getFullYear(); const
 const idCurso = (nombre) => 'c' + String(nombre).replace(/[^0-9A-Za-z]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
 async function enLotes(ops) { for (let i = 0; i < ops.length; i += 400) { const b = writeBatch(ops[i].db); ops.slice(i, i + 400).forEach((o) => o.fn(b)); await b.commit(); } }
 
-export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
-  const A = { el: null, sub: null, cursoEdit: null, asig: null, edit: null, preguntas: [], gGrupo: '', gAsig: '', gUnsubs: [], trabajos: new Map(), notas: new Map(), listoG: false, abierta: null, cargaEx: new Map(), msg: '' };
+// Nivel de evaluación de una entrega del laboratorio: Circuitos usa el mismo id (nN); Vivienda entrega v7–v9 los niveles ve1–ve3.
+const baseEval = (prac) => (esEvalCircuitos(prac) ? prac : VIV_EV.find((e) => e.entrega === prac)?.id || '');
+
+export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica, guardarApartados }) {
+  const A = { el: null, sub: null, cursoEdit: null, asig: null, edit: null, preguntas: [], gGrupo: '', gAsig: '', gUnsubs: [], trabajos: new Map(), notas: new Map(), evid: {}, listoG: false, abierta: null, cargaEx: new Map(), msg: '' };
   // «Todo el trabajo» (todo, como siempre) o «Evaluable» (solo lo que cuenta). Solo cambia lo que se ve.
   try { A.medias = localStorage.getItem('ap.medias') !== '0'; } catch (e) { A.medias = true; }
   try { A.vistaEval = localStorage.getItem('ap.vistaEval') === 'evaluable' ? 'evaluable' : 'todo'; } catch (e) { A.vistaEval = 'todo'; }
@@ -76,7 +81,7 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
   function render(B, sub, extra) {
     A.key = '';
     A.el = B.closest('.pn') || B; A.sub = sub;
-    if (!['notas', 'analitica'].includes(sub)) pararGrupo();
+    if (!['notas', 'analitica', 'evidencias'].includes(sub)) pararGrupo(); if (!['notas', 'evidencias'].includes(sub)) A.desdeEvid = false;
     if (sub !== 'notas') A.corr = false;
     B.innerHTML = `<div id="apBody"></div>`;
     pintar();
@@ -97,9 +102,10 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
       if (!forzar && W && A.key === key && A.listoG) { if (A.vistaNotas === 'criterio') { pintarCriterios(g); return; } W.innerHTML = tablaNotas(g, A.gAsig) || W.innerHTML; { const L = $('#apLabsNo'); if (L) L.innerHTML = ocultasHTML(g, A.gAsig, !!L.querySelector('details[open]')); } const D = $('#apDetalle'); if (D && !D.querySelector('form')) pintarDetalle(); return; }
       A.key = key; B.innerHTML = notasHTML(); if (A.vistaNotas === 'criterio') pintarCriterios(g); else pintarDetalle();
     }
+    if (A.sub === 'evidencias') { const g = grupoSel(); if (g) { asigGrupo(g); escucharGrupo(g); } const f = document.activeElement; const foco = B.contains(f) && f.dataset?.ap ? `[data-ap="${f.dataset.ap}"]${f.dataset.col ? `[data-col="${CSS.escape(f.dataset.col)}"]` : ''}${f.dataset.n ? `[data-n="${f.dataset.n}"]` : ''}` : ''; B.innerHTML = evid.html(); const cl = B.querySelector('.ev-cl.on'); if (cl) { const w = cl.parentElement; w.scrollLeft = cl.offsetLeft - w.offsetLeft - 24; } if (foco) B.querySelector(foco)?.focus({ preventScroll: true }); }
     if (A.sub === 'analitica') { const f = document.activeElement; const id = f?.dataset?.apF; B.innerHTML = analiticaHTML(); if (id) $(`[data-ap-f="${id}"]`)?.focus(); }
   }
-  window.addEventListener('portal-aula', () => { if (A.el?.isConnected && ['cursos', 'notas', 'analitica'].includes(A.sub)) pintar(); });
+  window.addEventListener('portal-aula', () => { if (A.el?.isConnected && ['cursos', 'notas', 'analitica', 'evidencias'].includes(A.sub)) pintar(); });
 
   // =============================================================== CURSOS ESCOLARES
   function cursosHTML() {
@@ -190,8 +196,9 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
     if (g.curso && g.curso !== st.cursoSel) aula.elegirCurso(g.curso);
     let n = 0; const listo = () => { if (++n >= 2) A.listoG = true; pintar(); };
     let una = [false, false];
-    A.gUnsubs.push(onSnapshot(asig ? query(collection(db, 'trabajos'), where('grupo', '==', g.id), where('asig', '==', asig)) : query(collection(db, 'trabajos'), where('grupo', '==', g.id)), (qs) => { A.trabajos = new Map(); qs.forEach((d) => { const x = d.data({ serverTimestamps: 'estimate' }); A.trabajos.set(d.id, { id: d.id, ...x, fecha: x.fecha?.toMillis?.() || null, inicio: x.inicio?.toMillis?.() || null }); }); if (!una[0]) { una[0] = true; listo(); } else pintar(); }, () => { }));
+    A.gUnsubs.push(onSnapshot(asig ? query(collection(db, 'trabajos'), where('grupo', '==', g.id), where('asig', '==', asig)) : query(collection(db, 'trabajos'), where('grupo', '==', g.id)), (qs) => { A.trabajos = new Map(); qs.forEach((d) => { const x = d.data({ serverTimestamps: 'estimate' }); A.trabajos.set(d.id, { id: d.id, ...x, fecha: x.fecha?.toMillis?.() ?? (+x.fecha || null), inicio: x.inicio?.toMillis?.() ?? (+x.inicio || null) }); }); if (!una[0]) { una[0] = true; listo(); } else pintar(); }, () => { }));
     A.gUnsubs.push(onSnapshot(query(collection(db, 'notas'), where('grupo', '==', g.id)), (qs) => { if (una[1] && A.notas) anotarCambiosNota(db, 'notas', A.notas, qs); A.notas = new Map(); qs.forEach((d) => A.notas.set(d.id, { id: d.id, ...d.data() })); if (!una[1]) { una[1] = true; listo(); } else pintar(); }, () => { }));
+    A.evid = {}; A.gUnsubs.push(onSnapshot(doc(db, 'claves', idMarcas(g.id)), (d) => { A.evid = (d.exists() && d.data().m) || {}; pintar(); }, () => { }));
     // Escape room (solo lectura): avance guardado de cada alumno y puertas abiertas, para verlo como entrega en la columna de su tarea.
     A.escape = new Map(); A.escapePuertas = new Map();
     A.gUnsubs.push(onSnapshot(query(collection(db, 'escape'), where('grupo', '==', g.id)), (qs) => { A.escape = new Map(qs.docs.map((d) => [d.id, d.data()])); pintar(); }, () => { A.escape = new Map(); }));
@@ -200,7 +207,7 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
   function pararGrupo() { A.gUnsubs.forEach((f) => { try { f(); } catch (e) { } }); A.gUnsubs = []; A.gEsc = null; }
   const FAM_NOMBRE = { circ: 'Circuitos', viv: 'Vivienda', esp: 'ESP32' };
   function columnas(g, asig) {
-    const cols = ordenarItems([...st.items.values()].filter((it) => it.asig === asig && it.tipo !== 'material' && (it.grupos || []).includes(g.id)))
+    const cols = ordenarItems([...st.items.values()].filter((it) => it.asig === asig && enCuaderno(it) && (it.grupos || []).includes(g.id)))
       .map((it) => ({ k: it.id, it, cat: it.categoria || categoriaDe(it.tipo), titulo: it.titulo, ...metaItem(it, seccionDe(it), numeroTemaDe(it.titulo)) }));
     if (asig === 'eee') {
       const labs = [...new Set(ps.entregas.filter((e) => e.grupo === g.id).map((e) => e.practica))].sort();
@@ -239,12 +246,12 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
       <label>Asignatura <select data-ap-f="gAsig">${(g.asignaturas || []).filter((x) => asignatura(x)).map((x) => opt(x, asignatura(x).corto, asig)).join('')}</select></label>
       <span class="ap-vista ap-top-dup" role="tablist" aria-label="Vista del cuaderno"><button type="button" role="tab" class="ap-vista-b ${A.vistaNotas === 'criterio' ? '' : 'on'}" aria-selected="${A.vistaNotas !== 'criterio'}" data-ap="vistaNotas" data-v="actividad">${ic('table')} Por actividad</button><button type="button" role="tab" class="ap-vista-b ${A.vistaNotas === 'criterio' ? 'on' : ''}" aria-selected="${A.vistaNotas === 'criterio'}" data-ap="vistaNotas" data-v="criterio">${ic('list-checks')} Por criterio</button></span>
       <span class="ap-vista ap-veval ap-top-dup" role="tablist" aria-label="Qué notas ver"><button type="button" role="tab" class="ap-vista-b ${A.vistaEval === 'evaluable' ? '' : 'on'}" aria-selected="${A.vistaEval !== 'evaluable'}" data-ap="vistaEval" data-v="todo" title="Todo lo que han hecho y sus notas">${ic('layers')} Todo el trabajo</button><button type="button" role="tab" class="ap-vista-b ${A.vistaEval === 'evaluable' ? 'on' : ''}" aria-selected="${A.vistaEval === 'evaluable'}" data-ap="vistaEval" data-v="evaluable" title="Solo lo marcado como «Cuenta» para la evaluación">${ic('graduation-cap')} Evaluable</button></span>
-      <span class="pn-grow"></span><button class="btn ap-top-dup" data-ap="csvCriterios" title="Una fila por nº de lista, actividad y criterio: nº de lista, actividad, fecha, nota (0–10) y criterio. Sin nombres.">${ic('download')} Exportar CSV</button><button class="btn ap-top-dup" data-ap="csvNotas" title="La tabla que ves, con los mismos nombres y el mismo orden: una fila por nº de lista y una columna por actividad">${ic('table')} CSV (tabla)</button><button class="btn ap-top-dup" data-ap="copiarNotas" title="Copia la tabla que ves (mismos nombres y orden) para pegarla en una hoja de cálculo">${ic('copy')} Copiar</button><button class="btn ap-top-dup" data-ap="imprimirNotas" title="Abre la tabla que ves, con los mismos nombres y orden, lista para imprimir">${ic('printer')} Imprimir</button><button class="btn ap-top-dup${A.medias ? ' on' : ''}" data-ap="medias" aria-pressed="${!!A.medias}" title="Una columna «Media» al final de cada grupo con 2 o más notas que cuentan. Solo informativa: no se guarda.">${ic('calculator')} Medias</button></div>`;
+      <span class="pn-grow"></span>${menusHTML(null, ' ap-top-dup')}</div>`;
     if (!A.listoG || !st.listo.items) return bar + '<p class="pn-small">Cargando…</p>';
     if (A.vistaNotas === 'criterio') return bar + `<p class="pn-small">Una fila por nº de lista y una columna por criterio: en cada casilla, las notas de las actividades de ese criterio (sin medias ni porcentajes; la calificación final la calcula QE). Las preguntas de los exámenes cuentan en su criterio.</p><div class="ap-tabla-wrap" id="apCritW"><p class="pn-small">Cargando…</p></div>`;
-    const nNo = noCuentan(st.secConf, asig).size;
+    const nNo = noCuentanEfectivo(st.secConf, asig, columnas(g, asig).filter((c) => !c.pct)).size;
     const infoEval = A.vistaEval === 'evaluable'
-      ? `<p class="ap-eval-info">${ic('graduation-cap')} <span><b>Evaluable</b>: solo lo que cuenta para la evaluación${nNo ? ` (${nNo} ${nNo === 1 ? 'actividad oculta' : 'actividades ocultas'})` : ' (todavía no has marcado nada como «No cuenta»: se ve todo)'}. Ocultar no borra ni cambia ninguna nota ni entrega.</span></p>`
+      ? `<p class="ap-eval-info">${ic('graduation-cap')} <span><b>Evaluable</b>: solo lo que cuenta para la evaluación${nNo ? ` (${nNo} ${nNo === 1 ? 'actividad oculta' : 'actividades ocultas'})` : ''}. Ocultar no borra ni cambia ninguna nota ni entrega.</span></p>`
       : (A.evalMsg ? `<p class="ap-eval-info">${esc(A.evalMsg)}</p>` : '');
     const t = tablaNotas(g, asig);
     if (!t) return bar + infoEval + `<p class="pn-vacio">Todavía no hay tareas, proyectos ni exámenes de ${esc(asignatura(asig)?.corto || asig)} asignados a ${esc(g.nombre)}.</p>`;
@@ -336,6 +343,21 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
     }
     return `<div class="ap-al-acts">${h}${evalBotonDer(c)}</div>`;
   }
+  // Menús «Exportar» y «Opciones»: los mismos en el panel del alumno y, en pantallas pequeñas, en la barra de arriba.
+  function menusHTML(n, extra = '') {
+    const op = (acc, icono, t, d, on) => `<button type="button" class="ap-mn-b${on ? ' on' : ''}" data-ap="${acc}"${on == null ? '' : ` aria-pressed="${on}"`}>${ic(on ? 'circle-check' : icono)}<span><b>${t}</b><small>${d}</small></span></button>`;
+    return `<div class="ap-der-acc${extra}">
+      <details class="ap-mn"><summary class="btn tiny">${ic('download')} Exportar ${ic('chevron-down')}</summary><div class="ap-mn-l">
+        ${n == null ? '' : op('evidTodo', 'file-text', `Todo lo del nº ${pad(n)}`, 'Sus pruebas evaluables, en un solo PDF')}
+        ${op('csvCriterios', 'download', 'CSV por criterios', 'Una fila por alumno, actividad y criterio')}
+        ${op('csvNotas', 'table', 'CSV de la tabla', 'Una fila por alumno y una columna por actividad')}
+        ${op('copiarNotas', 'copy', 'Copiar la tabla', 'Para pegarla en una hoja de cálculo')}
+        ${op('imprimirNotas', 'printer', 'Imprimir', 'La tabla de todo el grupo')}</div></details>
+      <details class="ap-mn"><summary class="btn tiny">${ic('settings')} Opciones ${ic('chevron-down')}</summary><div class="ap-mn-l">
+        ${op('medias', 'calculator', 'Medias por grupo', 'Solo informativas: no se guardan', !!A.medias)}
+        ${extra ? '' : op('derOpc', 'settings', 'Corregir y publicar', 'Muestra esos botones en cada actividad y permite cambiar si es evaluable', !!A.derOpc)}</div></details>
+    </div>`;
+  }
   // Barra de opciones del panel derecho (las mismas de la barra de la tabla central).
   function derBarraHTML(g, n) {
     const N = filas(g); const i = n == null ? -1 : N.indexOf(n);
@@ -349,34 +371,25 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
       <span class="ap-vista" role="tablist" aria-label="Vista del alumno"><button type="button" role="tab" class="ap-vista-b ${A.derCrit ? '' : 'on'}" aria-selected="${!A.derCrit}" data-ap="derVista" data-v="actividad">${ic('table')} Por actividad</button><button type="button" role="tab" class="ap-vista-b ${A.derCrit ? 'on' : ''}" aria-selected="${!!A.derCrit}" data-ap="derVista" data-v="criterio">${ic('list-checks')} Por criterio</button></span>
       <span class="ap-vista ap-veval" role="tablist" aria-label="Qué notas ver"><button type="button" role="tab" class="ap-vista-b ${A.vistaEval === 'evaluable' ? '' : 'on'}" aria-selected="${A.vistaEval !== 'evaluable'}" data-ap="vistaEval" data-v="todo">${ic('layers')} Todo el trabajo</button><button type="button" role="tab" class="ap-vista-b ${A.vistaEval === 'evaluable' ? 'on' : ''}" aria-selected="${A.vistaEval === 'evaluable'}" data-ap="vistaEval" data-v="evaluable">${ic('graduation-cap')} Evaluable</button></span>
     </div>`;
-    const acc = `<div class="ap-der-acc">
-      <button type="button" class="btn tiny" data-ap="csvCriterios" title="Una fila por nº de lista, actividad y criterio. Sin nombres.">${ic('download')} Exportar CSV</button>
-      <button type="button" class="btn tiny" data-ap="csvNotas" title="La tabla del cuaderno, con los mismos nombres y el mismo orden">${ic('table')} CSV (tabla)</button>
-      <button type="button" class="btn tiny" data-ap="copiarNotas" title="Copia la tabla del cuaderno para pegarla en una hoja de cálculo">${ic('copy')} Copiar</button>
-      <button type="button" class="btn tiny" data-ap="imprimirNotas" title="Imprime la tabla del cuaderno">${ic('printer')} Imprimir</button>
-      <button type="button" class="btn tiny${A.medias ? ' on' : ''}" data-ap="medias" aria-pressed="${!!A.medias}" title="Media de cada grupo con 2 o más notas que cuentan. Solo informativa: no se guarda.">${ic('calculator')} Medias</button>
-      <button type="button" class="btn tiny${A.derOpc ? ' on' : ''}" data-ap="derOpc" aria-pressed="${!!A.derOpc}" title="Muestra en cada actividad «Corregir», «Poner notas», «Publicar» y «Cuenta / No cuenta»">${ic('settings')} Opciones</button>
-    </div>`;
-    return `<div class="ap-der-bar">${nav}${tabs}${acc}</div>`;
+    const acc = menusHTML(n);
+    return `<div class="ap-der-bar${n == null ? ' sin-n' : ''}">${nav}${tabs}${acc}</div>`;
   }
-  // «Ver» y «Exportar» la prueba de este alumno, actividad por actividad (solo si hay algo suyo).
-  function botonesEvid(c, n, v) {
+  // «Ver» y «Exportar» la prueba de este alumno, actividad por actividad (solo si hay algo suyo). La marca de exportada, en Evidencias.
+  const evid = crearEvidenciasPanel({ db, A, ps, st, aula, columnas, grupoSel, asigGrupo, tituloPractica, pintar: (f) => pintar(f), guardarApartados });
+  function botonesEvid(c, n) {
     if (c.pct || c.media) return '';
-    const hay = v.estado !== 'nada'; const q = `data-col="${esc(c.k)}" data-n="${n}"${hay ? '' : ' disabled'}`; const nom = esc(nombreCompleto(c));
-    return `<span class="ap-al-evi"><button type="button" class="btn tiny" data-ap="evidVer" ${q} aria-label="Ver la prueba: ${nom}" title="${hay ? 'Ver lo que hizo el alumno' : 'Sin entrega'}">${ic('eye')} Ver</button><button type="button" class="btn tiny" data-ap="evidPDF" ${q} aria-label="Exportar en PDF: ${nom}" title="${hay ? 'Guardar en PDF la prueba de este alumno' : 'Sin entrega'}">${ic('download')} Exportar</button></span>`;
+    const g = grupoSel(); const x = evid.estado(g, asigGrupo(g), c, n); const lista = x?.p === 'lista'; const q = `data-col="${esc(c.k)}" data-n="${n}"${x ? '' : ' disabled'}`; const nom = esc(nombreCompleto(c));
+    return `<span class="ap-al-evi"><button type="button" class="btn tiny" data-ap="evidVer" ${q} aria-label="Ver la prueba: ${nom}" title="${x ? 'Ver lo que hizo el alumno' : 'Sin entrega'}">${ic('eye')} Ver</button><button type="button" class="btn tiny${lista ? ' ev-ya' : ''}" data-ap="evidPDF" ${q} aria-label="Exportar en PDF: ${nom}" title="${!x ? 'Sin entrega' : lista ? 'Ya está exportada. Pulsa para volver a sacarla' : x.p === 'otra' ? 'Ha cambiado desde que la exportaste' : 'Guardar en PDF la prueba de este alumno'}">${ic(lista ? 'circle-check' : 'download')} ${lista ? 'Exportada' : 'Exportar'}</button></span>`;
   }
   async function verEvidencia(k, n, imprimir) {
-    const g = grupoSel(); if (!g) return;
-    if (k.startsWith('lab:')) {
-      const prac = k.slice(4); const e = ps.entregas.filter((x) => x.grupo === g.id && x.numero === n && x.practica === prac).sort((a, b) => b.fecha - a.fecha)[0];
-      if (!e) { await avisar('Este alumno no ha entregado esta práctica.'); return; }
-      abrirEvidenciaLab({ e, titulo: tituloPractica(prac, e.titulo), grupoNombre: g.nombre, asig: asigGrupo(g), imprimir }); return;
-    }
-    const it = st.items.get(k); if (!it) return;
-    const ex = it.tipo === 'examen' ? await aula.examen(it.id, { claves: true }) : null; if (it.tipo === 'examen' && !ex?.examen) throw new Error('sin examen');
-    const al = `${g.id}_${n}`; const escS = esItemEscape(it) ? A.escape?.get(al) : null;
-    await abrirEvidencia(db, it, { id: idTrabajo(it.id, g.id, n), al, grupo: g.id, grupoNombre: g.nombre, numero: n, examen: ex?.examen, claves: ex?.claves, imprimir, html: escS ? detalleEscapeHTML(escS, A.escapePuertas?.get(al)) : '' });
+    const g = grupoSel(); if (!g) return; const asig = asigGrupo(g); const c = columnas(g, asig).find((y) => y.k === k); const x = c && evid.estado(g, asig, c, n);
+    if (!x) { await avisar('Este alumno no ha entregado esta actividad.'); return; }
+    await evid.abrirUna(g, asig, x, imprimir);
   }
+  // Menús de la barra («Exportar», «Opciones»): se cierran al elegir, al pulsar fuera o con Escape.
+  const cerrarMenus = (menos) => document.querySelectorAll('.ap-mn[open]').forEach((d) => { if (d !== menos) d.open = false; });
+  document.addEventListener('click', (ev) => cerrarMenus(ev.target.closest?.('.ap-mn-b') ? null : ev.target.closest?.('.ap-mn')));
+  document.addEventListener('keydown', (ev) => { const d = ev.key === 'Escape' && document.querySelector('.ap-mn[open]'); if (d) { d.open = false; d.querySelector('summary').focus(); } });
   // Los apartados de cada alumno salen plegados; los que abre el profesor siguen abiertos al repintar o al volver a ese alumno.
   const abiertas = new Set();
   const catAbierta = (g, n, cat) => { const k = `${g.id}|${asigGrupo(g)}|${n}|${cat}`; return ` data-cat="${esc(k)}"${abiertas.has(k) ? ' open' : ''}`; };
@@ -394,7 +407,7 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
         if (gt !== ult) { h += `<li class="ap-al-g" aria-hidden="true">${esc(gt)}</li>`; ult = gt; }
         const nom = c.tipo ? `${c.tipo}${c.corto ? ' · ' + c.corto : ''}` : (c.titulo || '');
         const pct = c.pct ? ' ap-al-pct' : '';
-        h += `<li class="ap-al-li${A.derOpc ? ' con-opc' : ''}"><div class="ap-al-row"><button type="button" class="ap-al-f${c._noeval ? ' ap-noeval' : ''}" data-celda="${esc(c.k)}" data-n="${n}" title="${esc(nombreCompleto(c))}"><span class="ap-al-t">${esc(nom)}</span>${c.pct || A.derOpc ? '' : `<span class="ap-al-no${c._noeval ? '' : ' si'}">${c._noeval ? 'No evaluable' : 'Evaluable'}</span>`}<b class="ap-al-v${pct}${v.nota != null && Number(v.nota) < 5 && (v.estado === 'nota' || v.auto) ? ' baja' : ''}${v.auto && v.estado !== 'nota' ? ' auto' : ''}">${esc(txtNota(v))}</b></button>${botonesEvid(c, n, v)}${A.derOpc ? actsDer(c) : ''}</div></li>`;
+        h += `<li class="ap-al-li${A.derOpc ? ' con-opc' : ''}"><div class="ap-al-row"><button type="button" class="ap-al-f${c._noeval ? ' ap-noeval' : ''}" data-celda="${esc(c.k)}" data-n="${n}" title="${esc(nombreCompleto(c))}"><span class="ap-al-t">${esc(nom)}</span>${c.pct || A.derOpc ? '' : `<span class="ap-al-no${c._noeval ? '' : ' si'}">${c._noeval ? 'No evaluable' : 'Evaluable'}</span>`}<b class="ap-al-v${pct}${v.nota != null && Number(v.nota) < 5 && (v.estado === 'nota' || v.auto) ? ' baja' : ''}${v.auto && v.estado !== 'nota' ? ' auto' : ''}">${esc(txtNota(v))}</b></button>${botonesEvid(c, n)}${A.derOpc ? actsDer(c) : ''}</div></li>`;
       }
       return h;
     };
@@ -427,7 +440,7 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
     const nom = (c) => c || 'Sin criterio';
     W.innerHTML = T.criterios.length ? T.criterios.map((c) => { const L = f[c] || []; return `<details class="ap-al-cat"${catAbierta(g, n, 'crit:' + c)}><summary>${ic('list-checks')}<span>${esc(nom(c))}</span><small>${L.length}</small>${ic('chevron-down')}</summary><ul>${L.length ? L.map((x) => `<li class="ap-al-li"><div class="ap-al-f ap-al-fm"><span class="ap-al-t">${esc(x.actividad)}</span><b class="ap-al-v${Number(x.nota) < 5 ? ' baja' : ''}">${esc(fmtNota(x.nota))}</b></div></li>`).join('') : '<li class="pn-small ap-al-vacio">Sin notas en este criterio.</li>'}</ul></details>`; }).join('') + '<p class="pn-small">Notas de cada actividad por criterio, sin medias: la calificación final la calcula QE.</p>' : '<p class="pn-vacio">Todavía no hay notas en este grupo y asignatura.</p>';
   }
-  const volverAlHTML = (n) => `<div class="ap-der-volver"><button type="button" class="btn tiny" data-ap="volverAl">${ic('arrow-left')} Volver a todo lo del nº ${pad(n)}</button></div>`;
+  const volverAlHTML = (n) => `<div class="ap-der-volver">${A.desdeEvid ? `<a class="btn tiny primary" href="#panel/evidencias">${ic('arrow-left')} Volver a Evidencias</a>` : ''}<button type="button" class="btn tiny" data-ap="volverAl">${ic('arrow-left')} Volver a todo lo del nº ${pad(n)}</button></div>`;
   function pintarDetalle() {
     const D = $('#apDetalle'); if (!D) return;
     const g = grupoSel(); const ab = A.abierta;
@@ -438,8 +451,9 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
       const prac = ab.k.slice(4);
       const e = ps.entregas.filter((x) => x.grupo === g.id && x.numero === ab.n && x.practica === prac).sort((a, b) => b.fecha - a.fecha)[0];
       let extra = '';
-      if (esEvalCircuitos(prac)) {
-        const alId = `${g.id}_${ab.n}`; const R = resumenEval(g.apartados, prac, alId, e); const L = intentosDeEntrega(e); const mj = mejorIntentoLab(L);
+      const base = baseEval(prac);
+      if (base) {
+        const alId = `${g.id}_${ab.n}`; const R = resumenEval(g.apartados, base, alId, e); const L = intentosDeEntrega(e); const mj = mejorIntentoLab(L);
         extra = `<div class="pn-inf ap-ex"><b>Oportunidades:</b> ha usado ${R.usados} de ${R.max}${L.length ? `<ul class="pn-small">${L.map((x) => `<li>Intento ${esc(x.k)}: ${esc(x.a)}/${esc(x.t)} · nota ${esc(fmtNota(x.n))}${x.g ? ' · <span class="ap-gd">guiado</span>' : ''}${mj && mj.k === x.k && L.length > 1 ? ' · <b>la mejor (la que cuenta)</b>' : ''}</li>`).join('')}</ul>` : e ? '' : '<div class="pn-small">Todavía no ha entregado.</div>'}
         <div class="pn-acts"><button class="btn small" type="button" data-ap="masIntentoLab">${ic('rotate-ccw')} +1 oportunidad para el nº ${pad(ab.n)}</button></div></div>`;
       }
@@ -820,6 +834,8 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
     if (!A.el?.contains(b)) { const pn = b.closest('.pn'); if (!pn) return; A.el = pn; }
     const acc = b.dataset.ap;
     try {
+      if (await evid.onClick(b)) return;
+      if (acc === 'evidTodo') { const g = grupoSel(); b.disabled = true; try { await evid.todoAlumno(g, asigGrupo(g), A.verAl, b); } finally { b.disabled = false; } return; }
       const c = st.cursos.get(b.closest('[data-curso]')?.dataset.curso || ''); if (c) return accionCurso(acc, c);
       if (acc === 'cursoCancelar') { A.cursoEdit = null; pintar(); }
       const asigB = b.closest('[data-asig]')?.dataset.asig;
@@ -854,7 +870,7 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
       if (acc === 'evalToggle' && col) {
         const g = grupoSel(); const asig = asigGrupo(g); const si = b.getAttribute('aria-pressed') !== 'true';
         b.disabled = true;
-        try { await setDoc(doc(db, 'config', 'secciones'), parcheEval(asig, listaConMarca(st.secConf, asig, col, si)), { merge: true }); A.evalMsg = ''; }
+        try { await setDoc(doc(db, 'config', 'secciones'), parcheEval(asig, listaConMarca(st.secConf, asig, col, si, st.items.get(col))), { merge: true }); A.evalMsg = ''; }
         catch (e) { A.evalMsg = e?.code === 'permission-denied' ? 'No se ha podido guardar la marca (permiso denegado). No se ha cambiado ninguna nota.' : 'No se ha podido guardar la marca. Revisa la conexión. No se ha cambiado ninguna nota.'; pintar(true); }
         return;
       }
@@ -884,11 +900,11 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
       // Evaluación de circuitos (entrega del laboratorio): +1 al nº. Se guarda en el token evop de apartados (no toca el historial).
       // Si el profesor ya puso nota en la entrega, hay que dejarla en blanco para que Firestore permita reenviar; la nota automática del mejor intento se conserva en datos.
       if (acc === 'masIntentoLab') {
-        const g = grupoSel(); const prac = A.abierta?.k?.startsWith('lab:') ? A.abierta.k.slice(4) : ''; if (!g || !esEvalCircuitos(prac)) return;
+        const g = grupoSel(); const prac = A.abierta?.k?.startsWith('lab:') ? A.abierta.k.slice(4) : ''; const base = baseEval(prac); if (!g || !base) return;
         const alId = `${g.id}_${A.abierta.n}`; const e = ps.entregas.filter((x) => x.grupo === g.id && x.numero === A.abierta.n && x.practica === prac).sort((a, b) => b.fecha - a.fecha)[0];
-        const R = resumenEval(g.apartados, prac, alId, e); const quitarNota = e && e.nota != null;
+        const R = resumenEval(g.apartados, base, alId, e); const quitarNota = e && e.nota != null;
         if (!(await confirmar(`¿Dar una oportunidad más al nº ${pad(A.abierta.n)} en esta evaluación? Pasará de ${R.max} a ${R.max + 1}.${quitarNota ? '\n\nYa tiene nota del profesor: se dejará en blanco para que pueda repetir (la regla del portal no permite reenviar una entrega calificada). La nota automática de su mejor intento se conserva.' : ''}`, { aceptar: '+1 oportunidad' }))) return;
-        const apartados = escribirOportunidades(g.apartados, { id: prac, al: alId, total: R.max + 1 });
+        const apartados = escribirOportunidades(g.apartados, { id: base, al: alId, total: R.max + 1 });
         const bt = writeBatch(db);
         bt.update(doc(db, 'grupos', g.id), { apartados });
         if (g.codigo) bt.update(doc(db, 'codigos', g.codigo), { apartados });
@@ -941,5 +957,5 @@ export function crearAulaPanel({ db, aula, ps, nombreGrupo, tituloPractica }) {
     return false;
   }
   function fuera() { A.sub = null; pararGrupo(); }
-  return { render, pintar, parar: pararGrupo, fuera, onClick, onChange, onInput, onSubmit, limpiezaHTML };
+  return { render, pintar, evidPendientes: () => evid.pendientes(), parar: pararGrupo, fuera, onClick, onChange, onInput, onSubmit, limpiezaHTML };
 }

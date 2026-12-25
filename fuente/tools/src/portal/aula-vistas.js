@@ -4,7 +4,7 @@
 import { carasHTML } from './caras-ui.js';
 import { seccionesActivas } from '../lms/secciones.js';
 import { doc, setDoc, updateDoc, getDoc, getDocFromServer, serverTimestamp, arrayUnion } from 'firebase/firestore';
-import { resumenIntentos, datosAlEmpezar, datosAlEntregar, entregasExamen } from '../act/intentos.js';
+import { cierreExamen, examenVencido, resumenIntentos, datosAlEmpezar, datosAlEntregar, entregasExamen } from '../act/intentos.js';
 import { esc } from './util.js';
 import { ic } from './ico.js';
 import { asignatura, TIPOS } from '../lms/biblioteca.js';
@@ -132,7 +132,7 @@ export function crearVistas({ db, aula, rol, ses, uid }) {
     if (tr?.estado === 'en_curso' && now <= Math.min(v.hasta, tr.inicio + (v.limiteMin ? v.limiteMin * 60e3 : Infinity)) + 60e3) return h + '<div class="au-acts"><button class="btn primary" data-au="seguir">▶ Continuar el examen</button></div>';
     if (tr) {
       const loc = rol === 'alumno' && al ? leerLocal(localStorage, claveLocal(it.id, al)) : null;
-      if (loc?.pendiente) {
+      if (loc?.pendiente && now <= limiteDe(it, tr) + 110e3) { // el servidor admite el guardado hasta 2 minutos después
         return h + `<div class="au-aviso ex-aviso-inline" role="status">${ic('cloud-off')} ${esc(TEXTO_ERROR)}</div>
           <div class="au-acts"><button class="btn primary" data-au="seguir">${ic('refresh-cw')} Seguir e intentar guardar</button></div>`;
       }
@@ -230,6 +230,8 @@ export function crearVistas({ db, aula, rol, ses, uid }) {
     if (!document.activeElement || !actual.el.contains(document.activeElement) || document.activeElement.tagName === 'BUTTON') renderItem(actual.el, actual.id);
   }
   window.addEventListener('portal-aula', repintar);
+  // el acceso se va a cerrar: se guarda ya lo escrito en el examen (sin entregarlo)
+  window.addEventListener('portal-guardar', (e) => { if (ex.id && rol === 'alumno') { const f = document.getElementById('auExamen'); if (f && ex.examen) leerRespuestas(f); clearTimeout(ex.tGuardar); e.detail?.push?.(guardarExamen()); } });
 
   // ---------------------------------------------------------------- entregar tarea
   async function entregarTarea(f) {
@@ -336,7 +338,7 @@ export function crearVistas({ db, aula, rol, ses, uid }) {
     enlazarPreguntas(actual.el, () => { const f = document.getElementById('auExamen'); if (f && ex.examen) { leerRespuestas(f); programarGuardado(); } });
     if (examen.pantallaCompleta || sinExt(it)) modo?.empezar(it); else modo?.parar();
     if (sinExt(it)) await modo.asegurarPrueba(it).catch(() => { });
-    const v = ventana(it); const fin = limiteDe(it, tr);
+    const v = ventana(it); const fin = limiteDe(it, tr); ex.fin = fin;
     ex.reloj?.quitar(); ex.reloj = crearReloj({ fin, inicio: v.limiteMin ? Math.min(fin, tr.inicio || Date.now()) : Math.min(Date.now(), v.desde || Date.now()), sinLimite: !v.limiteMin || fin < (tr.inicio || 0) + v.limiteMin * 60e3 });
     if (rol === 'alumno') arrancarGuardado(it);
     clearInterval(ex.timer); ex.timer = setInterval(() => tic(it), 1000); tic(it);
@@ -345,6 +347,9 @@ export function crearVistas({ db, aula, rol, ses, uid }) {
     const tr = st.trabajos.get(it.id); const el = document.getElementById('auReloj');
     if (!el || ex.id !== it.id || !document.getElementById('auExamen')) { clearInterval(ex.timer); ex.reloj?.quitar(); ex.reloj = null; return; }
     if (cierrePorEntrega(tr)) { const id = it.id; if (al) borrarLocal(localStorage, claveLocal(id, al)); cerrarExamen(); renderItem(actual.el, id); return; }
+    // El profesor puede cerrar el examen (o darle más tiempo) con el alumno dentro: el reloj se rehace con la hora nueva.
+    const it2 = st.items.get(it.id) || it; const fin2 = tr && rol === 'alumno' ? limiteDe(it2, tr) : ex.fin;
+    if (ex.fin && fin2 !== ex.fin) { const v2 = ventana(it2); ex.fin = fin2; ex.reloj?.quitar(); ex.reloj = crearReloj({ fin: fin2, inicio: tr.inicio || Date.now(), sinLimite: !v2.limiteMin || fin2 < (tr.inicio || 0) + v2.limiteMin * 60e3 }); }
     const s = ex.reloj ? ex.reloj.tic() : 0;
     if (s <= 0 && !ex.enviando) entregarExamen(true);
   }
@@ -485,11 +490,11 @@ export function crearVistas({ db, aula, rol, ses, uid }) {
   // Tarea de tipo «actividad» publicada para su grupo que enlaza a esta actividad (#asig/<a>/actividades/<id>).
   function asignacionActividad(url) {
     if (rol !== 'alumno') return null; const t = Date.now();
-    const it = [...st.items.values()].filter((x) => x.tipo === 'actividad' && x.publicado && !(x.pub && x.pub > t) && (x.enlaces || []).some((e) => e.u === url)).sort((a, b) => (b.pub || b.actualizado || 0) - (a.pub || a.actualizado || 0))[0];
+    const it = [...st.items.values()].filter((x) => x.tipo === 'actividad' && x.publicado && !(x.pub && x.pub > t) && !examenVencido(x.contenido, t - 30e3) && (x.enlaces || []).some((e) => e.u === url)).sort((a, b) => (b.pub || b.actualizado || 0) - (a.pub || a.actualizado || 0))[0];
     if (!it) return null; const tr = st.trabajos.get(it.id); const n = st.notas.get(it.id);
     // «entregado»: un borrador (p. ej. el intento de examen que se ha abierto pero no se ha terminado) no es una entrega.
     return { itemId: it.id, titulo: it.titulo, fechaEntrega: it.fechaEntrega || null, entregado: !!tr && tr.estado !== 'borrador', texto: tr?.texto || '', nota: n && n.nota != null ? fmtNota(n.nota) : null,
-      intentos: resumenIntentos(it.contenido, al, tr), resultados: entregasExamen(tr) };
+      cierre: cierreExamen(it.contenido), intentos: resumenIntentos(it.contenido, al, tr), resultados: entregasExamen(tr) };
   }
   // Lee su propio trabajo en el servidor. Las reglas no dejan al alumno leer un documento que todavía no existe (permission-denied): eso es «sin trabajo».
   async function leerTrabajo(ref) { try { const snap = await getDoc(ref); return snap.exists() ? snap.data() : null; } catch (e) { if (e?.code === 'permission-denied') return null; throw e; } }
@@ -498,6 +503,7 @@ export function crearVistas({ db, aula, rol, ses, uid }) {
   async function iniciarIntentoActividad(itemId) {
     const it = st.items.get(itemId); if (!it || rol !== 'alumno') throw new Error('sin-tarea');
     const ref = doc(db, 'trabajos', idTrabajo(it.id, ses.grupo, ses.numero)); const tr = await leerTrabajo(ref);
+    if (examenVencido(it.contenido)) { const e = new Error('cerrado'); e.code = 'cerrado'; throw e; }
     const r = resumenIntentos(it.contenido, al, tr); if (r.quedan < 1) { const e = new Error('sin-intentos'); e.code = 'sin-intentos'; throw e; }
     const d = datosAlEmpezar(tr); // «devuelto» → «borrador» (la regla de Firestore solo admite borrador o entregado; con devFecha puede volver a entregar aunque tenga nota)
     await setDoc(ref, { item: it.id, curso: it.curso, asig: it.asig, al, grupo: ses.grupo, numero: ses.numero, uid: uid(), tipo: 'tarea', texto: String(tr?.texto || ''), enlaces: [], fecha: serverTimestamp(), estado: tr?.estado === 'entregado' ? 'entregado' : 'borrador', datos: d }, { merge: true });

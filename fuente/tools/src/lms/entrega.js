@@ -1,6 +1,7 @@
 // Fase 9 · estados de un trabajo (tarea, proyecto, documento…):
 //   borrador → entregado → devuelto (el profesor pide que lo rehaga) → calificado (tiene nota).
 // «calificado» no se guarda en el trabajo: sale de la nota (para el alumno, solo si está publicada).
+import { seccionDe } from './secciones.js';
 export const ESTADOS_TRABAJO = {
   sin: { t: 'Sin empezar', ic: 'circle-dashed' },
   borrador: { t: 'Borrador', ic: 'pencil' },
@@ -20,7 +21,10 @@ export function estadoTrabajo(tr, nota) {
 /** ¿Puede el alumno escribir? (sin empezar, borrador o devuelto) */
 export const editable = (estado) => estado === 'sin' || estado === 'borrador' || estado === 'devuelto';
 /** ¿Puede anular la entrega? (entregado y sin nota) */
-export const anulable = (estado) => estado === 'entregado';
+export const anulable = (estado, it = null) => estado === 'entregado' && !(it && esPrueba(it));
+/** Pruebas (test, exámenes, recuperaciones y «sin elementos externos»): una vez entregadas no se pueden anular ni cambiar,
+ *  salvo que el profesor las devuelva. */
+export const esPrueba = (it) => !!it && (!!it.sinExternos || it.tipo === 'recuperacion' || ['test', 'examenes'].includes(seccionDe(it)));
 /** ¿Cuenta como entrega para el profesor? (los borradores no se corrigen) */
 export const cuentaComoEntrega = (tr) => !!tr && tr.estado !== 'borrador' && tr.estado !== 'en_curso';
 

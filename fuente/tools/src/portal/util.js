@@ -9,7 +9,7 @@ export function enHorario(h, ahora = Date.now()) {
   return (h.dias || []).includes(dia) && m >= h.desde && m < h.hasta;
 }
 // Desfase de Madrid (o del navegador) respecto a UTC en minutos: 60 en invierno, 120 en verano.
-export const offsetLocal = () => -new Date().getTimezoneOffset();
+export const offsetLocal = () => -new Date().getTimezoneOffset() || 0;
 
 export function conTimeout(p, ms) {
   let t; return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej({ timeout: true, code: 'timeout' }), ms); })]).finally(() => clearTimeout(t));

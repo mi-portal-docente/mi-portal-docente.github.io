@@ -20,6 +20,7 @@ const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const LS = 'circ:v1:';
 import { guiadaAbierta, evaluacionAbierta, alternarBloqueo } from './guiadas.js';
+import { tiempoPruebaHTML, abrirPrueba, textoPrueba } from '../ui/cierre-pruebas.js';
 import { escribirOportunidades, escribirGuiado, guiadoActivo, entregaGuiada, oportunidadesMax, resumenEval, puedeReentregar, datosAlReentregar, esEvalCircuitos, notaAutoLab } from './oportunidades.js';
 import { EVALS, evalDe, practicaDe, corregirNivel, autonomaDe, idAutonoma } from './evaluaciones.js';
 import { compararNotas, textoComparacion, textoIntentos, notaManual } from '../lms/revision-lab.js';
@@ -34,6 +35,8 @@ const LOGO = `<svg viewBox="0 0 40 40" class="cx-logo" aria-hidden="true"><rect 
 const portal = () => (typeof window !== 'undefined' ? window.PORTAL : null);
 // Prácticas guiadas que el profesor ha desbloqueado para el grupo del alumno (profesor o sin grupo: todas).
 const abierta = (id) => portal()?.rol !== 'alumno' || guiadaAbierta(window.PORTAL_SESION?.apartados, id);
+// Hecha = ya la ha entregado y no le quedan oportunidades (o el profesor ya puso la nota): no se vuelve a abrir, en ningún ordenador.
+const pruebaHecha = (id) => { const P = portal(); if (P?.rol !== 'alumno') return false; const e = P.estadoEntrega?.(id); return !!e && !puedeReentregar(window.PORTAL_SESION?.apartados, id, P.alId?.(), e); };
 const evAbierta = (id) => portal()?.rol !== 'alumno' || evaluacionAbierta(window.PORTAL_SESION?.apartados, id);
 // Dos niveles por práctica: guiada (pasos) y autónoma (sola). Se ven por el almacén local o por las entregas.
 const entOk = (id) => !!portal()?.estadoEntrega?.(id)?.datos?.comprobacion?.ok;
@@ -125,11 +128,15 @@ export class CircuitLab {
       if (e.target.closest('.cx-evop, [data-evop]')) { e.preventDefault(); e.stopPropagation(); }
     }, true);
     this.host.addEventListener('change', (e) => {
+      const ft = e.target.closest('select[data-evfin]'); if (ft) { e.stopPropagation(); this.cambiarTiempo(ft.dataset.evfin, ft.value, ft); return; }
       const evop = e.target.closest('select[data-evop]'); if (evop) { e.stopPropagation(); this.cambiarOportunidades(evop.dataset.evop, evop.value, evop); return; }
       const sg = e.target.closest('[data-cxgrupo]'); if (sg) { store.set('pref:grupoCand', sg.value); this.refrescarHome(); }
     });
     // cambios en directo: el profesor abre o cierra (alumno) / llegan los grupos (profesor)
-    window.addEventListener('portal-apartados', () => { this.refrescarHome(); if (this.solo) { this.renderSide(); this.evalGuide(true); } });
+    window.addEventListener('portal-apartados', () => { this.refrescarHome(); if (this.solo) { if (this.enPrueba() && !evAbierta(this.solo.id)) { void this.cerrarPrueba(); return; } this.renderSide(); this.evalGuide(true); } });
+    // el acceso de la clase se va a cerrar: se entrega lo que haya montado
+    window.addEventListener('portal-guardar', (e) => { if (this.enPrueba()) e.detail?.push?.(this.cerrarPrueba()); });
+    window.addEventListener('portal-entregas', () => { this.refrescarHome(); const S = this.solo; if (S?.tipo === 'eval' && !S.recien && !this._entregando && pruebaHecha(S.id)) { this.solo = null; this.view = null; this.avisoHecha(); location.hash = '#eee/circuitos/evaluacion'; } });
     window.addEventListener('portal-aula', () => { if (portal()?.rol === 'profesor') this.refrescarHome(); });
     window.addEventListener('portal-evalua', () => { if (portal()?.rol === 'profesor') this.refrescarHome(); });
     this.host.addEventListener('pointerdown', (e) => { const c = e.target.closest('[data-add]'); if (c && this.isEditor() && !this.readOnly) this.catalogDown(e, c); });
@@ -144,8 +151,8 @@ export class CircuitLab {
     if (this.av) { this.av = null; this.view = null; }
     if (this.solo && this.solo.id !== view) { this.saveNow(); this.solo = null; this.view = null; }
     if (/^n\d+$/.test(view)) {
-      if (evalDe(view) && evAbierta(view)) return this.soloOpen(view);
-      setTimeout(() => this.toast(evalDe(view) ? 'Este nivel de evaluación todavía está cerrado: lo abrirá tu profesor.' : 'No existe ese nivel de evaluación.', 4000), 300); view = 'evaluacion'; try { history.replaceState(null, '', '#eee/circuitos/evaluacion'); } catch (e) { }
+      if (evalDe(view) && evAbierta(view) && !(pruebaHecha(view) && !(this.solo?.id === view && this.solo.recien))) return this.soloOpen(view);
+      if (evalDe(view) && pruebaHecha(view)) setTimeout(() => this.avisoHecha(), 300); else { const existe = !!evalDe(view); setTimeout(() => this.toast(existe ? 'Este nivel de evaluación todavía está cerrado: lo abrirá tu profesor.' : 'No existe ese nivel de evaluación.', 4000), 300); } view = 'evaluacion'; try { history.replaceState(null, '', '#eee/circuitos/evaluacion'); } catch (e) { }
     }
     if (/^a\d+$/.test(view)) {
       const A = autonomaDe(view), alumno = portal()?.rol === 'alumno';
@@ -260,13 +267,13 @@ export class CircuitLab {
       <p class="cx-ev-intro">Cada nivel es una prueba con varios circuitos de las prácticas guiadas. Aquí <b>no hay pasos ni pistas</b>: lees el enunciado, montas cada circuito tú solo y pulsas <b>Enviar</b>. El simulador comprueba si cada circuito cumple lo pedido y ves al momento si está bien y tu nota${alumno ? ', que queda guardada como entrega para tu profesor' : ''}.</p>
       ${CT ? '<p class="cx-ev-intro">En cada tarjeta eliges cuántas <b>oportunidades</b> das (1 a 10; por defecto 1). Cuenta la mejor nota. También puedes dar una más a un nº desde el cuaderno de calificaciones. Con <b>Ejercicio guiado</b> activado, el alumno puede usar un «Modo guiado» que le indica cada paso del montaje (la nota se calcula igual y en la entrega queda marcado «guiado»). Por defecto está desactivado.</p>' : ''}
       ${alumno && cerr ? `<p class="cx-bloq-aviso">${ic('lock')} Tu profesor abre los niveles cuando toca hacer la prueba. Los que tienen candado todavía están cerrados.</p>` : ''}
-      <div class="cx-cards">${EVALS.map(e => { const ab = evAbierta(e.id); const tag = ab ? 'a' : 'div'; const r = store.get('evres:' + e.id); const ent = portal()?.estadoEntrega?.(e.id); const C = this.grupoCandado(); const pc = C && !this.candadoAbierto(C.g, e.id);
+      <div class="cx-cards">${EVALS.map(e => { const hecha = pruebaHecha(e.id); const ab = evAbierta(e.id) && !hecha; const tag = ab ? 'a' : 'div'; const r = store.get('evres:' + e.id); const ent = portal()?.estadoEntrega?.(e.id); const C = this.grupoCandado(); const pc = C && !this.candadoAbierto(C.g, e.id);
         const nOp = C ? oportunidadesMax(C.g.apartados, e.id) : (alumno ? oportunidadesMax(window.PORTAL_SESION?.apartados, e.id, portal()?.alId?.()) : 1);
-        const notaEv = ent?.nota ?? notaAutoLab(ent)?.nota ?? r?.nota; const badge = !ab ? `<span class="cx-badge">${ic('lock')} Cerrado</span>` : pc ? `<span class="cx-badge" title="Cerrado para ${esc(C.g.nombre)}">Cerrado</span>` : ent?.nota != null ? `<span class="cx-badge ok">Nota ${esc(String(ent.nota).replace('.', ','))}</span>` : notaEv != null ? `<span class="cx-badge ${r?.ok ? 'ok' : ''}">Enviado · ${fNota(notaEv)}</span>` : '';
+        const notaEv = ent?.nota ?? notaAutoLab(ent)?.nota ?? r?.nota; const badge = !ab && !hecha ? `<span class="cx-badge">${ic('lock')} Cerrado</span>` : pc ? `<span class="cx-badge" title="Cerrado para ${esc(C.g.nombre)}">Cerrado</span>` : ent?.nota != null ? `<span class="cx-badge ok">Nota ${esc(String(ent.nota).replace('.', ','))}</span>` : notaEv != null ? `<span class="cx-badge ${r?.ok ? 'ok' : ''}">Enviado · ${fNota(notaEv)}</span>` : '';
         return `<${tag} class="cx-card cx-evcard ${ab ? '' : 'locked'} ${pc ? 'cerrada' : ''}" ${ab ? `href="#eee/circuitos/${e.id}"` : 'aria-disabled="true"'}>
         <div class="cx-card-h"><span class="cx-num">N${e.nivel}</span><span class="cx-ic">${ic('clipboard-check')}</span>${badge}${this.candadoHTML(e.id, 'Nivel ' + e.nivel)}${evaluaHTML('eee', 'lab:' + e.id, 'Nivel ' + e.nivel)}</div>
         <h3>Nivel ${e.nivel} · ${esc(e.title)}</h3><div class="cx-sub">${esc(e.sub)}</div>
-        <div class="cx-meta"><span>${e.circuitos.length} circuitos</span><span>⏱ ${esc(e.duration)}</span><span>Prácticas ${e.circuitos.map(c => practicaDe(c).n).join(', ')}</span>${nOp > 1 ? `<span>${nOp} oportunidades</span>` : ''}</div>${this.guiadoPermitido(e.id) && !C ? `<div class="cx-meta"><span>${ic('footprints')} Modo guiado disponible</span></div>` : ''}${this.evopHTML(e.id)}${this.evguiaHTML(e.id)}</${tag}>`; }).join('')}</div>`;
+        <div class="cx-meta"><span>${e.circuitos.length} circuitos</span><span>⏱ ${esc(e.duration)}</span><span>Prácticas ${e.circuitos.map(c => practicaDe(c).n).join(', ')}</span>${nOp > 1 ? `<span>${nOp} oportunidades</span>` : ''}</div>${this.guiadoPermitido(e.id) && !C ? `<div class="cx-meta"><span>${ic('footprints')} Modo guiado disponible</span></div>` : ''}${C ? tiempoPruebaHTML(C.g.apartados, e.id, 'Nivel ' + e.nivel) : ''}${this.evopHTML(e.id)}${this.evguiaHTML(e.id)}</${tag}>`; }).join('')}</div>`;
   }
   soloOpen(view) {
     const root = this.$('.cx');
@@ -349,7 +356,21 @@ export class CircuitLab {
     }
     return h;
   }
-  async soloAccion(act, el) {
+  enPrueba() { return portal()?.rol === 'alumno' && this.solo?.tipo === 'eval' && !this.solo.res; }
+  avisoHecha() { this.toast('Ya has hecho esta prueba: está guardada y tu profesor la revisará.', 5000); }
+  // El profesor cierra la prueba (o se acaba su tiempo) con el alumno dentro: se entrega sola con lo montado y no se puede seguir.
+  async cerrarPrueba() {
+    if (!this.enPrueba()) return; const id = this.solo.id;
+    if (this._entregando) return;
+    if (this.soloModelos().some((m) => m.parts.length)) {
+      await this.soloAccion('solo-enviar', null, true);
+      if (this.solo?.id === id && this.solo.res) { this.toast('La prueba se ha cerrado. Se ha entregado lo que tenías hecho.', 7000); return; }
+      if (this.solo?.id === id) return; // no se pudo enviar: se queda en pantalla con el botón «Enviar la prueba»
+    }
+    this.saveNow(); this.solo = null; this.view = null; this.toast('La prueba se ha cerrado.', 6000);
+    if (location.hash.startsWith('#eee/circuitos')) location.hash = '#eee/circuitos/evaluacion';
+  }
+  async soloAccion(act, el, auto = false) {
     const S = this.solo; if (!S) return;
     if (act === 'solo-k') { const k = +el.dataset.k; if (k === S.k) return; this.saveNow(); this.soloLoad(k); this.renderSide(); return; }
     if (act === 'solo-guia') {
@@ -376,7 +397,7 @@ export class CircuitLab {
     const avisoOp = R0 && (R0.max > 1 || R0.usados > 0)
       ? `\n\nEs tu ${R0.usados + 1}.ª oportunidad (${R0.max} en total); cuenta la mejor nota.`
       : '\n\nSe corrigen todos los circuitos y ya no podrás cambiarlos.';
-    if (!(await confirmar(`¿Enviar la prueba «Nivel ${S.ev.nivel}»?${vacios ? `\n\nHay ${vacios} ${vacios === 1 ? 'circuito sin montar' : 'circuitos sin montar'}.` : ''}${avisoOp}`, { aceptar: 'Enviar' }))) return;
+    if (!auto && !(await confirmar(`¿Enviar la prueba «Nivel ${S.ev.nivel}»?${vacios ? `\n\nHay ${vacios} ${vacios === 1 ? 'circuito sin montar' : 'circuitos sin montar'}.` : ''}${avisoOp}`, { aceptar: 'Enviar' }))) return;
     if (this.running) this.toggleSim(false);
     this.saveNow();
     const res = corregirNivel(S.ev, modelos);
@@ -394,7 +415,7 @@ export class CircuitLab {
       }
     }
     if (S.guia) { S.guia.hecho = !!S.guia.usado; S.guia.usado = false; S.guia.on = false; this.guiaGuardar(); this.evalGuide(true); }
-    S.res = res; store.set('evres:' + S.id, S.oficial ? { ...res, nota: S.oficial.nota } : res);
+    S.recien = true; S.res = res; store.set('evres:' + S.id, S.oficial ? { ...res, nota: S.oficial.nota } : res);
     this.toast(res.ok ? `✅ ¡Todos los circuitos están bien! Nota: ${fNota(res.nota)}` : `Nota: ${fNota(res.nota)} · ${res.correctos} de ${res.circuitos.length} circuitos correctos`, 5000);
     this.renderSide();
   }
@@ -474,6 +495,13 @@ export class CircuitLab {
     this._candando = true; if (btn) btn.disabled = true;
     try { await P.circ.guardarApartados(C.g.id, nuevos); this.toast(`${nombre} ${abrir ? 'abierta' : 'cerrada'} para ${esc(C.g.nombre)}.`, 2500); }
     catch (e) { this.toast('❌ No se ha podido guardar: ' + esc(e?.message || 'revisa la conexión.'), 5000); }
+    finally { this._candando = false; this.refrescarHome(); }
+  }
+  async cambiarTiempo(id, valor, sel) {
+    const C = this.grupoCandado(); const P = portal(); if (!C || !P?.circ || this._candando || valor === '') return;
+    this._candando = true; sel.disabled = true; const A = abrirPrueba(C.g.apartados, id, +valor);
+    try { await P.circ.guardarApartados(C.g.id, A); this.toast(`Nivel ${evalDe(id)?.nivel} · ${esc(C.g.nombre)}: ${textoPrueba(A, id).toLowerCase()}.`, 3000); }
+    catch (e) { this.toast('No se ha podido guardar: ' + esc(e?.message || 'revisa la conexión.'), 5000); }
     finally { this._candando = false; this.refrescarHome(); }
   }
   evopHTML(id) {

@@ -14,6 +14,7 @@
 export const PREFIJO = 'evop:';
 export const esTokenEvOp = (x) => typeof x === 'string' && x.startsWith(PREFIJO);
 export const esEvalCircuitos = (id) => typeof id === 'string' && /^n\d+$/.test(id);
+export const esNivel = (id) => typeof id === 'string' && /^(?:n|ve)\d+$/.test(id); // también los niveles de la evaluación de vivienda (ve1…)
 export const MAX_OPORTUNIDADES = 10;
 const entero = (x) => { const n = Math.floor(Number(x)); return Number.isFinite(n) ? n : NaN; };
 export const limitarN = (x, def = 1) => { const n = entero(x); return Number.isFinite(n) ? Math.min(MAX_OPORTUNIDADES, Math.max(1, n)) : def; };
@@ -32,9 +33,9 @@ function leerTodo(apartados) {
     const s = raw.trim(); if (!s) continue;
     let m = s.match(/^g:(n\d+)$/);
     if (m) { guia.add(m[1]); continue; }
-    m = s.match(/^(n\d+)=([1-9]|10)$/);
+    m = s.match(/^((?:n|ve)\d+)=([1-9]|10)$/);
     if (m) { base[m[1]] = +m[2]; continue; }
-    m = s.match(/^(n\d+):([A-Za-z0-9_-]{1,40})\/(\d{1,2})=([1-9]|10)$/);
+    m = s.match(/^((?:n|ve)\d+):([A-Za-z0-9_-]{1,40})\/(\d{1,2})=([1-9]|10)$/);
     if (m) extra[claveExtra(m[1], m[2] + '_' + (+m[3]))] = +m[4];
   }
   return { base, extra, guia };
@@ -54,7 +55,7 @@ function serializar(base, extra, guia) {
   for (const k of Object.keys(extra).sort()) {
     const i = k.indexOf(':'); if (i < 0) continue;
     const id = k.slice(0, i), al = k.slice(i + 1), p = parseAl(al);
-    if (!p || !esEvalCircuitos(id)) continue;
+    if (!p || !esNivel(id)) continue;
     const tot = limitarN(extra[k], 0); const b = limitarN(base[id], 1);
     if (!(tot > b)) continue;
     parts.push(id + ':' + p.grupo + '/' + p.n + '=' + tot);
@@ -142,7 +143,8 @@ export function puedeReentregar(apartados, evalId, al, ent) {
 }
 
 function itemsDe(res) {
-  return (res.circuitos || []).map((c, i) => ({ t: `Circuito ${i + 1} · ${c.titulo}: ${c.ok ? 'correcto' : 'no correcto'} (${c.bien}/${c.n} requisitos)`.slice(0, 160), ok: !!c.ok }));
+  const que = res.circuitos ? 'Circuito' : 'Montaje';
+  return (res.circuitos || res.montajes || []).map((c, i) => ({ t: `${que} ${i + 1} · ${c.titulo}: ${c.ok ? 'correcto' : 'no correcto'} (${c.bien}/${c.n} requisitos)`.slice(0, 160), ok: !!c.ok }));
 }
 
 // Datos de la entrega al enviar (o reenviar) un intento: añade el historial y deja montaje/nota/aciertos del MEJOR.
@@ -150,7 +152,7 @@ function itemsDe(res) {
 export function datosAlReentregar(entAnterior, res, montaje, aciertos, { guiado = false } = {}) {
   const prev = intentosDeEntrega(entAnterior);
   const k = prev.length + 1;
-  const nuevo = { k, f: Date.now(), a: res.correctos, t: (res.circuitos || []).length, n: res.nota, ok: !!res.ok, ...(guiado ? { g: 1 } : {}) };
+  const nuevo = { k, f: Date.now(), a: res.correctos, t: (res.circuitos || res.montajes || []).length, n: res.nota, ok: !!res.ok, ...(guiado ? { g: 1 } : {}) };
   const L = [...prev, nuevo];
   const mejor = mejorIntentoLab(L);
   const usarNuevo = !mejor || mejor.k === k;

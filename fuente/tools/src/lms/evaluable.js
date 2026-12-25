@@ -5,7 +5,10 @@
 // Dónde se guarda: en config/secciones (documento que ya existe y que las reglas ya permiten al profesor),
 // dentro del mapa «asig», con la clave «noeval:<asignatura>» → lista de columnas que NO cuentan
 // (id del elemento del aula, o «lab:<práctica>» para las prácticas del laboratorio).
-// Aula (tareas, test, exámenes…): sin marca, todo cuenta (lo de siempre).
+// Aula (tareas, test, exámenes…): sin marca, todo cuenta, menos (25/12/2026):
+//  · la Teoría, que no se evalúa y no sale en el cuaderno (enCuaderno), y
+//  · los Simuladores, donde solo cuentan las pruebas en modo examen (itemEvaluable). El profesor puede marcar otra
+//    actividad como «Evaluable»: se guarda como «+<id del elemento>», igual que en los laboratorios.
 // Laboratorios («lab:<práctica>»): por defecto SOLO cuenta la práctica evaluable (los niveles de la evaluación de
 // circuitos 3D, nN, y de vivienda, v7–v9). Las guiadas y autónomas no llevan columna de nota: solo un «% de prácticas
 // realizadas» por laboratorio. Para que una de ellas cuente, el profesor la marca «Se evalúa»: se guarda en la misma
@@ -29,31 +32,43 @@ const listaCruda = (conf, asig) => { const L = conf?.asig?.[claveEval(asig)]; re
 /** Prácticas de laboratorio evaluables por naturaleza: la evaluación de circuitos 3D (nN) y la de vivienda (v7–v9). */
 export const esLabEvaluable = (practica) => esEvalCircuitos(practica) || VIV_EV.some((e) => e.entrega === practica);
 /** ¿Cuenta por defecto (sin marca del profesor)? El aula, sí; en el laboratorio, solo la práctica evaluable. */
-export const cuentaPorDefecto = (k) => (esLab(k) ? esLabEvaluable(k.slice(4)) : true);
+export const cuentaPorDefecto = (k, it) => (esLab(k) ? esLabEvaluable(k.slice(4)) : it ? itemEvaluable(it) : true);
+
+// Enlace a una prueba evaluable de los simuladores: actividad en modo examen («…-examen»), evaluación o uno de sus niveles.
+const RE_PRUEBA = /\/actividades\/[^/]+-examen$|\/(circuitos|vivienda)\/(evaluacion|n\d+|ve\d+)$/;
+const ES_PRUEBA = new Set(['examen', 'cuestionario', 'recuperacion']);
+/** ¿Sale en el cuaderno? La teoría no se califica (un test o un examen puesto en Teoría, sí). */
+export const enCuaderno = (it) => it?.tipo !== 'material' && it?.tipo !== 'explicacion' && (seccionDe(it) !== 'teoria' || ES_PRUEBA.has(it?.tipo));
+/** ¿Se evalúa por defecto? En Simuladores, solo las pruebas en modo examen; en el resto, todo menos la teoría. */
+export function itemEvaluable(it) {
+  if (!enCuaderno(it)) return false;
+  if (seccionDe(it) !== 'laboratorio') return true;
+  return ES_PRUEBA.has(it.tipo) || (it.enlaces || []).some((e) => RE_PRUEBA.test(String(e?.u || '')));
+}
 
 /** Columnas marcadas «No cuenta» a mano (vacío por defecto). */
 export function noCuentan(conf, asig) { return new Set(listaCruda(conf, asig).filter((k) => !k.startsWith(MARCA_SI))); }
-/** Columnas marcadas «Se evalúa» a mano (solo tiene sentido en el laboratorio). */
+/** Columnas marcadas «Se evalúa» a mano (laboratorio y Simuladores). */
 export function siCuentan(conf, asig) { return new Set(listaCruda(conf, asig).filter((k) => k.startsWith(MARCA_SI)).map((k) => k.slice(1))); }
 /** ¿Cuenta esta columna? Marca «No cuenta» manda; luego «Se evalúa»; luego el valor por defecto. */
-export function cuenta(conf, asig, k) {
+export function cuenta(conf, asig, k, it) {
   if (noCuentan(conf, asig).has(k)) return false;
   if (siCuentan(conf, asig).has(k)) return true;
-  return cuentaPorDefecto(k);
+  return cuentaPorDefecto(k, it);
 }
 /** Conjunto de columnas (de la lista dada) que NO cuentan, con las marcas y los valores por defecto. */
 export function noCuentanEfectivo(conf, asig, cols) {
   const no = noCuentan(conf, asig), si = siCuentan(conf, asig); const S = new Set();
-  for (const c of cols || []) { const k = c?.k; if (no.has(k) || (!si.has(k) && !cuentaPorDefecto(k))) S.add(k); }
+  for (const c of cols || []) { const k = c?.k; if (no.has(k) || (!si.has(k) && !cuentaPorDefecto(k, c?.it))) S.add(k); }
   return S;
 }
 
 /** Nueva lista tras marcar una columna (no muta nada). «No cuenta» = clave; «Se evalúa» solo hace falta si por defecto no cuenta. */
-export function listaConMarca(conf, asig, k, cuentaVal) {
+export function listaConMarca(conf, asig, k, cuentaVal, it) {
   const S = new Set(listaCruda(conf, asig));
   if (!idValido(k)) return [...S].sort();
   const habia = S.has(k); S.delete(k); S.delete(MARCA_SI + k);
-  if (cuentaVal) { if (!cuentaPorDefecto(k)) S.add(MARCA_SI + k); } else if (cuentaPorDefecto(k) || habia) S.add(k);
+  if (cuentaVal) { if (!cuentaPorDefecto(k, it)) S.add(MARCA_SI + k); } else if (cuentaPorDefecto(k, it) || habia) S.add(k);
   return [...S].sort().slice(0, MAX_NO_CUENTAN);
 }
 /** Parche para setDoc(config/secciones, parche, { merge: true }): solo toca la clave de esta asignatura. */

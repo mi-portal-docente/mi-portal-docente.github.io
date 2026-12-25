@@ -120,7 +120,7 @@ export function paginaLab({ e, titulo, grupoNombre, asig = '' }) {
   ${ks.length ? `<h2>Respuestas</h2><ul class="ops">${ks.map((k) => `<li>Pregunta ${esc(+k + 1)}: <b>${esc(r[k])}</b></li>`).join('')}</ul>` : ''}
   ${mt ? `<h2>Materiales · ${esc(String(mt.total ?? '').replace('.', ','))} €</h2><ul class="ops">${(mt.filas || []).map((x) => `<li>${esc(x.c)}: ${esc(String(x.n).replace('.', ','))} ${esc(x.u)}</li>`).join('')}</ul>` : ''}
   ${[['Mediciones', inf.mediciones], ['Problemas y soluciones', inf.problemas], ['Reto y conclusiones', inf.conclusiones]].filter((x) => x[1]).map(([t, v]) => `<h2>${t}</h2><div class="doc">${br(v)}</div>`).join('')}
-  ${d.montaje ? '<p class="av">El montaje guardado se abre en el simulador: Panel del profesor › Laboratorio.</p>' : ''}
+  ${d.montaje ? (d.montaje.length <= 9000 ? `<h2>Montaje del alumno</h2><p><small>Datos del montaje tal como lo entregó. Con ellos se puede volver a abrir en el simulador.</small></p><pre class="mj">${esc(d.montaje)}</pre>` : '<p class="av">El montaje es grande y no cabe aquí: descárgalo con el botón «Montaje» y guárdalo junto a este PDF.</p>') : ''}
   <p class="pie">Sacado del portal el ${f(Date.now())}. Sin nombres: grupo y n.º de lista.</p>`;
 }
 
@@ -157,26 +157,31 @@ td,p,li,.qh b{overflow-wrap:anywhere}code{font-size:8pt;overflow-wrap:anywhere}p
 .doc{border:1px solid #bbb;border-radius:6px;padding:8px 10px;margin:4px 0}.doc img,.cop{max-width:100%;max-height:420px}.doc svg.ic{width:14px;height:14px}.av{color:#8a5300;font-weight:700}
 .pie{margin-top:18px;border-top:1px solid #ddd;padding-top:6px}figure,img,tr{break-inside:avoid}
 body{padding:28px 32px;background:#fff}@page{size:A4;margin:14mm}@media print{body{padding:0}}@media screen and (max-width:640px){body{padding:16px}header{flex-wrap:wrap}}
-.ops .ok{color:#17692e}.ops .no{color:#a3161a}.pn-t,.hj-t{font-size:9pt}`;
+.ops .ok{color:#17692e}.ops .no{color:#a3161a}pre.mj{font-size:6.5pt;line-height:1.3;color:#444}.hoja+.hoja{break-before:page;margin-top:40px}@media print{.hoja+.hoja{margin-top:0}}.idx td.n,.idx th.n{text-align:right;white-space:nowrap}.pn-t,.hj-t{font-size:9pt}`;
 const limpio = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
-function hojaEnPantalla({ html, avisos = [], archivos = [], nombre, titulo, imprimir }) {
+// alMarcar: tras imprimir se pregunta si se ha guardado el PDF; si dice que sí, se marca como exportada (el navegador no lo dice).
+function hojaEnPantalla({ html, avisos = [], archivos = [], nombre, titulo, imprimir, alMarcar }) {
   document.querySelector('.evi-modal')?.remove(); const antes = document.activeElement;
   const m = document.createElement('div'); m.className = 'cl-modal evi-modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', titulo);
   m.innerHTML = `<div class="cl-dlg evi-dlg"><header class="evi-h"><h3>${esc(titulo)}</h3><button type="button" class="btn small primary" data-evi="pdf">${ic('download')} Exportar en PDF</button><button type="button" class="btn small" data-evi="cerrar">${ic('x')} Cerrar</button></header>
     ${avisos.length ? `<p class="evi-av" role="status">${esc(avisos.join(' · '))}</p>` : ''}
-    ${archivos.length ? `<div class="evi-arch"><span>Archivos del alumno:</span>${archivos.map((x, i) => `<button type="button" class="btn small" data-evi="archivo" data-i="${i}">${ic('paperclip')} ${esc(x.nombre || 'archivo')}</button>`).join('')}</div>` : ''}
+    ${alMarcar ? `<div class="evi-ok" role="status" hidden><span><b>¿Has guardado el PDF?</b> Súbelo a su carpeta de Drive y márcala como exportada.</span><button type="button" class="btn small primary" data-evi="marcar">${ic('circle-check')} Sí, marcar como exportada</button><button type="button" class="btn small" data-evi="nomarcar">Todavía no</button></div>` : ''}
+    ${archivos.length ? `<div class="evi-arch"><span>Archivos aparte:</span>${archivos.map((x, i) => `<button type="button" class="btn small" data-evi="archivo" data-i="${i}">${ic('paperclip')} ${esc(x.nombre || 'archivo')}</button>`).join('')}</div>` : ''}
     <iframe class="evi-hoja" title="Prueba del alumno" sandbox="allow-same-origin allow-modals"></iframe></div>`;
   const fr = m.querySelector('iframe');
   const cerrar = () => { m.remove(); document.body.classList.remove('cl-modal-abierto'); document.removeEventListener('keydown', tecla, true); antes?.isConnected && antes.focus?.(); };
   const tecla = (e) => { if (e.key === 'Escape') { e.stopPropagation(); cerrar(); } };
   const pdf = () => { // el navegador propone como nombre del PDF el título de la página
     const t = document.title; document.title = nombre; const fin = () => { document.title = t; }; const w = fr.contentWindow;
-    w.addEventListener('afterprint', fin, { once: true }); w.focus(); w.print(); setTimeout(fin, 60e3);
+    const preguntar = () => { const o = m.querySelector('.evi-ok'); if (o?.hidden) { o.hidden = false; o.querySelector('button').focus(); } };
+    w.addEventListener('afterprint', fin, { once: true }); w.focus(); w.print(); setTimeout(fin, 60e3); setTimeout(preguntar, 400); // print() espera a que se cierre el cuadro en casi todos los navegadores
   };
-  m.addEventListener('click', (e) => {
+  m.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-evi]'); if (!b) { if (e.target === m) cerrar(); return; }
     if (b.dataset.evi === 'cerrar') cerrar();
     if (b.dataset.evi === 'pdf') pdf();
+    if (b.dataset.evi === 'nomarcar') m.querySelector('.evi-ok').hidden = true;
+    if (b.dataset.evi === 'marcar') { b.disabled = true; try { await alMarcar(); cerrar(); } catch (er) { b.disabled = false; m.querySelector('.evi-ok span').textContent = 'No se ha podido guardar la marca. Comprueba la conexión y vuelve a pulsar.'; } }
     if (b.dataset.evi === 'archivo') { const x = archivos[+b.dataset.i]; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([x.bytes], { type: x.mime || 'application/octet-stream' })); a.download = `${nombre}_${nombreArchivo(x.nombre) || 'archivo'}`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60e3); }
   });
   document.addEventListener('keydown', tecla, true);
@@ -187,12 +192,23 @@ function hojaEnPantalla({ html, avisos = [], archivos = [], nombre, titulo, impr
   fr.srcdoc = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(nombre)}</title><style>${CSS}</style></head><body>${html}</body></html>`;
   document.body.appendChild(m); document.body.classList.add('cl-modal-abierto'); m.querySelector('[data-evi=pdf]').focus();
 }
-const nombrePDF = (asig, titulo, grupo, n) => [ASIG(asig), titulo, grupo, String(n).padStart(2, '0')].map(limpio).join('_');
-export async function abrirEvidencia(db, it, o) {
-  const { E, a, extra } = await leerAlumno(db, it, o.id, o); extra.html = o.html || '';
-  const { html, avisos } = paginaAlumno(E, a, extra);
-  hojaEnPantalla({ html, avisos, archivos: extra.copias, nombre: nombrePDF(it.asig, it.titulo, o.grupoNombre, o.numero), titulo: `${it.titulo} · nº ${String(o.numero).padStart(2, '0')}`, imprimir: o.imprimir });
+const nombrePDF = (asig, titulo, grupo, n) => [ASIG(asig), titulo, grupo, n == null ? '' : String(n).padStart(2, '0')].map(limpio).filter(Boolean).join('_');
+const dosCifras = (n) => String(n).padStart(2, '0');
+// Página de una prueba: o = { it, … } (aula) o { e, titulo, … } (simulador). Devuelve { html, avisos, archivos }.
+async function paginaDe(db, o) {
+  if (o.e) { const mj = o.e.datos?.montaje; return { html: paginaLab(o), avisos: mj && mj.length > 9000 ? ['el montaje se descarga aparte'] : [], archivos: mj ? [{ nombre: `Montaje_n${dosCifras(o.e.numero)}_${limpio(o.titulo)}.json`, mime: 'application/json', bytes: mj }] : [] }; }
+  const { E, a, extra } = await leerAlumno(db, o.it, o.id, o); extra.html = o.html || '';
+  const { html, avisos } = paginaAlumno(E, a, extra); return { html, avisos, archivos: extra.copias };
 }
-export function abrirEvidenciaLab(o) {
-  hojaEnPantalla({ html: paginaLab(o), nombre: nombrePDF(o.asig, o.titulo, o.grupoNombre, o.e.numero), titulo: `${o.titulo} · nº ${String(o.e.numero).padStart(2, '0')}`, imprimir: o.imprimir });
+export async function abrirEvidencia(db, o) {
+  const p = await paginaDe(db, o); const titulo = o.titulo || o.it.titulo; const n = o.e?.numero ?? o.numero;
+  hojaEnPantalla({ ...p, nombre: nombrePDF(o.asig || o.it?.asig, titulo, o.grupoNombre, n), titulo: `${titulo} · nº ${dosCifras(n)}`, imprimir: o.imprimir, alMarcar: o.alMarcar });
+}
+// Varias pruebas en un solo archivo, cada una en su página, con una portada que las enumera. Si una no se puede leer, no se enseña ninguna.
+export async function abrirVarias(db, L, { titulo, nombre, resumen = '', asig, grupoNombre, numero = null, imprimir, alMarcar, alAvanzar }) {
+  const P = []; for (const o of L) { alAvanzar?.(P.length + 1, L.length); P.push(await paginaDe(db, o)); }
+  const indice = `<div class="hoja"><header><div><small>Evidencias de evaluación · ${esc(ASIG(asig))}</small><h1>${esc(titulo)}</h1><p>${esc(resumen)}</p></div></header>
+    <table class="tb idx"><tr><th class="n">N.º</th><th>Prueba</th><th>Entregada</th><th class="n">Nota</th></tr>${L.map((o) => `<tr><td class="n">${dosCifras(o.numero ?? o.e?.numero)}</td><td>${esc(o.titulo)}</td><td>${f(o.fecha)}</td><td class="n">${o.nota != null ? esc(fmtNota(o.nota)) : 'sin nota'}</td></tr>`).join('')}</table>
+    <p class="pie">Sacado del portal el ${f(Date.now())}. Sin nombres: grupo y n.º de lista.</p></div>`;
+  hojaEnPantalla({ html: indice + P.map((p) => `<div class="hoja">${p.html}</div>`).join(''), avisos: P.flatMap((p, i) => p.avisos.map((x) => `${L[i].titulo}${numero == null ? ` (nº ${dosCifras(L[i].numero ?? L[i].e?.numero)})` : ''}: ${x}`)), archivos: P.flatMap((p) => p.archivos), nombre: nombrePDF(asig, nombre, grupoNombre, numero), titulo, imprimir, alMarcar });
 }

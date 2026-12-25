@@ -2,6 +2,7 @@
 // Se guarda como un elemento más de la lista «apartados» del grupo (y de su código), que los alumnos ya
 // reciben en directo: «guiadas:c1,c2,c13». Sin ese elemento, el grupo trabaja como siempre (todas abiertas).
 // Así no hace falta cambiar las reglas de Firestore (apartados es una lista corta de textos).
+import { vencida, escribirFin } from '../lms/cierres.js';
 export const PREFIJO = 'guiadas:';
 export const esToken = (x) => typeof x === 'string' && x.startsWith(PREFIJO);
 export function leerGuiadas(apartados) {
@@ -15,7 +16,7 @@ export function escribirGuiadas(apartados, ids) {
   return [...resto, PREFIJO + [...new Set(ids)].join(',')];
 }
 export const guiadaAbierta = (apartados, id) => { const s = leerGuiadas(apartados); return !s || s.has(id); };
-export const sinTokens = (apartados) => (Array.isArray(apartados) ? apartados : []).filter((x) => !esToken(x) && !esTokenEv(x) && !(typeof x === 'string' && (x.startsWith('vivienda:') || x.startsWith('vivev:') || x.startsWith('union:') || x.startsWith('baja:') || x.startsWith('cerradas:') || x.startsWith('evop:'))));
+export const sinTokens = (apartados) => (Array.isArray(apartados) ? apartados : []).filter((x) => !esToken(x) && !esTokenEv(x) && !(typeof x === 'string' && (x.startsWith('evfin:') || x.startsWith('cierre:') || x.startsWith('vivienda:') || x.startsWith('vivev:') || x.startsWith('union:') || x.startsWith('baja:') || x.startsWith('cerradas:') || x.startsWith('evop:'))));
 // «Evaluación de circuitos»: los niveles (n1, n2…) van en otro token, «evaluacion:n1,n2». A diferencia de
 // las prácticas guiadas, sin token están TODOS cerrados para los alumnos: el profesor abre cada nivel.
 export const PREFIJO_EV = 'evaluacion:';
@@ -28,13 +29,14 @@ export function escribirEvaluaciones(apartados, ids) {
   const resto = (Array.isArray(apartados) ? apartados : []).filter((x) => !esTokenEv(x));
   const L = [...new Set(ids || [])]; return L.length ? [...resto, PREFIJO_EV + L.join(',')] : resto;
 }
-export const evaluacionAbierta = (apartados, id) => leerEvaluaciones(apartados).has(id);
+// Abierta = la abrió el profesor y no ha pasado su hora de cierre («evfin:», lms/cierres.js).
+export const evaluacionAbierta = (apartados, id, ahora) => leerEvaluaciones(apartados).has(id) && !vencida(apartados, id, ahora);
 // Candado rápido del profesor en la lista del laboratorio: abre o cierra UNA práctica guiada (cN, y con ella su
 // autónoma aN) o un nivel de evaluación (nN) para un grupo. Usa los mismos tokens que el panel (Grupos →
 // «Prácticas guiadas»), así los dos quedan sincronizados. Si el grupo aún no tenía el control de guiadas
 // (todas abiertas), al cerrar una se activa con todas las demás abiertas.
 export function alternarBloqueo(apartados, id, abrir, idsGuiadas, idsEval) {
-  if (/^n\d+$/.test(id)) { const s = leerEvaluaciones(apartados); if (abrir) s.add(id); else s.delete(id); return escribirEvaluaciones(apartados, idsEval.filter((x) => s.has(x))); }
+  if (/^n\d+$/.test(id)) { const s = leerEvaluaciones(apartados); if (abrir) s.add(id); else s.delete(id); return escribirFin(escribirEvaluaciones(apartados, idsEval.filter((x) => s.has(x))), id, null); }
   const s0 = leerGuiadas(apartados); if (!s0 && abrir) return (Array.isArray(apartados) ? apartados : []).slice();
   const s = s0 ? new Set(s0) : new Set(idsGuiadas); if (abrir) s.add(id); else s.delete(id);
   return escribirGuiadas(apartados, idsGuiadas.filter((x) => s.has(x)));
@@ -71,8 +73,8 @@ export function escribirVivEv(apartados, ids) {
   const resto = (Array.isArray(apartados) ? apartados : []).filter((x) => !esTokenVivEv(x));
   const L = [...new Set(ids || [])]; return L.length ? [...resto, PREFIJO_VIVEV + L.join(',')] : resto;
 }
-export const vivEvAbierta = (apartados, id) => leerVivEv(apartados).has(id);
-export function alternarVivEv(apartados, id, abrir, ids) { const s = leerVivEv(apartados); if (abrir) s.add(id); else s.delete(id); return escribirVivEv(apartados, ids.filter((x) => s.has(x))); }
+export const vivEvAbierta = (apartados, id, ahora) => leerVivEv(apartados).has(id) && !vencida(apartados, id, ahora);
+export function alternarVivEv(apartados, id, abrir, ids) { const s = leerVivEv(apartados); if (abrir) s.add(id); else s.delete(id); return escribirFin(escribirVivEv(apartados, ids.filter((x) => s.has(x))), id, null); }
 
 // Candado de laboratorios y actividades (todas las asignaturas): el profesor cierra o abre cada laboratorio, actividad 3D o
 // proyecto de ESP32 para un grupo. Token «cerradas:eee.circuitos,tic1.web,eee.act-cables,eee.p3» en «apartados» (mismo sitio y mismo

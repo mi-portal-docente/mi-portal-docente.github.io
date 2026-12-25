@@ -7,7 +7,7 @@ import { notaAlumnoHTML } from './rubrica-ui.js';
 import { esc } from './util.js';
 import { ic } from './ico.js';
 import { leeEnlaces, urlSegura, idTrabajo, fmtNota } from '../lms/modelo.js';
-import { estadoTrabajo, editable, anulable, ESTADOS_TRABAJO, idVersion, idVersionTodas, horaCorta, elegirBorrador } from '../lms/entrega.js';
+import { estadoTrabajo, editable, anulable, esPrueba, ESTADOS_TRABAJO, idVersion, idVersionTodas, horaCorta, elegirBorrador } from '../lms/entrega.js';
 import { limpiarDoc, contarPalabras } from '../lms/doc-html.js';
 import { rellenarImagenes } from './doc-editor.js';
 import { modeloHTML, subirModelo, quitarModelo, CON_MODELO } from './modelo3d-ui.js';
@@ -97,6 +97,7 @@ export function montarEntrega(nodo, it, ctx) {
     const v = valores(); const msg = nodo.querySelector('#enMsg');
     if (!v.texto.trim() && !v.enlaces.length && !S.tr?.modelo && !(v.doc && String(v.doc).replace(/<[^>]*>/g, '').trim())) { msg.textContent = 'Escribe una respuesta, añade un enlace o sube un archivo.'; msg.className = 'au-msg ko'; return; }
     // Despacho virtual (y otros editores): resumen antes de entregar
+    if (esPrueba(it) && !ctx.editor?.resumenEntrega && !await confirmar('¿Entregar la prueba? Después ya no podrás cambiarla.')) return;
     if (ctx.editor?.resumenEntrega && !await confirmar(ctx.editor.resumenEntrega())) return;
     const cont = it.contenido || {};
     if (v.doc != null && (cont.palabrasMin || cont.palabrasMax)) { const np = contarPalabras(v.doc); if ((cont.palabrasMin && np < cont.palabrasMin) || (cont.palabrasMax && np > cont.palabrasMax)) { if (!await confirmar(`Tu documento tiene ${np} palabras y se piden ${cont.palabrasMin ? 'al menos ' + cont.palabrasMin : ''}${cont.palabrasMin && cont.palabrasMax ? ' y ' : ''}${cont.palabrasMax ? 'como mucho ' + cont.palabrasMax : ''}. ¿Entregar igualmente?`)) return; } }
@@ -127,6 +128,7 @@ export function montarEntrega(nodo, it, ctx) {
     } finally { S.enVuelo = false; }
   }
   async function anular(btn) {
+    if (esPrueba(it)) return;
     if (!await confirmar('¿Anular la entrega? Volverá a ser un borrador: podrás cambiarlo y entregarlo de nuevo.')) return;
     btn.disabled = true; const msg = nodo.querySelector('#enMsg');
     try {
@@ -209,9 +211,9 @@ export function montarEntrega(nodo, it, ctx) {
     if (CON_MODELO(it.tipo)) h += modeloHTML(tr, ed, tid);
     h += `<div class="au-acts">`;
     if (ed) h += `<button type="button" class="btn" data-en="guardar">${ic('save')} Guardar</button><button type="button" class="btn primary" data-en="entregar">${ic('send')} ${tr?.nEntregas || e === 'devuelto' ? 'Volver a entregar' : 'Entregar'}</button>`;
-    if (anulable(e)) h += `<button type="button" class="btn" data-en="anular">${ic('ban')} Anular la entrega</button>`;
+    if (anulable(e, it)) h += `<button type="button" class="btn" data-en="anular">${ic('ban')} Anular la entrega</button>`;
     h += `<button type="button" class="btn" data-en="imprimir" title="Imprimir o guardar como PDF">${ic('printer')} Imprimir / PDF</button><span class="au-msg" id="enMsg"></span></div>`;
-    h += `<p class="au-small">${ed ? 'Se guarda solo mientras escribes. Puedes guardar sin entregar y seguir otro día desde cualquier ordenador con tu nº y tu PIN.' : e === 'entregado' ? 'Puedes anular la entrega para cambiarla mientras el profesor no la califique.' : ''}</p></form>`;
+    h += `<p class="au-small">${ed ? 'Se guarda solo mientras escribes. Puedes guardar sin entregar y seguir otro día desde cualquier ordenador con tu nº y tu PIN.' : e === 'entregado' && esPrueba(it) ? 'Es una prueba: ya está entregada y guardada, y no se puede cambiar.' : e === 'entregado' ? 'Puedes anular la entrega para cambiarla mientras el profesor no la califique.' : ''}</p></form>`;
     h += comsWrapHTML();
     nodo.innerHTML = h;
     if (ctx.editor && ed) ctx.editor.enlazar(nodo.querySelector('#enForm'), alCambiar, { asegurar });
@@ -219,6 +221,8 @@ export function montarEntrega(nodo, it, ctx) {
     indicador(); escucharComentarios();
     if (S.sucio && ed) { clearTimeout(S.tDeb); S.tDeb = setTimeout(() => guardarBorrador('local'), 1500); }
   }
+  const alGuardarTodo = (ev) => { if (!nodo.isConnected) { window.removeEventListener('portal-guardar', alGuardarTodo); return; } if (S.sucio) { clearTimeout(S.tDeb); ev.detail?.push?.(guardarBorrador('local')); } };
+  window.addEventListener('portal-guardar', alGuardarTodo);
   const onInput = (ev) => {
     if (ev.target.name === 'enlaces') { const d = nodo.querySelector('#enEnl'); if (d) d.innerHTML = enlacesDetectadosHTML(leeEnlaces(ev.target.value, 10).map((e) => e.u)); }
     if (ev.target.closest('#enForm') && !ctx.editor) alCambiar(); else if (ev.target.closest('#enForm') && ev.target.name === 'enlaces') alCambiar();
