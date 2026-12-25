@@ -13,7 +13,7 @@ import { idItem, ordenEntre, leeEnlaces, categoriaDe, tipoAdjunto, urlSegura, fm
 import { crearEditor, estadoPub, fFecha, PEND_T } from './aula-editor.js';
 import { textoHTML } from './aula-vistas.js';
 import { crearJson } from './aula-json.js';
-import { contenidoConIntentos, intentosMax } from '../act/intentos.js';
+import { contenidoConIntentos, contenidoConCierre, cierreExamen, intentosMax } from '../act/intentos.js';
 import { crearBanco } from './aula-banco.js';
 import { crearDirectoProfe } from './directo.js';
 import { subirArchivo } from './archivos.js';
@@ -448,7 +448,7 @@ export function crearClase({ db, aula, rol, ses, estado }) {
       b.update(doc(db, 'items', it.id), { publicado: pub, grupos: it.grupos, visible: [], visibleAl: pub ? visibleAlDe(it.grupos, it.para) : [], pub: null, actualizado: Date.now() });
       return b.commit();
     }
-    b.update(doc(db, 'items', it.id), { publicado: pub, grupos: it.grupos, visible: pub ? it.grupos : [], pub: null, actualizado: Date.now() });
+    b.update(doc(db, 'items', it.id), { publicado: pub, grupos: it.grupos, visible: pub ? it.grupos : [], pub: null, actualizado: Date.now(), ...(cierreExamen(it.contenido) ? { contenido: contenidoConCierre(it.contenido, null) } : {}) });
     if (it.tipo === 'examen') b.update(doc(db, 'examenes', it.id), { publicado: pub, grupos: it.grupos });
     await b.commit(); aula.olvidarExamen(it.id);
   }
@@ -686,6 +686,26 @@ export function crearClase({ db, aula, rol, ses, estado }) {
   // Examen de una actividad 3D: oportunidades. `n` = para todos; `al` ('grupo_nº') + `total` = solo para ese alumno.
   // Solo escribe contenido.examenAct del elemento (nada de entregas ni notas). Quien ya tenía nota necesita que se le DEVUELVA la
   // entrega para poder repetir (regla de Firestore de siempre): `devolver` marca como «devuelta» (la nota se conserva, no se toca).
+  // Abrir o cerrar una prueba del portal (examen o cuestionario) o el examen de una actividad 3D.
+  // min = null: cerrar ya · 0: abierta hasta que la cierre el profesor · n: abierta n minutos desde ahora.
+  // Cerrar no borra nada: lo que el alumnado llevaba se queda guardado.
+  async function tiempoPrueba(id, min) {
+    const it = st.items.get(id); if (!it) throw new Error('sin-elemento'); const ahora = Date.now(); const b = writeBatch(db);
+    if (min != null && !(it.grupos || []).length) { const gs = gruposDe(it.curso, it.asig).map((g) => g.id); if (!gs.length) throw new Error('no hay grupos con esta asignatura'); it.grupos = gs; }
+    const abre = min == null ? {} : { publicado: true, grupos: it.grupos, visible: it.grupos, pub: null };
+    if (it.tipo === 'examen') {
+      if (min != null && !(it.examen?.n > 0)) throw new Error('no tiene preguntas');
+      const e = it.examen || {}; const desde = Math.min(e.desde || ahora, min == null ? (e.desde || ahora) : ahora);
+      if (min == null && desde > ahora) { b.update(doc(db, 'items', id), { publicado: false, visible: [], actualizado: ahora }); b.update(doc(db, 'examenes', id), { publicado: false }); }
+      else {
+        // al cerrar quedan 2 minutos en el servidor para que termine de llegar lo de cada ordenador
+        const hasta = Math.max(desde + 1000, min == null ? ahora : min === 0 ? ahora + 30 * 864e5 : ahora + min * 60000);
+        b.update(doc(db, 'items', id), { ...abre, examen: { ...e, desde, hasta }, actualizado: ahora });
+        b.update(doc(db, 'examenes', id), { desde: Timestamp.fromMillis(desde), hasta: Timestamp.fromMillis(hasta), ...(min == null ? {} : { publicado: true, grupos: it.grupos }) });
+      }
+    } else b.update(doc(db, 'items', id), { ...(min == null ? { publicado: false, visible: [], pub: null } : abre), contenido: contenidoConCierre(it.contenido, min ? ahora + min * 60000 : null), actualizado: ahora });
+    await b.commit(); aula.olvidarExamen?.(id);
+  }
   async function ajustarIntentos(id, o = {}, devolver = []) {
     const it = st.items.get(id); if (!it) throw new Error('sin-elemento');
     const c = contenidoConIntentos(it.contenido, o);
@@ -700,6 +720,6 @@ export function crearClase({ db, aula, rol, ses, estado }) {
     return T.docs.filter((d) => conNota.has(d.id) && d.data().tipo === 'tarea' && (d.data().estado || 'entregado') === 'entregado').map((d) => d.id);
   }
   window.addEventListener('portal-aula', () => { if (C.el?.isConnected && !C.drag) pintar(); });
-  return { render, ajustarIntentos, entregasConNota, intentosDe: (id, al) => { const it = st.items.get(id); return it ? intentosMax(it.contenido, al) : 1; }, pintar, importar, reutilizar, importarSemilla, json, editar: (id) => { const it = st.items.get(id); if (it && editor) editor.abrir(it); }, editor,
+  return { render, ajustarIntentos, tiempoPrueba, entregasConNota, intentosDe: (id, al) => { const it = st.items.get(id); return it ? intentosMax(it.contenido, al) : 1; }, pintar, importar, reutilizar, importarSemilla, json, editar: (id) => { const it = st.items.get(id); if (it && editor) editor.abrir(it); }, editor,
     publicarId: (id) => { const it = st.items.get(id); return it ? publicar(it) : Promise.resolve(); }, adjuntosHTML, datosAlumno, get vista() { return C.vista; } };
 }

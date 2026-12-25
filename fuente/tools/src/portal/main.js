@@ -21,7 +21,8 @@ import { crearVistas } from './aula-vistas.js';
 import { iniciarTablasScroll } from './tablas-scroll.js';
 import { seccionesActivas, seccionesDe, vistaNueva, pendientesPorSeccion, seccionDe, pestanasDe, contadoresPestana } from '../lms/secciones.js';
 import { crearClase } from './aula-clase.js';
-import { intentosMax } from '../act/intentos.js';
+import { intentosMax, cierreExamen, examenVencido } from '../act/intentos.js';
+import { leerCierre, proximoFin, proximoCambio } from '../lms/cierres.js';
 import { crearDirectoAlumno } from './directo.js';
 import { crearConcurso } from './concurso-ui.js';
 
@@ -149,13 +150,15 @@ const PORTAL = window.PORTAL = {
     examenActividad(url) {
       if (!aula || rol !== 'profesor') return null;
       const L = [...aula.st.items.values()].filter((x) => x.tipo === 'actividad' && !x.papelera && x.curso === aula.st.cursoSel && (x.enlaces || []).some((e) => e.u === url)).sort((a, b) => (b.actualizado || 0) - (a.actualizado || 0));
-      return L.length ? { id: L[0].id, publicado: !!L[0].publicado, n: L.length, intentos: intentosMax(L[0].contenido, null) } : null;
+      return L.length ? { id: L[0].id, publicado: !!L[0].publicado && !examenVencido(L[0].contenido), cierre: cierreExamen(L[0].contenido), n: L.length, intentos: intentosMax(L[0].contenido, null) } : null;
     },
     // Oportunidades del examen de una actividad (profesor): n = para todos; al + total = solo para ese alumno
     intentosExamen(id) { const it = aula?.st.items.get(id); return it ? intentosMax(it.contenido, null) : 1; },
     ajustarIntentosExamen(id, o, devolver) { return clase?.ajustarIntentos ? clase.ajustarIntentos(id, o, devolver) : Promise.reject(new Error('sin-clase')); },
     entregasConNotaExamen(id) { return clase?.entregasConNota ? clase.entregasConNota(id) : Promise.resolve([]); },
-    alternarExamenActividad(id) { return clase?.publicarId ? clase.publicarId(id) : Promise.reject(new Error('sin-clase')); },
+    alternarExamenActividad(id) { const it = aula?.st.items.get(id); return clase?.tiempoPrueba && it ? clase.tiempoPrueba(id, it.publicado && !examenVencido(it.contenido) ? null : 0) : Promise.reject(new Error('sin-clase')); },
+    // Abrir o cerrar una prueba: min = null cierra · 0 abre hasta que la cierre el profesor · n abre n minutos
+    tiempoPrueba(id, min) { return clase?.tiempoPrueba ? clase.tiempoPrueba(id, min) : Promise.reject(new Error('sin-clase')); },
     elemento(id) { return vistas?.elemento?.(id) || null; },
     entregarActividad(itemId, texto) { return vistas ? vistas.entregarActividad(itemId, texto) : Promise.reject(new Error('sin-sesion')); },
     iniciarIntentoActividad(itemId) { return vistas ? vistas.iniciarIntentoActividad(itemId) : Promise.reject(new Error('sin-sesion')); },
@@ -326,6 +329,7 @@ function motivoCodigo(snap, grupo) {
   if (grupo && c.grupo !== grupo) return 'codigo_cambiado';
   if (!c.activo) return 'cerrado';
   if (!enHorario(c.horario)) return 'horario';
+  const fin = leerCierre(c.apartados); if (fin && Date.now() >= fin) return 'cerrado';
   return null;
 }
 
@@ -442,6 +446,7 @@ function entrarAlumno(uid, s, c) {
     codDoc = snap.data();
     // cambios de asignaturas/apartados del grupo: se aplican al recargar la vista
     if (window.PORTAL_SESION) { window.PORTAL_SESION.asignaturas = asignaturasEfectivas(codDoc.asignaturas, codDoc.apartados, s.numero); window.PORTAL_SESION.apartados = (codDoc.apartados || []).slice(); window.PORTAL_SESION.bajas = bajasDe(codDoc.apartados, s.numero); window.dispatchEvent(new Event('portal-apartados')); }
+    programarCierres();
   }, () => { }));
   // Entregas del laboratorio (fase 9): las nuevas van por grupo + nº (se ven desde cualquier ordenador);
   // las antiguas, ligadas al uid de este ordenador, se siguen leyendo. Si hay de las dos, gana la nueva.
@@ -473,6 +478,29 @@ function entrarAlumno(uid, s, c) {
   window.addEventListener('offline', () => banner('Sin conexión con el portal. Reintentando…'));
   window.addEventListener('online', () => { banner(''); latido(); });
 }
+
+// Cierres con hora: cuando se acaba el tiempo de una prueba, cuando el profesor pulsa «Cerrar acceso» y cuando termina el horario
+// de la clase. Antes de salir se avisa y se guarda lo que haya a medias («portal-guardar»: exámenes y pruebas de los laboratorios).
+let tCierres = [];
+const ANTES_MS = 45000;
+async function guardarTodo(aviso) {
+  banner(aviso); const L = []; window.dispatchEvent(new CustomEvent('portal-guardar', { detail: L })); await conTimeout(Promise.allSettled(L), 9000).catch(() => { });
+}
+function programarCierres() {
+  tCierres.forEach(clearTimeout); tCierres = []; if (rol !== 'alumno' || cerrando || !codDoc) return;
+  const en = (ms, f) => { if (ms < 2 ** 31 - 1) tCierres.push(setTimeout(f, Math.max(0, ms))); }; const ya = Date.now();
+  const f = proximoFin(codDoc.apartados, ya); if (f) en(f - ya + 50, () => { window.dispatchEvent(new Event('portal-apartados')); programarCierres(); });
+  const c = leerCierre(codDoc.apartados);
+  if (c) { if (c !== avisadoCierre) { avisadoCierre = c; void guardarTodo('Tu profesor va a cerrar el acceso. Guardando tu trabajo…'); } en(c - ya, () => expulsar('cerrado')); }
+  if (codDoc.horario) {
+    const h = proximoCambio(codDoc.horario, ya);
+    if (h.abierto && h.cambio) {
+      en(h.cambio - ya, () => expulsar('horario'));
+      if (h.cambio !== avisadoCierre) en(h.cambio - ya - ANTES_MS, () => { if (avisadoCierre === h.cambio) return; avisadoCierre = h.cambio; void guardarTodo(`El acceso se cierra a las ${new Date(h.cambio).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}. Guardando tu trabajo…`); });
+    }
+  }
+}
+let avisadoCierre = 0;
 
 // El enlace «Concurso» aparece o desaparece en las barras ya pintadas cuando el profesor activa o apaga el concurso.
 function refrescarNavConcurso() {
@@ -555,7 +583,7 @@ async function limpiarAlumno({ borrarUsuario }) {
 }
 
 async function expulsar(motivo) {
-  if (cerrando) return; cerrando = true;
+  if (cerrando) return; cerrando = true; tCierres.forEach(clearTimeout);
   try { sessionStorage.setItem(AVISO_KEY, motivo); } catch (e) { }
   await limpiarAlumno({ borrarUsuario: motivo === 'expulsado' || motivo === 'salida' || motivo === 'bloqueado' });
   location.reload();

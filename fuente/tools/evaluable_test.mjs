@@ -1,7 +1,7 @@
 // Pruebas de «Cuenta para la evaluación» (solo configuración y presentación). node --test evaluable_test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { claveEval, noCuentan, siCuentan, noCuentanEfectivo, cuentaPorDefecto, esLabEvaluable, cuenta, listaConMarca, parcheEval, filtrarVista, gruposDe, categoriaColumna, apilarPorCategoria, MAX_NO_CUENTAN } from './src/lms/evaluable.js';
+import { claveEval, noCuentan, siCuentan, noCuentanEfectivo, cuentaPorDefecto, esLabEvaluable, cuenta, listaConMarca, parcheEval, filtrarVista, gruposDe, categoriaColumna, apilarPorCategoria, MAX_NO_CUENTAN, enCuaderno, itemEvaluable } from './src/lms/evaluable.js';
 import { htmlTablaCalif, ordenarColumnasCalif } from './src/portal/cuaderno-tabla.js';
 import { seccionesDe } from './src/lms/secciones.js';
 
@@ -138,4 +138,27 @@ test('nombres claros del cuaderno: tipo + nombre corto + tema o laboratorio, sin
   assert.equal(N.nombreCompleto({ grupo: { titulo: 'Tema 1' }, tipo: 'Test', corto: 'Magnitudes' }), 'Tema 1 · Test · Magnitudes');
   assert.equal(N.nombreCompleto({ grupo: { titulo: 'Tema 1' }, tipo: 'Media', corto: '' }), 'Tema 1 · Media');
   assert.ok(N.ORD_LAB.pct < N.ORD_LAB.eval && N.ORD_LAB.eval < N.ORD_LAB.guiada);
+});
+
+test('la teoría no va al cuaderno y en Simuladores solo cuentan las pruebas en modo examen', () => {
+  const it = (o) => ({ id: 'x', enlaces: [], ...o }); const act = (u) => it({ tipo: 'actividad', enlaces: [{ u }] });
+  for (const o of [{ tipo: 'explicacion' }, { tipo: 'material' }, { tipo: 'explicacion', seccion: 'clase' }, { tipo: 'tarea', seccion: 'teoria' }]) assert.equal(enCuaderno(it(o)), false, JSON.stringify(o));
+  assert.equal(enCuaderno(it({ tipo: 'examen', seccion: 'teoria' })), true);
+  for (const o of [{ tipo: 'tarea' }, { tipo: 'examen' }, { tipo: 'cuestionario' }, { tipo: 'actividad' }, { tipo: 'proyecto' }]) assert.equal(itemEvaluable(it(o)), true, JSON.stringify(o));
+  assert.equal(itemEvaluable(it({ tipo: 'practica' })), false);
+  assert.equal(itemEvaluable(it({ tipo: 'tarea', seccion: 'laboratorio' })), false);
+  assert.equal(itemEvaluable(act('#asig/eee/actividades/cables')), false);
+  assert.equal(itemEvaluable(act('#asig/eee/actividades/cables-examen')), true);
+  assert.equal(itemEvaluable(it({ tipo: 'examen', seccion: 'laboratorio' })), true);
+  for (const u of ['#eee/circuitos/evaluacion', '#eee/circuitos/n2', '#eee/vivienda/ve1']) assert.equal(itemEvaluable(it({ tipo: 'practica', enlaces: [{ u }] })), true, u);
+  assert.equal(itemEvaluable(it({ tipo: 'practica', enlaces: [{ u: '#eee/circuitos/c3' }] })), false);
+});
+
+test('una actividad de Simuladores se puede marcar «Evaluable» a mano y volver atrás', () => {
+  const p = { id: 'itP', tipo: 'practica', enlaces: [] }; const cols = [{ k: 'itP', it: p }];
+  assert.equal(noCuentanEfectivo(null, 'eee', cols).has('itP'), true);
+  const L = listaConMarca(null, 'eee', 'itP', true, p); assert.deepEqual(L, ['+itP']);
+  const conf = { asig: { 'noeval:eee': L } };
+  assert.equal(noCuentanEfectivo(conf, 'eee', cols).size, 0); assert.equal(cuenta(conf, 'eee', 'itP', p), true);
+  assert.deepEqual(listaConMarca(conf, 'eee', 'itP', false, p), []);
 });

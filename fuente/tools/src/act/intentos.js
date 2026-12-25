@@ -17,6 +17,10 @@ export function intentosMax(contenido, al) {
   const ex = al && c.extra && typeof c.extra === 'object' ? limitarN(c.extra[al], 0) : 0;
   return Math.max(base, ex);
 }
+// Hora a la que el profesor ha puesto que se cierre solo (contenido.examenAct.cierre, ms). Pasada, está cerrado aunque siga publicado.
+export const cierreExamen = (contenido) => { const c = +contenido?.examenAct?.cierre; return Number.isFinite(c) && c > 0 ? c : null; };
+export const examenVencido = (contenido, ahora = Date.now()) => { const c = cierreExamen(contenido); return !!c && ahora >= c; };
+export function contenidoConCierre(contenido, ms) { const c = { ...(contenido || {}) }; const a = { ...(c.examenAct || {}) }; if (ms) a.cierre = Math.round(ms); else delete a.cierre; c.examenAct = a; return c; }
 export const datosExamen = (tr) => { const d = tr?.datos?.examen; return d && typeof d === 'object' ? d : null; };
 export const entregasExamen = (tr) => { const L = datosExamen(tr)?.intentos; return Array.isArray(L) ? L.filter((x) => x && typeof x === 'object') : []; };
 // Intentos gastados: los abiertos (aunque no se entregaran), o 1 si ya había una entrega de las de antes.

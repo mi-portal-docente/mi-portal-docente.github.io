@@ -790,6 +790,11 @@ else {
     try { await portal()?.aula?.alternarExamenActividad?.(b.dataset.exlock); } catch (er) { alert('No se ha podido cambiar el examen: ' + (er?.message || 'revisa la conexión.')); }
     finally { b.disabled = false; if (curScreen === 'asig' && asigActual) pintarAsig(asigActual); }
   });
+  document.addEventListener('change', async (e) => {
+    const s = e.target.closest?.('[data-extiempo]'); if (!s || !s.value) return; s.disabled = true;
+    try { await portal()?.aula?.tiempoPrueba?.(s.dataset.extiempo, +s.value); } catch (er) { alert('No se ha podido cambiar el examen: ' + (er?.message || 'revisa la conexión.')); }
+    finally { s.disabled = false; if (curScreen === 'asig' && asigActual) pintarAsig(asigActual); }
+  });
   // Candados de laboratorios, actividades y proyectos (profesor: abrir/cerrar por grupo; alumno: ve el candado en directo)
   const repintarCandados = () => {
     if (curScreen === 'asig' && asigActual) pintarAsig(asigActual);
