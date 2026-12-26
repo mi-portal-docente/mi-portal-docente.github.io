@@ -85,7 +85,8 @@ export function crearClase({ db, aula, rol, ses, estado }) {
   function cuerpoTemaHTML(inner) { return `<div class="cl-tema-cuerpo"><div class="cl-tema-cuerpo-in">${inner}</div></div>`; }
   function plegarBarraHTML(ids) {
     if (!ids.length) return '';
-    return `<div class="cl-plegar-todo" role="group" aria-label="Plegar o desplegar los temas"><button type="button" class="btn tiny" data-cl="plegarTodos">${ic('chevron-right')} Plegar todo</button><button type="button" class="btn tiny" data-cl="desplegarTodos">${ic('chevron-down')} Desplegar todo</button></div>`;
+    const v = ids.every((id) => estaPlegado(id)); // un solo botón: hace lo contrario de lo que se ve
+    return `<div class="cl-plegar-todo"><button type="button" class="btn tiny" data-cl="${v ? 'desplegarTodos' : 'plegarTodos'}">${ic(v ? 'chevrons-up-down' : 'chevrons-down-up')} ${v ? 'Desplegar' : 'Plegar'} todo</button></div>`;
   }
 
 
@@ -179,10 +180,19 @@ export function crearClase({ db, aula, rol, ses, estado }) {
   }
   // ---- Lo que antes estaba en la pestaña «Organización», ahora dentro de «Trabajo de clase»
   function filtroEstado() { const t = ahora(); return (it) => C.orgF === 'todo' || (C.orgF === 'pend' ? !!it.pendiente : estadoPub(it, t).k === C.orgF); }
-  function chipsEstadoHTML(E) {
+  function filtroEstadoHTML(E) {
     const t = ahora(); const k = (it) => estadoPub(it, t).k;
     const n = { todo: E.items.length, borr: E.items.filter((i) => k(i) === 'borr').length, pend: E.items.filter((i) => i.pendiente).length, pub: E.items.filter((i) => k(i) === 'pub').length, prog: E.items.filter((i) => k(i) === 'prog').length };
-    return `<div class="org-chips" role="group" aria-label="Filtrar por estado">${[['todo', 'Todo'], ['pub', 'Publicados'], ['borr', 'Borradores'], ['prog', 'Programados'], ['pend', 'Pendientes de completar']].map(([f, tx]) => `<button class="bib-chip ${C.orgF === f ? 'on' : ''}" data-cl="orgF" data-f="${f}" aria-pressed="${C.orgF === f}">${tx} <span>${n[f]}</span></button>`).join('')}</div>`;
+    const L = [['todo', 'Todo'], ['pub', 'Publicados'], ['borr', 'Borradores'], ['prog', 'Programados'], ['pend', 'Pendientes de completar']].filter(([f]) => f === 'todo' || n[f] || C.orgF === f);
+    return `<label class="cl-ver${C.orgF === 'todo' ? '' : ' on'}"><span>Mostrar</span><select data-cl-f="orgF" aria-label="Mostrar por estado">${L.map(([f, tx]) => opt(f, `${tx} (${n[f]})`, C.orgF)).join('')}</select></label>`;
+  }
+  // Lo que se usa de vez en cuando va en un menú: en la barra quedan Crear, Herramientas y el filtro.
+  function herramientasHTML(nd) {
+    const op = (acc, icono, t, d) => `<button type="button" class="ap-mn-b" data-cl="${acc}">${ic(icono)}<span><b>${t}</b><small>${d}</small></span></button>`;
+    return `<details class="ap-mn cl-herr"><summary class="btn">${ic('wrench')} Herramientas ${ic('chevron-down')}</summary><div class="ap-mn-l">
+      ${op('banco', 'archive', 'Banco de preguntas', 'Guarda y reutiliza preguntas de examen')}
+      ${op('directo', 'radio', 'Pregunta en directo', 'Lanza una pregunta a la clase y mira las respuestas')}
+      ${nd ? op('sustDrive', 'upload', `Pasar ${nd} ${nd === 1 ? 'archivo' : 'archivos'} de Drive al portal`, 'Los subes y sustituyen a los enlaces con el mismo nombre') : ''}</div></details>${nd ? '<input type="file" data-cl-sust multiple hidden>' : ''}`;
   }
   // Matrícula por asignatura (PIP-11 C): «Alumnos de esta asignatura» de un grupo; se mantiene abierto al repintar.
   const matriculaDetHTML = (g) => `<details class="mt-det" data-cl-set="mtAb:${esc(g.id)}" ${(C.mtAb || new Set()).has(g.id) ? 'open' : ''}><summary class="btn tiny">${ic('user-check')} Altas y bajas en la asignatura</summary><p class="pn-small mt-ayuda">Por defecto todos los números de lista del grupo están de alta. Aquí puedes dar de baja un número solo en esta asignatura (${esc(asignatura(C.asig)?.corto || '')}); en las demás asignaturas del grupo sigue entrando con su código y PIN.</p>${matriculaAsigHTML(g, C.asig)}</details>`;
@@ -222,8 +232,8 @@ export function crearClase({ db, aula, rol, ses, estado }) {
     const bar = prof ? `<div class="cl-bar"><div class="cl-crear"><button class="btn primary cl-crear-b" data-cl="crear" aria-haspopup="true" aria-expanded="${C.crear}">＋ Crear</button>
         ${C.crear ? `<div class="cl-crear-m" role="menu">${[['tarea', 'Tarea'], ['examen', 'Tarea de cuestionario'], ['pregunta', 'Pregunta'], ['material', 'Material']].map(([t, n]) => `<button role="menuitem" data-cl="nuevo" data-tipo="${t}"><span>${icono(t)}</span>${n}</button>`).join('')}
           <hr><button role="menuitem" data-cl="reutilizar"><span>♻️</span>Reutilizar publicación</button><button role="menuitem" data-cl="nuevoTema"><span>🗂</span>Tema</button></div>` : ''}</div>
-        ${gestion ? `${C.vista !== 'gestion' ? `<button class="btn" data-cl="importar">${ic('download')} Importar de Classroom</button><button class="btn" data-cl="importarJSON">${ic('upload')} Importar JSON</button>` : ''}<button class="btn" data-cl="banco">${ic('archive')} Banco de preguntas</button><button class="btn" data-cl="directo">${ic('radio')} Pregunta en directo</button>${nDrive(E.items) ? `<button class="btn" data-cl="sustDrive" title="Sube los archivos (PDF, imágenes…) y sustituyen a los enlaces de Drive con el mismo nombre">${ic('upload')} Sustituir adjuntos de Drive <span class="pn-small">(${nDrive(E.items)})</span></button><input type="file" data-cl-sust multiple hidden>` : ''}` : `<span class="pn-small cl-sec-n">${E.items.length} en ${esc(nomSec(sec))}</span>`}<span class="pn-grow"></span>
-        </div>${barL}${gestion ? chipsEstadoHTML(E) : ''}` : '';
+        ${gestion ? `${C.vista !== 'gestion' ? `<button class="btn" data-cl="importar">${ic('download')} Importar de Classroom</button><button class="btn" data-cl="importarJSON">${ic('upload')} Importar JSON</button>` : ''}${herramientasHTML(nDrive(E.items))}` : `<span class="pn-small cl-sec-n">${E.items.length} en ${esc(nomSec(sec))}</span>`}<span class="pn-grow"></span>${gestion ? filtroEstadoHTML(E) : ''}
+        </div>${barL}` : '';
     if (sec && !E.items.length) return bar + `<div class="cl-vacio"><p>Todavía no hay nada en «${esc(nomSec(sec))}».</p><p>Pulsa <b>＋ Crear</b> o cambia la sección de un elemento al editarlo (en «Gestión» está todo junto).</p></div>`;
     if (!E.items.length && !E.temas.length) return bar + (prof
       ? `<div class="cl-vacio"><p>Aquí aparecerá el trabajo de clase de ${esc(asignatura(C.asig)?.corto || '')} en ${esc(curso().nombre)}.</p><p>Pulsa <b>⬇ Importar de Classroom</b> para cargar los temas y elementos que tenías en Classroom, o <b>＋ Crear</b> para empezar.</p></div>`
@@ -232,19 +242,21 @@ export function crearClase({ db, aula, rol, ses, estado }) {
     // filtro por estado (antes en «Organización»): con un filtro puesto solo se ven los temas que tienen algo
     const fe = gestion && C.orgF !== 'todo'; const okE = gestion ? filtroEstado() : () => true;
     const sinL = E.sin.filter(okE);
-    const sin = (!filtro && (sinL.length || (prof && !fe))) ? `<section class="cl-tema cl-sin${estaPlegado('') && prof ? ' is-plegado' : ''}" data-tema="">${prof ? `<header class="cl-th cl-th-sin" data-cl="temaPlegar" aria-expanded="${estaPlegado('') ? 'false' : 'true'}">${chevronPlegar('', 'Sin tema')}<h3>Sin tema</h3></header>` : ''}${cuerpoTemaHTML(`<div class="cl-items" data-lista="">${sinL.map(itemHTML).join('') || (prof ? '<p class="cl-hueco">Arrastra aquí lo que no tenga tema.</p>' : '')}</div>`)}</section>` : '';
-    const temas = E.temas.filter((t) => !filtro || t.id === filtro).map((t, i, L) => { const I = E.de(t.id).filter(okE); return fe && !I.length ? '' : temaHTML(t, I, i, L.length); }).join('');
+    const sin = (!filtro && sinL.length) ? `<section class="cl-tema cl-sin${estaPlegado('') && prof ? ' is-plegado' : ''}" data-tema="">${prof ? `<header class="cl-th cl-th-sin" data-cl="temaPlegar" aria-expanded="${estaPlegado('') ? 'false' : 'true'}">${chevronPlegar('', 'Sin tema')}<h3>Sin tema</h3></header>` : ''}${cuerpoTemaHTML(`<div class="cl-items" data-lista="">${sinL.map(itemHTML).join('') || (prof ? '<p class="cl-hueco">Arrastra aquí lo que no tenga tema.</p>' : '')}</div>`)}</section>` : '';
+    const temas = E.temas.filter((t) => !filtro || t.id === filtro).map((t) => { const I = E.de(t.id).filter(okE); return fe && !I.length ? '' : temaHTML(t, I); }).join('');
     const idsPlegar = [
-      ...((!filtro && prof && (sinL.length || !fe)) ? [''] : []),
+      ...((!filtro && prof && sinL.length) ? [''] : []),
       ...E.temas.filter((t) => !filtro || t.id === filtro).filter((t) => !(fe && !E.de(t.id).filter(okE).length)).map((t) => t.id),
     ];
-    return bar + plegarBarraHTML(idsPlegar) + `<div class="cl-grid">${lado}<div class="cl-temas" data-temas>${sin}${temas || (fe && !sin ? '<p class="pn-small">Nada con este filtro.</p>' : '')}</div></div>` + (gestion && C.vista !== 'gestion' ? gruposSeguimientoHTML() : '');
+    return bar + `<div class="cl-grid">${lado}<div class="cl-temas" data-temas>${plegarBarraHTML(idsPlegar)}${sin}${temas || (fe && !sin ? '<p class="pn-small">Nada con este filtro.</p>' : '')}</div></div>` + (gestion && C.vista !== 'gestion' ? gruposSeguimientoHTML() : '');
   }
-  function temaHTML(t, items, i, n) {
+  // Tirador para ordenar: ratón, dedo o teclado (flechas ↑ ↓).
+  const tirador = (nombre) => `<span class="cl-grip" data-cl="tirador" role="button" tabindex="0" title="Arrastra para mover" aria-label="Mover «${esc(nombre)}»: arrastra o usa las flechas arriba y abajo">${ic('grip-vertical')}</span>`;
+  function temaHTML(t, items) {
     const plegado = estaPlegado(t.id);
     return `<section class="cl-tema${plegado ? ' is-plegado' : ''}" data-tema="${esc(t.id)}" id="tema-${esc(t.id)}">
-      <header class="cl-th" ${prof ? 'draggable="true"' : ''} data-tema-h="${esc(t.id)}" data-cl="temaPlegar" aria-expanded="${plegado ? 'false' : 'true'}">${chevronPlegar(t.id, t.nombre)}${prof ? '<span class="cl-grip" title="Arrastra para mover el tema" aria-hidden="true">⠿</span>' : ''}<h3>${esc(t.nombre)}</h3>
-      ${prof ? `<span class="cl-th-acts"><button class="btn tiny" data-cl="temaUp" ${i ? '' : 'disabled'} aria-label="Subir el tema">↑</button><button class="btn tiny" data-cl="temaDown" ${i < n - 1 ? '' : 'disabled'} aria-label="Bajar el tema">↓</button><button class="btn tiny" data-cl="temaRen">✏️ Cambiar nombre</button><button class="btn tiny pn-peligro" data-cl="temaDel" aria-label="Borrar el tema">🗑</button></span>` : ''}</header>
+      <header class="cl-th" ${prof ? 'draggable="true"' : ''} data-tema-h="${esc(t.id)}" data-cl="temaPlegar" aria-expanded="${plegado ? 'false' : 'true'}">${chevronPlegar(t.id, t.nombre)}<h3>${esc(t.nombre)}</h3>
+      ${prof ? `<span class="cl-th-acts"><button type="button" class="btn tiny" data-cl="temaRen" title="Cambiar nombre" aria-label="Cambiar el nombre de «${esc(t.nombre)}»">${ic('pencil')}</button><button type="button" class="btn tiny" data-cl="temaDel" title="Borrar" aria-label="Borrar «${esc(t.nombre)}»">${ic('trash')}</button>${tirador(t.nombre)}</span>` : ''}</header>
       ${cuerpoTemaHTML(`<div class="cl-items" data-lista="${esc(t.id)}">${items.map(itemHTML).join('') || (prof ? '<p class="cl-hueco">Tema vacío: arrastra aquí elementos o usa ＋ Crear.</p>' : '')}</div>`)}</section>`;
   }
   function metaItem(it) {
@@ -264,15 +276,14 @@ export function crearClase({ db, aula, rol, ses, estado }) {
     const e = estadoPub(it);
     const temas = temasAsig(C.asig, []);
     return `<div class="cl-it ${e.k}" draggable="true" data-item="${esc(it.id)}" tabindex="0" aria-label="${esc(it.titulo)} (${esc(e.t)})">
-      <span class="cl-grip" title="Arrastra para mover" aria-hidden="true">⠿</span><span class="cl-ic t-${esc(it.tipo)}">${icono(it.tipo)}</span>
+      <span class="cl-ic t-${esc(it.tipo)}">${icono(it.tipo)}</span>
       <span class="cl-tx"><a href="#trabajo/${esc(it.id)}" draggable="false"><b>${esc(it.titulo)}</b></a><span class="cl-meta">${lugarChip(it)}${esc(nombreTipo(it.tipo))}${metaItem(it) ? ' · ' + esc(metaItem(it)) : ''}</span>${it.nota ? `<span class="org-nota" title="${esc(it.nota)}">🔒 Nota privada: ${esc(it.nota)}</span>` : ''}${IDS_ELEMENTO.includes(C.vista) ? carasHTML(it) : ''}</span>
       ${it.pendiente ? `<span class="cl-pend" title="${esc(it.nota || 'Faltan instrucciones o adjuntos')}">✎ ${PEND_T}</span>` : ''}<span class="cl-est e-${e.k}">${esc(e.t)}</span>
-      <span class="cl-acts"><button class="btn tiny" data-cl="up" aria-label="Subir">↑</button><button class="btn tiny" data-cl="down" aria-label="Bajar">↓</button>
-        <button class="btn tiny ${it.publicado ? '' : 'primary'}" data-cl="pub">${it.publicado ? '⏸ Retirar' : '📢 Publicar'}</button>
+      <span class="cl-acts"><button class="btn tiny ${it.publicado ? '' : 'primary'}" data-cl="pub">${it.publicado ? '⏸ Retirar' : '📢 Publicar'}</button>
         <details class="cl-mas"><summary class="btn tiny" aria-label="Más acciones">⋮</summary><div class="cl-menu">
           <button data-cl="editar">✏️ Editar</button><button data-cl="renombrar">🔤 Cambiar el título</button>
           <label>Mover a <select data-cl-mover>${opt('', 'Sin tema', it.tema || '')}${temas.map((t) => opt(t.id, t.nombre, it.tema || '')).join('')}</select></label>
-          <button data-cl="duplicar">⧉ Duplicar</button><button data-cl="duplicarEn">${ic('copy-plus')} Duplicar en otro grupo o curso…</button><button data-cl="exportarJSON">${ic('download')} Exportar JSON</button>${it.tipo === 'examen' ? `<button data-cl="pdfCuestionario">${ic('file-down')} PDF (enunciado y soluciones)</button>` : ''}${TIPOS_ENTREGA_EV(it) ? `<button data-cl="evidencias">${ic('download')} Exportar evidencias (reclamaciones)</button>` : ''}<button data-cl="borrar" class="pn-peligro">🗑 Mover a la papelera</button></div></details></span></div>`;
+          <button data-cl="duplicar">⧉ Duplicar</button><button data-cl="duplicarEn">${ic('copy-plus')} Duplicar en otro grupo o curso…</button><button data-cl="exportarJSON">${ic('download')} Exportar JSON</button>${it.tipo === 'examen' ? `<button data-cl="pdfCuestionario">${ic('file-down')} PDF (enunciado y soluciones)</button>` : ''}${TIPOS_ENTREGA_EV(it) ? `<button data-cl="evidencias">${ic('download')} Exportar evidencias (reclamaciones)</button>` : ''}<button data-cl="borrar" class="pn-peligro">🗑 Mover a la papelera</button></div></details>${tirador(it.titulo)}</span></div>`;
   }
 
   // ---- Lo que ve el alumno. Para el profesor es una VISTA PREVIA fiel de un grupo: solo lo publicado y ya
@@ -305,7 +316,7 @@ export function crearClase({ db, aula, rol, ses, estado }) {
     };
     const visibles = D.temas.filter((t) => !filtro || t.id === filtro);
     const temas = (filtro ? [] : sin.length ? [sec('', sin, '')] : []).concat(visibles.map((t) => sec(t.nombre, D.items.filter((it) => it.tema === t.id), t.id))).join('');
-    return plegarBarraHTML(visibles.map((t) => t.id)) + `<div class="cl-grid ${prev ? 'cl-grid-prev' : ''}">${lado}<div class="cl-temas">${temas}</div></div>`;
+    return `<div class="cl-grid ${prev ? 'cl-grid-prev' : ''}">${lado}<div class="cl-temas">${plegarBarraHTML(visibles.map((t) => t.id))}${temas}</div></div>`;
   }
   function proximasHTML(D) {
     const t = ahora(); const L = D.items.filter((it) => (it.fechaEntrega || it.examen?.hasta) > t).sort((a, b) => (a.fechaEntrega || a.examen?.hasta) - (b.fechaEntrega || b.examen?.hasta)).slice(0, 5);
@@ -392,7 +403,7 @@ export function crearClase({ db, aula, rol, ses, estado }) {
     });
     el.addEventListener('dragend', () => { dragFin = Date.now(); C.drag = null; limpiar(); el.querySelectorAll('.cl-arrastrando').forEach((x) => x.classList.remove('cl-arrastrando')); });
     const destino = (ev) => {
-      if (!C.drag) return null;
+      if (!C.drag || !ev.target) return null;
       if (C.drag.k === 'item') {
         const lista = ev.target.closest?.('.cl-tema')?.querySelector('.cl-items'); if (!lista) return null;
         const filas = [...lista.querySelectorAll('.cl-it[data-item]')].filter((x) => x.dataset.item !== C.drag.id);
@@ -404,19 +415,52 @@ export function crearClase({ db, aula, rol, ses, estado }) {
       const antes = secs.find((s) => { const r = s.getBoundingClientRect(); return ev.clientY < r.top + Math.min(r.height / 2, 40); });
       return { antes, secs };
     };
-    el.addEventListener('dragover', (ev) => {
-      const d = destino(ev); if (!d) return; ev.preventDefault(); ev.dataTransfer.dropEffect = 'move'; limpiar();
+    const marcar = (d) => {
+      limpiar(); if (!d) return;
       if (C.drag.k === 'item') { if (d.antes) d.antes.classList.add('cl-drop-antes'); else d.lista.classList.add('cl-drop-fin'); }
       else if (d.antes) d.antes.classList.add('cl-drop-tema'); else d.secs[d.secs.length - 1]?.classList.add('cl-drop-fin');
-    });
-    el.addEventListener('drop', (ev) => {
-      const d = destino(ev); if (!d) return; ev.preventDefault(); const g = C.drag; limpiar(); C.drag = null;
+    };
+    const soltar = (d) => {
+      const g = C.drag; limpiar(); C.drag = null; if (!d || !g) return;
       if (g.k === 'item') moverItem(g.id, d.tema || null, d.antes?.dataset.item || null);
       else moverTema(g.id, d.antes?.dataset.tema || null);
+    };
+    el.addEventListener('dragover', (ev) => { const d = destino(ev); if (!d) return; ev.preventDefault(); ev.dataTransfer.dropEffect = 'move'; marcar(d); });
+    el.addEventListener('drop', (ev) => { const d = destino(ev); if (!d) return; ev.preventDefault(); soltar(d); });
+    // Con el dedo o el lápiz (móvil, tableta, pizarra) el arrastre del navegador no es fiable: se sigue el puntero desde el tirador.
+    let toque = null;
+    const enPunto = () => ({ target: document.elementFromPoint(Math.min(Math.max(toque.x, 1), innerWidth - 2), Math.min(Math.max(toque.y, 1), innerHeight - 2)), clientY: toque.y });
+    const cerca = () => { // al llegar al borde de la pantalla, la página avanza sola
+      if (!toque) return; const v = toque.y < 110 ? -9 : toque.y > innerHeight - 130 ? 9 : 0;
+      if (v && toque.movido) { scrollBy(0, v); marcar(destino(enPunto())); } toque.raf = requestAnimationFrame(cerca);
+    };
+    const acabar = (ev, vale) => {
+      if (!toque || ev.pointerId !== toque.id) return; cancelAnimationFrame(toque.raf); toque.x = ev.clientX || toque.x; toque.y = ev.clientY || toque.y;
+      const d = vale && toque.movido ? destino(enPunto()) : null; toque.fila.classList.remove('cl-arrastrando'); toque = null; dragFin = Date.now(); soltar(d);
+    };
+    el.addEventListener('pointerdown', (ev) => {
+      const g = prof && ev.pointerType !== 'mouse' && !toque && ev.target.closest?.('.cl-grip'); if (!g) return;
+      const it = g.closest('.cl-it[data-item]'); const th = g.closest('[data-tema-h]'); if (!it && !th) return;
+      ev.preventDefault(); C.drag = it ? { k: 'item', id: it.dataset.item } : { k: 'tema', id: th.dataset.temaH };
+      toque = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, y0: ev.clientY, movido: false, fila: it || th.closest('.cl-tema') };
+      try { g.setPointerCapture(ev.pointerId); } catch (e) { /* sin captura se sigue igual */ } toque.fila.classList.add('cl-arrastrando'); toque.raf = requestAnimationFrame(cerca);
     });
+    el.addEventListener('pointermove', (ev) => {
+      if (!toque || ev.pointerId !== toque.id) return; toque.x = ev.clientX; toque.y = ev.clientY; if (Math.abs(toque.y - toque.y0) > 6) toque.movido = true;
+      if (toque.movido) marcar(destino(enPunto()));
+    });
+    el.addEventListener('pointerup', (ev) => acabar(ev, true)); el.addEventListener('pointercancel', (ev) => acabar(ev, false));
   }
   function onKey(ev) {
-    // Alternativa de teclado: Alt + ↑ / ↓ sobre un elemento lo mueve
+    // Teclado: ↑ / ↓ en el tirador, o Alt + ↑ / ↓ sobre un elemento
+    const g = prof && ev.target.closest?.('.cl-grip'); const dir = ev.key === 'ArrowUp' ? -1 : ev.key === 'ArrowDown' ? 1 : 0;
+    if (g && dir) {
+      ev.preventDefault(); const x = g.closest('.cl-it[data-item]'); const tid = g.closest('[data-tema]')?.dataset.tema;
+      const foco = () => C.el.querySelector(x ? `[data-item="${CSS.escape(x.dataset.item)}"] .cl-grip` : `[data-tema-h="${CSS.escape(tid)}"] .cl-grip`)?.focus();
+      if (x) { subirBajar(x.dataset.item, dir).then(foco); return; }
+      const L = temasAsig(C.asig, []); const i = L.findIndex((t) => t.id === tid); if (i < 0 || !L[i + dir]) return;
+      moverTema(tid, dir < 0 ? L[i - 1].id : L[i + 2]?.id || null).then(foco); foco(); return;
+    }
     const it = ev.target.closest?.('.cl-it[data-item]'); if (!prof || !it || !ev.altKey) return;
     if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') { ev.preventDefault(); const id = it.dataset.item; subirBajar(id, ev.key === 'ArrowUp' ? -1 : 1).then(() => C.el.querySelector(`[data-item="${CSS.escape(id)}"]`)?.focus()); }
   }
@@ -434,7 +478,7 @@ export function crearClase({ db, aula, rol, ses, estado }) {
   }
   async function borrarTema(t) {
     const L = listaDe(t.id, null);
-    if (!await confirmar(`¿Borrar el tema «${t.nombre}»?${L.length ? `\n\nSus ${L.length} elementos NO se borran: pasan a «Sin tema».` : ''}`)) return;
+    if (!await confirmar(`¿Borrar el tema «${t.nombre}»?${L.length ? `\n\n${L.length === 1 ? 'Su elemento NO se borra: pasa' : `Sus ${L.length} elementos NO se borran: pasan`} a «Sin tema».` : ''}`, { aceptar: 'Borrar tema', peligro: true })) return;
     await enLotes(db, [...L.map((x) => (b) => b.update(doc(db, 'items', x.id), { tema: null, actualizado: Date.now() })), (b) => b.delete(doc(db, 'temas', t.id))]);
   }
 
@@ -621,6 +665,7 @@ export function crearClase({ db, aula, rol, ses, estado }) {
     const acc = b.dataset.cl; const it = st.items.get(b.closest('[data-item]')?.dataset.item || ''); const t = st.temas.get(b.closest('[data-tema]')?.dataset.tema || '');
     try {
       if (acc === 'filtro') { C.filtro = b.dataset.tema || null; pintar(); return; }
+      if (acc === 'tirador') return;
       if (acc === 'temaPlegar') {
         if (Date.now() - dragFin < 400) return;
         const tid = b.closest('[data-tema]')?.dataset.tema ?? '';
@@ -632,7 +677,6 @@ export function crearClase({ db, aula, rol, ses, estado }) {
       }
       if (!prof) return;
       if (acc === 'lugar') { C.lugar = b.dataset.l || null; pintar(); return; }
-      if (acc === 'orgF') { C.orgF = b.dataset.f; pintar(); return; }
       if (acc === 'sustDrive') { C.el.querySelector('[data-cl-sust]')?.click(); return; }
       if (acc === 'verTab') { C.verTab = b.dataset.v; pintar(); return; }
       if (acc === 'crear') { C.crear = !C.crear; pintar(); if (C.crear) C.el.querySelector('.cl-crear-m button')?.focus(); return; }
@@ -648,12 +692,10 @@ export function crearClase({ db, aula, rol, ses, estado }) {
       if (acc === 'banco') return banco.abrir(C.asig);
       if (acc === 'directo') return directo.abrir(C.asig);
       if (acc === 'importarJSON') return json.importar({ curso: st.cursoSel, asig: C.asig, tema: C.filtro || null, temas: temasAsig(C.asig, []) });
-      if (acc === 'temaUp' || acc === 'temaDown') { const L = temasAsig(C.asig, []); const i = L.findIndex((x) => x.id === t.id); return moverTema(t.id, acc === 'temaUp' ? L[i - 1]?.id : L[i + 2]?.id || null); }
       if (acc === 'temaRen' && t) return renombrarTema(t);
       if (acc === 'temaDel' && t) return borrarTema(t);
-      if (acc === 'anDel') { const id = b.closest('[data-anuncio]').dataset.anuncio; if (await confirmar('¿Borrar este anuncio?')) await deleteDoc(doc(db, 'anuncios', id)); return; }
+      if (acc === 'anDel') { const id = b.closest('[data-anuncio]').dataset.anuncio; if (await confirmar('¿Borrar este anuncio?', { aceptar: 'Borrar', peligro: true })) await deleteDoc(doc(db, 'anuncios', id)); return; }
       if (!it) return;
-      if (acc === 'up' || acc === 'down') return subirBajar(it.id, acc === 'up' ? -1 : 1);
       if (acc === 'pub') { b.disabled = true; return await publicar(it); }
       if (acc === 'editar') return editor.abrir(it);
       if (acc === 'renombrar') return renombrar(it);
@@ -668,6 +710,7 @@ export function crearClase({ db, aula, rol, ses, estado }) {
   function onChange(ev) {
     const t = ev.target;
     if (t.matches('[data-cl-sust]')) { const L = [...(t.files || [])]; t.value = ''; if (L.length) sustituirDrive(L); return; }
+    if (t.dataset.clF === 'orgF') { C.orgF = t.value; pintar(); C.el.querySelector('[data-cl-f=orgF]')?.focus(); return; }
     if (t.dataset.clF === 'curso') { aula.elegirCurso(t.value); pintar(); }
     if (t.dataset.clF === 'vergrupo') { C.verGrupo = t.value; pintar(); }
     if (t.matches('[data-cl-mover]')) { const id = t.closest('[data-item]').dataset.item; moverItem(id, t.value || null, null); }
